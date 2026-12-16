@@ -1,0 +1,266 @@
+/* Complete Drone Imagery — shared site behaviour (menu, scroll effects, contact form) */
+(function () {
+  "use strict";
+
+  var root = document.documentElement;
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
+
+  /* Mobile navigation ------------------------------------------------------ */
+  var toggle = document.querySelector(".nav-toggle");
+  var nav = document.getElementById("site-nav");
+
+  function setNav(open) {
+    root.classList.toggle("nav-open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    document.body.style.overflow = open ? "hidden" : "";
+  }
+  if (toggle && nav) {
+    toggle.addEventListener("click", function () { setNav(!root.classList.contains("nav-open")); });
+    nav.addEventListener("click", function (e) { if (e.target.closest("a")) setNav(false); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && root.classList.contains("nav-open")) { setNav(false); toggle.focus(); }
+    });
+    window.matchMedia("(min-width: 981px)").addEventListener("change", function (mq) { if (mq.matches) setNav(false); });
+  }
+
+  /* Hero headline: split into letters for the load-in ---------------------- */
+  document.querySelectorAll("[data-split]").forEach(function (el) {
+    var i = 0;
+    el.querySelectorAll(".line").forEach(function (line) {
+      var words = line.textContent.trim().split(/\s+/);
+      line.textContent = "";
+      line.setAttribute("aria-hidden", "true");
+      words.forEach(function (word, w) {
+        var wspan = document.createElement("span");
+        wspan.style.display = "inline-block";
+        wspan.style.whiteSpace = "nowrap";
+        word.split("").forEach(function (c) {
+          var s = document.createElement("span");
+          s.className = "ch";
+          s.style.setProperty("--i", String(i++));
+          s.textContent = c;
+          wspan.appendChild(s);
+        });
+        line.appendChild(wspan);
+        if (w < words.length - 1) line.appendChild(document.createTextNode(" "));
+      });
+    });
+  });
+
+  /* Scroll-driven effects ---------------------------------------------------- */
+  var stackCards = Array.prototype.slice.call(document.querySelectorAll(".stack-card"));
+  var work = document.querySelector(".work");
+  var workTrack = work && work.querySelector(".work-track");
+  var workCards = workTrack ? Array.prototype.slice.call(workTrack.children) : [];
+  var workStage = work && work.querySelector(".work-stage");
+  var workBar = work && work.querySelector(".work-progress span");
+  var pinned = window.matchMedia("(min-width: 761px) and (prefers-reduced-motion: no-preference)");
+  var ticking = false;
+
+  function updateStack() {
+    if (reduceMotion) return;
+    var vh = window.innerHeight;
+    stackCards.forEach(function (card, i) {
+      var next = stackCards[i + 1];
+      if (!next) { card.style.transform = ""; return; }
+      var top = parseFloat(getComputedStyle(card).top) || 0;
+      var nt = next.getBoundingClientRect().top;
+      // 0 while the next card is below the fold, 1 once it has fully covered this one
+      var p = clamp((vh - nt) / (vh - top), 0, 1);
+      card.style.transform = "scale(" + (1 - p * 0.06).toFixed(4) + ")";
+      card.style.filter = p > 0 ? "brightness(" + (1 - p * 0.18).toFixed(3) + ")" : "";
+    });
+  }
+
+  function coverflow(centerX) {
+    workCards.forEach(function (card) {
+      var r = card.getBoundingClientRect();
+      var d = (r.left + r.width / 2 - centerX) / (r.width * 1.25); // distance in card widths
+      var c = clamp(d, -2.2, 2.2);
+      if (reduceMotion) { card.style.transform = ""; return; }
+      card.style.transform =
+        "rotateY(" + (-c * 26).toFixed(2) + "deg) " +
+        "translateZ(" + (-Math.abs(c) * 140).toFixed(1) + "px) " +
+        "scale(" + (1 - Math.min(Math.abs(c), 1.5) * 0.06).toFixed(3) + ")";
+      card.style.opacity = String(clamp(1.15 - Math.abs(c) * 0.32, 0.35, 1).toFixed(3));
+    });
+  }
+
+  function updateWork() {
+    if (!work || !workTrack) return;
+    if (pinned.matches) {
+      var r = work.getBoundingClientRect();
+      var total = work.offsetHeight - window.innerHeight;
+      var p = clamp(-r.top / total, 0, 1);
+      var dist = workTrack.scrollWidth - window.innerWidth;
+      workTrack.style.transform = "translate3d(" + (-p * dist).toFixed(1) + "px,0,0)";
+      if (workBar) workBar.style.transform = "scaleX(" + p.toFixed(4) + ")";
+    }
+    coverflow(window.innerWidth / 2);
+  }
+
+  var parallax = Array.prototype.slice.call(document.querySelectorAll("[data-parallax]"));
+  function updateParallax() {
+    if (reduceMotion) return;
+    var vh = window.innerHeight;
+    parallax.forEach(function (el) {
+      var r = el.parentElement.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > vh) return;
+      var d = (r.top + r.height / 2 - vh / 2) * -0.12;
+      el.style.transform = "translate3d(0," + d.toFixed(1) + "px,0)";
+    });
+  }
+
+  function onScroll() {
+    root.classList.toggle("is-scrolled", window.scrollY > 30);
+    updateParallax();
+    updateStack();
+    updateWork();
+    ticking = false;
+  }
+  function requestTick() {
+    if (!ticking) { window.requestAnimationFrame(onScroll); ticking = true; }
+  }
+  window.addEventListener("scroll", requestTick, { passive: true });
+  window.addEventListener("resize", requestTick);
+  if (workStage) workStage.addEventListener("scroll", requestTick, { passive: true });
+
+  // Tabbing to a card in the pinned strip scrolls the page to the point where it's centred
+  if (workTrack) workTrack.addEventListener("focusin", function (e) {
+    var i = workCards.indexOf(e.target.closest(".work-card"));
+    if (i < 0 || !pinned.matches || !e.target.matches(":focus-visible")) return;
+    var total = work.offsetHeight - window.innerHeight;
+    window.scrollTo({
+      top: work.getBoundingClientRect().top + window.scrollY + total * i / (workCards.length - 1),
+      behavior: "smooth",
+    });
+  });
+
+  // The coverflow cards sit off to the side, where native lazy loading waits too long.
+  // Start loading all of them once the section is about a screen away.
+  if (work && "IntersectionObserver" in window) {
+    var preload = new IntersectionObserver(function (entries) {
+      if (!entries[0].isIntersecting) return;
+      work.querySelectorAll('img[loading="lazy"]').forEach(function (im) { im.loading = "eager"; });
+      preload.disconnect();
+    }, { rootMargin: "150% 0px" });
+    preload.observe(work);
+  }
+  onScroll();
+
+  /* Footer year ---------------------------------------------------------------- */
+  document.querySelectorAll("[data-year]").forEach(function (el) { el.textContent = String(new Date().getFullYear()); });
+})();
+
+(function () {
+  "use strict";
+  /* Contact form ----------------------------------------------------------
+     If the form has a data-endpoint (e.g. a Formspree or Netlify URL), the
+     message is posted there. Without one, the visitor's email app opens with
+     the message filled in, so the form works on any static host. */
+  var form = document.querySelector("[data-contact-form]");
+  if (form) {
+    var status = form.querySelector(".form-status");
+    var to = form.getAttribute("data-mailto");
+
+    function showError(field, msg) {
+      var id = field.id + "-error";
+      var err = document.getElementById(id);
+      if (!err) {
+        err = document.createElement("p");
+        err.className = "field-error";
+        err.id = id;
+        field.insertAdjacentElement("afterend", err);
+      }
+      err.textContent = msg;
+      field.setAttribute("aria-invalid", "true");
+      field.setAttribute("aria-describedby", id);
+    }
+
+    function clearError(field) {
+      var err = document.getElementById(field.id + "-error");
+      if (err) err.remove();
+      field.removeAttribute("aria-invalid");
+      field.removeAttribute("aria-describedby");
+    }
+
+    function validate() {
+      var firstBad = null;
+      form.querySelectorAll("[required]").forEach(function (field) {
+        clearError(field);
+        var v = field.value.trim();
+        var msg = "";
+        if (!v) {
+          msg = field.getAttribute("data-required-msg") || "Fill in this field.";
+        } else if (field.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
+          msg = "Enter an email address like name@example.com.";
+        }
+        if (msg) {
+          showError(field, msg);
+          if (!firstBad) firstBad = field;
+        }
+      });
+      if (firstBad) {
+        firstBad.focus({ preventScroll: true });
+        firstBad.closest(".field").scrollIntoView({ block: "center" });
+      }
+      return !firstBad;
+    }
+
+    form.querySelectorAll("input, textarea, select").forEach(function (field) {
+      field.addEventListener("input", function () {
+        if (field.getAttribute("aria-invalid")) clearError(field);
+      });
+    });
+
+    function say(msg) {
+      status.textContent = msg;
+      status.hidden = false;
+    }
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!validate()) return;
+
+      var data = new FormData(form);
+      var endpoint = form.getAttribute("data-endpoint");
+      var button = form.querySelector('button[type="submit"]');
+
+      if (endpoint) {
+        button.disabled = true;
+        button.textContent = "Sending…";
+        fetch(endpoint, { method: "POST", body: data, headers: { Accept: "application/json" } })
+          .then(function (res) {
+            if (!res.ok) throw new Error(String(res.status));
+            form.reset();
+            say("Message sent. We'll reply by email.");
+          })
+          .catch(function () {
+            say("Your message didn't send. Check your connection and try again, or email us at " + to + ".");
+          })
+          .finally(function () {
+            button.disabled = false;
+            button.textContent = "Send message";
+          });
+        return;
+      }
+
+      var lines = [
+        "Name: " + data.get("name"),
+        "Email: " + data.get("email"),
+        data.get("phone") ? "Phone: " + data.get("phone") : null,
+        data.get("service") ? "Service: " + data.get("service") : null,
+        "",
+        data.get("message")
+      ].filter(function (l) { return l !== null; });
+
+      var subject = "Website enquiry" + (data.get("service") ? ": " + data.get("service") : "");
+      window.location.href = "mailto:" + to +
+        "?subject=" + encodeURIComponent(subject) +
+        "&body=" + encodeURIComponent(lines.join("\n"));
+      say("Your email app should open with the message ready to send. If it doesn't, email us at " + to + ".");
+    });
+  }
+})();
