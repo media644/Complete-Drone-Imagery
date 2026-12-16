@@ -4,10 +4,15 @@
       The prices themselves are in pricing.html; without this script they all show.
    2. Property size: picking a size shows that price on both real estate packages.
    3. Order buttons carry the chosen package to the order form (order.js reads it).
+   The panels may first be redrawn from the admin's prices (prices-live.js).
    4. Counting: each price runs up from $0 as it scrolls into view. */
 (function () {
   "use strict";
 
+  // prices-live.js may first redraw the panels with the prices saved in the admin
+  (window.cdiPricesReady || Promise.resolve()).then(init, init);
+
+  function init() {
   var root = document.querySelector("[data-pricing]");
   if (!root) return;
 
@@ -225,9 +230,8 @@
   window.addEventListener("resize", layout);
   // text widths change once the web font arrives
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
-  window.addEventListener("load", function () {
-    if (window.location.hash) fromHash(true);
-  });
+  if (document.readyState === "complete") { if (window.location.hash) fromHash(true); }
+  else window.addEventListener("load", function () { if (window.location.hash) fromHash(true); });
 
   /* 3. Order buttons ------------------------------------------------------------ */
   function setOrderLink(card, size) {
@@ -270,4 +274,5 @@
   root.addEventListener("change", function () {
     all(".price-block").forEach(function (b) { b.setAttribute("aria-live", "polite"); });
   }, { capture: true, once: true });
+  }
 })();

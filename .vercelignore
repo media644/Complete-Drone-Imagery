@@ -1,0 +1,5 @@
+# The booking system needs PHP hosting; Vercel only serves the static pages.
+app/
+api/
+admin/
+storage/

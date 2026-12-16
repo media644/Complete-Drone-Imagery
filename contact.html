@@ -91,7 +91,7 @@
           </div>
         </div>
 
-        <form class="form" data-contact-form data-mailto="media@completedroneimagery.com" data-endpoint="" novalidate>
+        <form class="form" data-contact-form data-mailto="media@completedroneimagery.com" data-endpoint="api/contact.php" novalidate>
           <h2>Send a message</h2>
           <p>We'll reply by email, Monday to Saturday.</p>
           <div class="field-row">
@@ -129,6 +129,7 @@
             <label for="f-message">Message</label>
             <textarea id="f-message" name="message" required data-required-msg="Tell us a little about your project."></textarea>
           </div>
+          <div class="hp" aria-hidden="true"><label for="f-website">Leave this empty</label><input id="f-website" name="website" tabindex="-1" autocomplete="off"></div>
           <button class="btn btn-black" type="submit">Send message</button>
           <p class="form-status" role="status" aria-live="polite" hidden></p>
         </form>

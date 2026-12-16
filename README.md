@@ -1,6 +1,6 @@
 # Complete Drone Imagery website (v2, 3D)
 
-A static site: plain HTML, CSS and JavaScript, with no build step. It can be hosted anywhere that serves files, such as Netlify, Vercel, Cloudflare Pages, GitHub Pages or ordinary web hosting.
+Plain HTML, CSS and JavaScript pages with no build step, plus a small PHP booking system (booking, payments, emails and an admin area) that keeps its data in a MySQL database. The pages work on any host; booking, the contact form and the admin need **PHP hosting** (see "Hosting and setup" below). Vercel and Netlify can't run PHP.
 
 The previous navy version is kept next to this folder in `Website Code v1 (navy)`.
 
@@ -11,7 +11,7 @@ The previous navy version is kept next to this folder in `Website Code v1 (navy)
 | `index.html` | Home: 3D drone hero, who we are, brand message ("We don't just show up with a camera"), stacking service cards, recent work carousel, comparison, ordering steps, FAQ |
 | `services.html` | All eight services |
 | `pricing.html` | Prices for every package, in nine categories, with a property size picker for real estate |
-| `order.html` | Book a shoot: choose a service, then book it in the company's Aryeo booking form, shown inside the page |
+| `order.html` | Book a shoot in five steps: service, package (and size and add ons), an open date and time, details and address, then review and pay by card or invoice |
 | `portfolio.html` | Filterable gallery of 227 photos with a full-screen viewer |
 | `about.html` | Fadi's story, key facts, our approach and how the company works |
 | `resources.html` | Media services agreement and residential pre shoot checklist, with a note that a creative process guide is coming |
@@ -23,14 +23,24 @@ Shared files live in `assets/`:
 - `js/drone3d.js`: the 3D drone (Three.js)
 - `js/main.js`: menu, scroll effects (stacking cards, carousel, parallax) and the contact form
 - `js/portfolio.js`: gallery photo list, filters and viewer
+- `js/prices-live.js`: draws the pricing page from the prices saved in the admin (the prices written in `pricing.html` stay as the fallback)
 - `js/pricing.js`: the pricing page (categories, property size, order links)
-- `js/order.js`: the order page (steps and their transitions, progress line, checks, date picker, sending the request)
+- `js/order.js`: the booking steps (packages and estimate, calendar of open times, details, review, payment, the confirmation screen)
 - `img/logo.png`: transparent version of the HD logo in `Assets/Branding`
 - `img/icon-*.png`, `img/apple-touch-icon.png`, `img/favicon.png`: the site icon (see "Site icon" below)
 - `img/share.jpg`: the picture shown when a page is shared on social media or in a message (1200 by 630)
 - `photos/`: every photo on the site, as WebP in three widths (see "Speed" below)
 - `fonts/`: Archivo and Michroma, served with the site
 - `docs/`: the media services agreement and the residential pre shoot checklist (PDF)
+
+The booking system lives in four folders:
+
+- `app/`: the PHP code (database, prices and open times, Stripe, emails) and `config.example.php`. Never served to visitors.
+- `api/`: what the pages talk to: `catalog.php` (services and prices), `slots.php` (open times), `book.php`, `booking.php`, `pay.php`, `contact.php` and `stripe-webhook.php`.
+- `admin/`: the admin area at `/admin/`.
+- `storage/`: saved test emails, and the database file when SQLite is used for testing. Never served to visitors.
+
+`.htaccess` does the same job as `vercel.json` on Apache or LiteSpeed hosting (Hostinger, hosting.com): HTTPS, the old WordPress redirects, caching, and blocking `app/` and `storage/`.
 
 `vercel.json` tells Vercel to let browsers keep photos and fonts, so they show at once on the next page and the next visit. `tools/photos.sh` makes the web copies of a new photo.
 
@@ -44,7 +54,13 @@ The 3D scene is loaded as a JavaScript module, so the pages need to be served ov
 python3 -m http.server 4173
 ```
 
-Then open http://localhost:4173.
+Then open http://localhost:4173. That shows the pages only. To try booking and the admin too, run PHP's own server instead (PHP 8.1 or newer), with a test database file and emails saved instead of sent:
+
+```bash
+DB_DSN="sqlite:$PWD/storage/cdi.sqlite" MAIL_TRANSPORT=log ADMIN_SETUP_KEY=choose-a-local-key APP_URL=http://localhost:4174 php -S localhost:4174
+```
+
+Then open http://localhost:4174/admin/ to create a local admin login. Remember that PHP's own server ignores `.htaccess`, so keep this to your own computer.
 
 ## How the 3D drone works
 
@@ -88,28 +104,55 @@ Then open http://localhost:4173.
 
 ## Before launch
 
-1. **Contact form.** The form doesn't send anything on its own yet. Without a form service, it opens the visitor's email app with the message filled in. To send messages directly, create a form at a service such as Formspree or Netlify Forms and paste its URL into `data-endpoint=""` on the `<form>` in `contact.html`.
+1. **Contact form.** Messages go to `api/contact.php`, which saves them under Inquiries in the admin and emails the company. A hidden `website` field catches spam robots.
 2. **Photos and PDFs.** All photos and both PDFs live in `assets/` with the site, so nothing loads from the old WordPress site any more and it can be switched off safely. The social share picture (`og:image`) points at `https://completedroneimagery.com/assets/img/share.jpg`, which starts working once the domain points at this site.
 3. **Three.js.** The 3D library loads from `cdn.jsdelivr.net`. To host it yourself, download `three.module.js` and the `examples/jsm` folder for version 0.160.0 and point the import map at your copies.
 4. **Copy to confirm with the client.** The service descriptions, the "Why one company beats three" comparison, the FAQ answers and the ordering steps were written from the existing website and the service sheet. Check that they match what's actually offered. The ordering steps assume edited media is delivered through the customer portal.
-5. **Booking (Aryeo).** See "Booking and payments" below. Before launch, sign in to Aryeo and check each order form's scheduling (Monday to Saturday, 9:00 AM to 5:00 PM, no Sundays), payment settings, territories and travel fees, then place one test order.
-6. **Product Promo in the portal.** The site no longer shows or links to Product Promo, but the portal's own picker page (`media.completedroneimagery.com/order`) still lists it. Hide or delete that order form in the portal's settings so visitors who go to the portal directly don't see it.
+5. **Booking.** Follow "Hosting and setup" below, then place a test booking by card (Stripe test mode) and one by invoice.
+6. **Product Promo in the portal.** The site doesn't offer Product Promo, but the Aryeo portal's picker page (`media.completedroneimagery.com/order`) still lists it. Hide that order form in Aryeo so visitors who go to the portal directly don't see it.
 
 ## Booking and payments
 
-The site doesn't run its own booking system. The company already uses Aryeo, which handles packages and prices, the shoot address, open dates and times, customer details, payment through the company's Stripe account, confirmation emails, invoices, travel fees, the customer portal and photo delivery. Building a second system would mean orders in two places.
+Booking runs on the site itself. Aryeo stays for what happens after the shoot: the customer portal and photo delivery (the order page links to the portal login).
 
-- **On the site:** `order.html` shows the service tiles. Picking one (or arriving on `order.html#events` and so on) slides in that service's Aryeo order form, inside the page, with notes on hours and travel fees above it and a link to open the same form in a new tab below it.
-- **Which form each service opens:** the `FORMS` list at the top of `assets/js/order.js`, one Aryeo order form ID per service. To change one, open Order Forms in Aryeo, copy the form's link and paste the part after `/order-forms/`.
-- **Settings that live in Aryeo, not in the site code:** business hours and days (Availability), time slot length (each order form), how and when customers pay (each order form's payment settings, with Stripe connected in Aryeo's App Store), service areas (Territories) and travel fee amounts (Travel Fees), plus the emails customers and the company receive.
-- **Before the domain moves**, the form works in an iframe on `complete-drone-imagery.vercel.app` in Chrome, Edge and Firefox. Safari blocks the form's cookies when the page is on another domain, so Safari users there may need the "open in a new tab" link. Once the site is on `completedroneimagery.com` the form is on the same site (`media.completedroneimagery.com`) and works in every browser.
+- **Booking steps** (`order.html`): service, package (with property size and add ons where they apply), date and time, details and shoot address, review. The customer agrees to the Media Services Agreement and chooses how to pay.
+- **Open times** come from the hours in the admin (Monday to Saturday, 9:00 AM to 5:00 PM to start with), each package's shoot length, the gap between shoots, the notice needed (24 hours) and how far ahead people can book (90 days). Days off can be blocked. Two people can never book overlapping times. Times are Eastern Time.
+- **Prices are worked out on the server** from the database, never taken from the browser.
+- **Travel fees:** each area in the admin has ZIP codes and a fee. A ZIP that matches an area picks it; otherwise the customer picks one. An area with no fee set, or "somewhere else", books as a request: the time is held, the total shows "To be confirmed", and the company sets the price in the admin and sends the invoice.
+- **Pay by card:** the customer pays on Stripe's own checkout page, so card details never touch this site. The time is held for 40 minutes while they pay. Stripe tells the site when it's paid (`api/stripe-webhook.php`), the booking is confirmed and a receipt is emailed. If they leave checkout, the booking page lets them pay again or switch to an invoice.
+- **Pay by invoice:** the booking is confirmed straight away. With Stripe connected, a Stripe invoice (due in 7 days, set in the admin) is emailed with a pay link. Without Stripe, the company sends the invoice itself and marks it paid in the admin.
+- **Emails:** the customer gets a confirmation (and a receipt when paid, and a note when the booking is rescheduled, cancelled or completed). The company gets every new booking and contact message, with reply going to the customer.
+
+### The admin (`/admin/`)
+
+- **Dashboard:** upcoming shoots, bookings that need attention, unpaid bookings, new messages.
+- **Bookings:** search and filter; open one to change the date and time (it warns about clashes), change the price lines and travel fee, send a Stripe invoice, mark paid (cash, check and so on), cancel or complete it, email the customer and keep notes.
+- **Services and prices:** every service, package, price, property size price and add on. Changes show on the booking form and the pricing page straight away. A package can be hidden without deleting it.
+- **Areas and travel:** area names, ZIP codes and fees.
+- **Hours:** opening hours for each day, time slot length, gap between shoots, notice and days off.
+- **Inquiries:** contact form messages.
+- **Settings:** business details, payment options, connection checks (Stripe, email, with a test email button), passwords and admin logins.
+
+The admin uses its own login (passwords are stored hashed), signs out after 4 hours idle, limits login attempts and protects every form against forged requests.
+
+## Hosting and setup
+
+The booking system needs **PHP 8.1 or newer with MySQL** and HTTPS. Ordinary hosting such as Hostinger or hosting.com includes all of this, and both read `.htaccess`. Vercel and Netlify only serve files, so `.vercelignore` keeps the PHP folders off Vercel; there the order page would show the email and phone fallback.
+
+1. **Upload** everything in this folder to the site's web folder (usually `public_html`), or connect the GitHub repo in the hosting panel.
+2. **Database:** create a MySQL database and user in the hosting panel. The tables are created on the first visit, with the current prices, hours and areas.
+3. **Settings:** copy `app/config.example.php` to `app/config.php` and fill it in: database, site address, email, Stripe and a one time `ADMIN_SETUP_KEY`. The same names can be set as environment variables in the hosting panel instead. `config.php` is never committed to git.
+4. **First admin login:** open `/admin/`, enter the setup key, your name, email and a password (12 characters or more). Then delete `ADMIN_SETUP_KEY` from the settings. More logins can be added in Settings.
+5. **Email:** for Google Workspace, turn on 2 Step Verification for media@completedroneimagery.com, create an app password and put it in `SMTP_PASS`. Send a test email from Settings in the admin.
+6. **Stripe** (the company's existing account, test mode first): put the test secret key in `STRIPE_SECRET_KEY`. In Stripe, Developers, Webhooks, add the endpoint `https://completedroneimagery.com/api/stripe-webhook.php` with these events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`, `invoice.paid`, `invoice.payment_failed`, `invoice.voided`, `charge.refunded`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`. Book once with Stripe's test card, check the booking turns paid, then swap in the live keys only once the client approves.
+7. **Check:** in the admin, go through Hours, Areas and travel (ZIP codes and fees), and Services and prices. Then make one test booking each way and check that `https://completedroneimagery.com/app/config.php` shows "Forbidden".
 
 ## Search and analytics
 
 - **Titles and descriptions:** each page's `<title>` and `<meta name="description">` name the service area (Northeast Florida). The share preview uses the same text (`og:title`, `og:description`).
 - **Business details for Google:** the home page has `LocalBusiness` structured data with the email, phone, hours (Monday to Saturday, 9:00 AM to 5:00 PM), service areas (Northeast Florida, South Georgia, Palm Coast), services and social profiles. Keep it in step with the footer if anything changes.
 - **`sitemap.xml` and `robots.txt`** list the eight pages for search engines. Update `lastmod` in the sitemap after big changes.
-- **Old WordPress addresses** (`/about/`, `/services/`, `/portfolio/`, `/contact/`, `/documents/`, `/commercial-real-estate-media/` and the two PDFs) redirect to the new pages through `redirects` in `vercel.json`, so links and search results that point at the old site keep working after the domain moves.
+- **Old WordPress addresses** (`/about/`, `/services/`, `/portfolio/`, `/contact/`, `/documents/`, `/commercial-real-estate-media/` and the two PDFs) redirect to the new pages through `redirects` in `vercel.json` (and the same rules in `.htaccess` on PHP hosting), so links and search results that point at the old site keep working after the domain moves.
 - **Preview address:** `vercel.json` tells search engines not to index `complete-drone-imagery.vercel.app`, so only the real domain shows in search results.
 - **Google Analytics 4:** paste the Measurement ID (starts with `G-`) into `GA4_ID` at the top of `assets/js/analytics.js`. Until then nothing loads. It only counts visits on `completedroneimagery.com`.
 - **Google Search Console:** verify the domain with the TXT record Google gives you (in WordPress.com DNS, where the domain is), then submit `https://completedroneimagery.com/sitemap.xml`.
@@ -147,12 +190,13 @@ The logos in the menu bar and footer are transparent, with no square background,
 
 ## Pricing page
 
-All prices are plain text in `pricing.html`, so change them there.
+Prices are changed in the admin (Services and prices). The pricing page draws itself from those prices when it loads. `pricing.html` also has every price written into the page, which search engines read and visitors see if the booking system can't be reached, so after changing prices in the admin, update `pricing.html` too (or ask a developer to).
 
-- **Changing a price:** find the category by its heading and edit the `price-amt` number. The two real estate packages show a price for each property size: edit the rows in the `rates` list, and also the large `price-amt` number above if you change the first size.
+- **Changing a price in `pricing.html`:** find the category by its heading and edit the `price-amt` number. The two real estate packages show a price for each property size: edit the rows in the `rates` list, and also the large `price-amt` number above if you change the first size.
 - **Real estate add ons** are in the block with `id="add-ons"`.
 - **Links:** each category has its own address, such as `pricing.html#sports` or `pricing.html#event-videography`.
-- **Order now** opens the order page on that service's booking form, with a note naming the package (and property size) to pick. Prices in the booking form come from Aryeo, so when prices change, update them in both places.
-- **Food Photography** has no prices yet: its tab says "Prices coming soon" with links to book online or ask for a quote. Replace it with price cards when the price sheet arrives.
+- **Order now** opens the booking page on that service with the package (and property size) already picked.
+- **Food Photography** has no prices yet: it says "Prices coming soon" with links to book online or ask for a quote. Add the prices in the admin when the price sheet arrives.
+- **Custom quote boxes** (such as "Over 40 people") are set for each price group in the admin.
 - **Prices count up from $0** as you scroll down to them and when a category is opened; picking a property size runs them from the old price to the new one. For visitors who have reduced motion turned on, they just show. The speed is `LENGTH` in `pricing.js` (milliseconds).
 - **The drone** flies behind the cards on this page (`data-drone-behind`), so it never covers a price. Below 1240px wide there's no margin for it, so it fades out while the prices fill the screen and comes back after them.
