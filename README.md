@@ -1,6 +1,6 @@
 # Complete Drone Imagery website (v2, 3D)
 
-Plain HTML, CSS and JavaScript pages with no build step, plus a small PHP booking system (booking, payments, emails and an admin area) that keeps its data in a MySQL database. The pages work on any host; booking, the contact form and the admin need **PHP hosting** (see "Hosting and setup" below). Vercel and Netlify can't run PHP.
+Plain HTML, CSS and JavaScript pages with no build step. Booking, payments, the contact form and the admin dashboard come from a small PHP booking system kept in its own repo, `media644/Admin-Dashboard` (see "Booking and payments" below). The pages work on any host; the booking system needs **PHP hosting**. Vercel and Netlify can't run PHP.
 
 The previous navy version is kept next to this folder in `Website Code v1 (navy)`.
 
@@ -33,14 +33,7 @@ Shared files live in `assets/`:
 - `fonts/`: Archivo and Michroma, served with the site
 - `docs/`: the media services agreement and the residential pre shoot checklist (PDF)
 
-The booking system lives in four folders:
-
-- `app/`: the PHP code (database, prices and open times, Stripe, emails) and `config.example.php`. Never served to visitors.
-- `api/`: what the pages talk to: `catalog.php` (services and prices), `slots.php` (open times), `book.php`, `booking.php`, `pay.php`, `contact.php` and `stripe-webhook.php`.
-- `admin/`: the admin area at `/admin/`.
-- `storage/`: saved test emails, and the database file when SQLite is used for testing. Never served to visitors.
-
-`.htaccess` does the same job as `vercel.json` on Apache or LiteSpeed hosting (Hostinger, hosting.com): HTTPS, the old WordPress redirects, caching, and blocking `app/` and `storage/`.
+`.htaccess` does the same job as `vercel.json` on Apache or LiteSpeed hosting (Hostinger, hosting.com): HTTPS, the old WordPress redirects, caching, and blocking the booking system's private folders (`app/` and `storage/`).
 
 `vercel.json` tells Vercel to let browsers keep photos and fonts, so they show at once on the next page and the next visit. `tools/photos.sh` makes the web copies of a new photo.
 
@@ -54,13 +47,7 @@ The 3D scene is loaded as a JavaScript module, so the pages need to be served ov
 python3 -m http.server 4173
 ```
 
-Then open http://localhost:4173. That shows the pages only. To try booking and the admin too, run PHP's own server instead (PHP 8.1 or newer), with a test database file and emails saved instead of sent:
-
-```bash
-DB_DSN="sqlite:$PWD/storage/cdi.sqlite" MAIL_TRANSPORT=log ADMIN_SETUP_KEY=choose-a-local-key APP_URL=http://localhost:4174 php -S localhost:4174
-```
-
-Then open http://localhost:4174/admin/ to create a local admin login. Remember that PHP's own server ignores `.htaccess`, so keep this to your own computer.
+Then open http://localhost:4173. That shows the pages only. To try booking and the admin too, see "Testing on your own computer" in the Admin-Dashboard README.
 
 ## How the 3D drone works
 
@@ -108,44 +95,16 @@ Then open http://localhost:4174/admin/ to create a local admin login. Remember t
 2. **Photos and PDFs.** All photos and both PDFs live in `assets/` with the site, so nothing loads from the old WordPress site any more and it can be switched off safely. The social share picture (`og:image`) points at `https://completedroneimagery.com/assets/img/share.jpg`, which starts working once the domain points at this site.
 3. **Three.js.** The 3D library loads from `cdn.jsdelivr.net`. To host it yourself, download `three.module.js` and the `examples/jsm` folder for version 0.160.0 and point the import map at your copies.
 4. **Copy to confirm with the client.** The service descriptions, the "Why one company beats three" comparison, the FAQ answers and the ordering steps were written from the existing website and the service sheet. Check that they match what's actually offered. The ordering steps assume edited media is delivered through the customer portal.
-5. **Booking.** Follow "Hosting and setup" below, then place a test booking by card (Stripe test mode) and one by invoice.
+5. **Booking.** Follow "Hosting and setup" in the Admin-Dashboard README, then place a test booking by card (Stripe test mode) and one by invoice.
 6. **Product Promo in the portal.** The site doesn't offer Product Promo, but the Aryeo portal's picker page (`media.completedroneimagery.com/order`) still lists it. Hide that order form in Aryeo so visitors who go to the portal directly don't see it.
 
 ## Booking and payments
 
-Booking runs on the site itself. Aryeo stays for what happens after the shoot: the customer portal and photo delivery (the order page links to the portal login).
+Booking runs on the site itself, through the booking system and admin dashboard kept in the separate repo `media644/Admin-Dashboard` (the `Admin Dashboard` folder next to this one). Its README explains how booking works, the admin, and the hosting setup. Aryeo stays for the customer portal and photo delivery (the order page links to the portal login).
 
-- **Booking steps** (`order.html`): service, package (with property size and add ons where they apply), date and time, details and shoot address, review. The customer agrees to the Media Services Agreement and chooses how to pay.
-- **Open times** come from the hours in the admin (Monday to Saturday, 9:00 AM to 5:00 PM to start with), each package's shoot length, the gap between shoots, the notice needed (24 hours) and how far ahead people can book (90 days). Days off can be blocked. Two people can never book overlapping times. Times are Eastern Time.
-- **Prices are worked out on the server** from the database, never taken from the browser.
-- **Travel fees:** each area in the admin has ZIP codes and a fee. A ZIP that matches an area picks it; otherwise the customer picks one. An area with no fee set, or "somewhere else", books as a request: the time is held, the total shows "To be confirmed", and the company sets the price in the admin and sends the invoice.
-- **Pay by card:** the customer pays on Stripe's own checkout page, so card details never touch this site. The time is held for 40 minutes while they pay. Stripe tells the site when it's paid (`api/stripe-webhook.php`), the booking is confirmed and a receipt is emailed. If they leave checkout, the booking page lets them pay again or switch to an invoice.
-- **Pay by invoice:** the booking is confirmed straight away. With Stripe connected, a Stripe invoice (due in 7 days, set in the admin) is emailed with a pay link. Without Stripe, the company sends the invoice itself and marks it paid in the admin.
-- **Emails:** the customer gets a confirmation (and a receipt when paid, and a note when the booking is rescheduled, cancelled or completed). The company gets every new booking and contact message, with reply going to the customer.
-
-### The admin (`/admin/`)
-
-- **Dashboard:** upcoming shoots, bookings that need attention, unpaid bookings, new messages.
-- **Bookings:** search and filter; open one to change the date and time (it warns about clashes), change the price lines and travel fee, send a Stripe invoice, mark paid (cash, check and so on), cancel or complete it, email the customer and keep notes.
-- **Services and prices:** every service, package, price, property size price and add on. Changes show on the booking form and the pricing page straight away. A package can be hidden without deleting it.
-- **Areas and travel:** area names, ZIP codes and fees.
-- **Hours:** opening hours for each day, time slot length, gap between shoots, notice and days off.
-- **Inquiries:** contact form messages.
-- **Settings:** business details, payment options, connection checks (Stripe, email, with a test email button), passwords and admin logins.
-
-The admin uses its own login (passwords are stored hashed), signs out after 4 hours idle, limits login attempts and protects every form against forged requests.
-
-## Hosting and setup
-
-The booking system needs **PHP 8.1 or newer with MySQL** and HTTPS. Ordinary hosting such as Hostinger or hosting.com includes all of this, and both read `.htaccess`. Vercel and Netlify only serve files, so `.vercelignore` keeps the PHP folders off Vercel; there the order page would show the email and phone fallback.
-
-1. **Upload** everything in this folder to the site's web folder (usually `public_html`), or connect the GitHub repo in the hosting panel.
-2. **Database:** create a MySQL database and user in the hosting panel. The tables are created on the first visit, with the current prices, hours and areas.
-3. **Settings:** copy `app/config.example.php` to `app/config.php` and fill it in: database, site address, email, Stripe and a one time `ADMIN_SETUP_KEY`. The same names can be set as environment variables in the hosting panel instead. `config.php` is never committed to git.
-4. **First admin login:** open `/admin/`, enter the setup key, your name, email and a password (12 characters or more). Then delete `ADMIN_SETUP_KEY` from the settings. More logins can be added in Settings.
-5. **Email:** for Google Workspace, turn on 2 Step Verification for media@completedroneimagery.com, create an app password and put it in `SMTP_PASS`. Send a test email from Settings in the admin.
-6. **Stripe** (the company's existing account, test mode first): put the test secret key in `STRIPE_SECRET_KEY`. In Stripe, Developers, Webhooks, add the endpoint `https://completedroneimagery.com/api/stripe-webhook.php` with these events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`, `invoice.paid`, `invoice.payment_failed`, `invoice.voided`, `charge.refunded`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`. Book once with Stripe's test card, check the booking turns paid, then swap in the live keys only once the client approves.
-7. **Check:** in the admin, go through Hours, Areas and travel (ZIP codes and fees), and Services and prices. Then make one test booking each way and check that `https://completedroneimagery.com/app/config.php` shows "Forbidden".
+- **Pages that use it:** `order.html` (booking in five steps), `pricing.html` (prices saved in the admin, through `prices-live.js`) and `contact.html` (messages go to `api/contact.php`).
+- **On the hosting**, this repo and Admin-Dashboard go into the same web folder. The booking system needs **PHP hosting** with MySQL (Hostinger or hosting.com); Vercel and Netlify can't run PHP.
+- **Without the booking system** (for example on Vercel), the order page shows the email and phone instead of the booking steps, and the pricing page shows the prices written in `pricing.html`.
 
 ## Search and analytics
 
