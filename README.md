@@ -1,6 +1,6 @@
 # Complete Drone Imagery website (v2, 3D)
 
-Plain HTML, CSS and JavaScript pages with no build step. Booking, payments, the contact form and the admin dashboard come from a small PHP booking system kept in its own repo, `media644/Admin-Dashboard` (see "Booking and payments" below). The pages work on any host; the booking system needs **PHP hosting**. Vercel and Netlify can't run PHP.
+Plain HTML, CSS and JavaScript pages with no build step. Booking, payments, the contact form and the admin dashboard come from a small PHP booking system kept in its own repo, `media644/Admin-Dashboard` (see "Booking and payments" below). The pages work on any host; the booking system runs as its own Vercel project (from a Docker image) or on PHP hosting.
 
 The previous navy version is kept next to this folder in `Website Code v1 (navy)`.
 
@@ -103,7 +103,8 @@ Then open http://localhost:4173. That shows the pages only. To try booking and t
 Booking runs on the site itself, through the booking system and admin dashboard kept in the separate repo `media644/Admin-Dashboard` (the `Admin Dashboard` folder next to this one). Its README explains how booking works, the admin, and the hosting setup. Aryeo stays for the customer portal and photo delivery (the order page links to the portal login).
 
 - **Pages that use it:** `order.html` (booking in five steps), `pricing.html` (prices saved in the admin, through `prices-live.js`) and `contact.html` (messages go to `api/contact.php`).
-- **On the hosting**, this repo and Admin-Dashboard go into the same web folder. The booking system needs **PHP hosting** with MySQL (Hostinger or hosting.com); Vercel and Netlify can't run PHP.
+- **Where it is:** the `cdi-api` tag near the top of those three pages holds the booking system's address (on Vercel, its own project, such as `https://complete-drone-imagery-admin.vercel.app/`). Leave it empty when both are on the same site.
+- **On PHP hosting**, this repo and Admin-Dashboard can instead go into the same web folder. On Vercel the booking system runs as its own project (see the Admin-Dashboard README).
 - **Without the booking system** (for example on Vercel), the order page shows the email and phone instead of the booking steps, and the pricing page shows the prices written in `pricing.html`.
 
 ## Search and analytics

@@ -13,7 +13,8 @@
 (function () {
   "use strict";
 
-  var API = "api/";
+  // the booking system's address (meta cdi-api in the page), or this same site
+  var API = (((document.querySelector('meta[name="cdi-api"]') || {}).content || "").replace(/\/?$/, "/").replace(/^\/$/, "")) + "api/";
   var root = document.querySelector("[data-order-form]");
   if (!root) return;
 

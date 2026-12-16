@@ -105,7 +105,8 @@
   window.cdiPricesReady = new Promise(function (resolve) {
     var late = false;
     var timer = setTimeout(function () { late = true; resolve(); }, 2500);
-    fetch("api/catalog.php", { headers: { Accept: "application/json" } })
+    var base = ((document.querySelector('meta[name="cdi-api"]') || {}).content || "").replace(/\/?$/, "/").replace(/^\/$/, "");
+    fetch(base + "api/catalog.php", { headers: { Accept: "application/json" } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) { if (data && data.ok && !late) draw(data); })
       .catch(function () {})

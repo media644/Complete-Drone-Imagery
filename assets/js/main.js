@@ -226,6 +226,9 @@
 
       var data = new FormData(form);
       var endpoint = form.getAttribute("data-endpoint");
+      // a relative endpoint goes to the booking system's address (meta cdi-api), if set
+      var apiBase = (document.querySelector('meta[name="cdi-api"]') || {}).content || "";
+      if (endpoint && apiBase && !/^https?:/.test(endpoint)) endpoint = apiBase.replace(/\/?$/, "/") + endpoint;
       var button = form.querySelector('button[type="submit"]');
 
       if (endpoint) {
