@@ -11,7 +11,7 @@ The previous navy version is kept next to this folder in `Website Code v1 (navy)
 | `index.html` | Home: 3D drone hero, who we are, brand message ("We don't just show up with a camera"), stacking service cards, recent work carousel, comparison, ordering steps, FAQ |
 | `services.html` | All eight services |
 | `pricing.html` | Prices for every package, in nine categories, with a property size picker for real estate |
-| `order.html` | Place an order: a four-step form on one page (service, details, contact, time) with a progress line |
+| `order.html` | Book a shoot: choose a service, then book it in the company's Aryeo booking form, shown inside the page |
 | `portfolio.html` | Filterable gallery of 227 photos with a full-screen viewer |
 | `about.html` | Fadi's story, key facts, our approach and how the company works |
 | `resources.html` | Media services agreement and residential pre shoot checklist, with a note that a creative process guide is coming |
@@ -92,8 +92,27 @@ Then open http://localhost:4173.
 2. **Photos and PDFs.** All photos and both PDFs live in `assets/` with the site, so nothing loads from the old WordPress site any more and it can be switched off safely. The social share picture (`og:image`) points at `https://completedroneimagery.com/assets/img/share.jpg`, which starts working once the domain points at this site.
 3. **Three.js.** The 3D library loads from `cdn.jsdelivr.net`. To host it yourself, download `three.module.js` and the `examples/jsm` folder for version 0.160.0 and point the import map at your copies.
 4. **Copy to confirm with the client.** The service descriptions, the "Why one company beats three" comparison, the FAQ answers and the ordering steps were written from the existing website and the service sheet. Check that they match what's actually offered. The ordering steps assume edited media is delivered through the customer portal.
-5. **Order form.** The whole order happens on `order.html`, in four steps that replace each other in place: Service, Details (address and what to include), Contact and Time. A progress line on top fills as the visitor moves on. Each "Order …" button on the home and services pages links to `order.html#residential` (or `#food`, `#events` and so on), which opens the page with that service already chosen. Like the contact form, the order form doesn't send anything on its own yet: without a form service it opens the visitor's email app with the order filled in, addressed to the company email. To receive orders directly, create a form at Formspree or Netlify Forms and paste its URL into `data-endpoint=""` on the `<form data-order-form>` in `order.html`. Orders sent this way don't go into the Aryeo customer portal; they still need to be entered there by hand.
+5. **Booking (Aryeo).** See "Booking and payments" below. Before launch, sign in to Aryeo and check each order form's scheduling (Monday to Saturday, 9:00 AM to 5:00 PM, no Sundays), payment settings, territories and travel fees, then place one test order.
 6. **Product Promo in the portal.** The site no longer shows or links to Product Promo, but the portal's own picker page (`media.completedroneimagery.com/order`) still lists it. Hide or delete that order form in the portal's settings so visitors who go to the portal directly don't see it.
+
+## Booking and payments
+
+The site doesn't run its own booking system. The company already uses Aryeo, which handles packages and prices, the shoot address, open dates and times, customer details, payment through the company's Stripe account, confirmation emails, invoices, travel fees, the customer portal and photo delivery. Building a second system would mean orders in two places.
+
+- **On the site:** `order.html` shows the service tiles. Picking one (or arriving on `order.html#events` and so on) slides in that service's Aryeo order form, inside the page, with notes on hours and travel fees above it and a link to open the same form in a new tab below it.
+- **Which form each service opens:** the `FORMS` list at the top of `assets/js/order.js`, one Aryeo order form ID per service. To change one, open Order Forms in Aryeo, copy the form's link and paste the part after `/order-forms/`.
+- **Settings that live in Aryeo, not in the site code:** business hours and days (Availability), time slot length (each order form), how and when customers pay (each order form's payment settings, with Stripe connected in Aryeo's App Store), service areas (Territories) and travel fee amounts (Travel Fees), plus the emails customers and the company receive.
+- **Before the domain moves**, the form works in an iframe on `complete-drone-imagery.vercel.app` in Chrome, Edge and Firefox. Safari blocks the form's cookies when the page is on another domain, so Safari users there may need the "open in a new tab" link. Once the site is on `completedroneimagery.com` the form is on the same site (`media.completedroneimagery.com`) and works in every browser.
+
+## Search and analytics
+
+- **Titles and descriptions:** each page's `<title>` and `<meta name="description">` name the service area (Northeast Florida). The share preview uses the same text (`og:title`, `og:description`).
+- **Business details for Google:** the home page has `LocalBusiness` structured data with the email, phone, hours (Monday to Saturday, 9:00 AM to 5:00 PM), service areas (Northeast Florida, South Georgia, Palm Coast), services and social profiles. Keep it in step with the footer if anything changes.
+- **`sitemap.xml` and `robots.txt`** list the eight pages for search engines. Update `lastmod` in the sitemap after big changes.
+- **Old WordPress addresses** (`/about/`, `/services/`, `/portfolio/`, `/contact/`, `/documents/`, `/commercial-real-estate-media/` and the two PDFs) redirect to the new pages through `redirects` in `vercel.json`, so links and search results that point at the old site keep working after the domain moves.
+- **Preview address:** `vercel.json` tells search engines not to index `complete-drone-imagery.vercel.app`, so only the real domain shows in search results.
+- **Google Analytics 4:** paste the Measurement ID (starts with `G-`) into `GA4_ID` at the top of `assets/js/analytics.js`. Until then nothing loads. It only counts visits on `completedroneimagery.com`.
+- **Google Search Console:** verify the domain with the TXT record Google gives you (in WordPress.com DNS, where the domain is), then submit `https://completedroneimagery.com/sitemap.xml`.
 
 ## Adding portfolio photos
 
@@ -133,6 +152,7 @@ All prices are plain text in `pricing.html`, so change them there.
 - **Changing a price:** find the category by its heading and edit the `price-amt` number. The two real estate packages show a price for each property size: edit the rows in the `rates` list, and also the large `price-amt` number above if you change the first size.
 - **Real estate add ons** are in the block with `id="add-ons"`.
 - **Links:** each category has its own address, such as `pricing.html#sports` or `pricing.html#event-videography`.
-- **Order now** opens the order form with the service chosen and the package (and property size) filled in under notes.
+- **Order now** opens the order page on that service's booking form, with a note naming the package (and property size) to pick. Prices in the booking form come from Aryeo, so when prices change, update them in both places.
+- **Food Photography** has no prices yet: its tab says "Prices coming soon" with links to book online or ask for a quote. Replace it with price cards when the price sheet arrives.
 - **Prices count up from $0** as you scroll down to them and when a category is opened; picking a property size runs them from the old price to the new one. For visitors who have reduced motion turned on, they just show. The speed is `LENGTH` in `pricing.js` (milliseconds).
 - **The drone** flies behind the cards on this page (`data-drone-behind`), so it never covers a price. Below 1240px wide there's no margin for it, so it fades out while the prices fill the screen and comes back after them.

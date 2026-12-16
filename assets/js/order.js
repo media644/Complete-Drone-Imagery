@@ -1,44 +1,64 @@
-/* Order page: a four-step form, all on this page.
-   1. Service  2. Details  3. Contact  4. Time
-   One step shows at a time. Moving on slides the current step out and the next
-   one in, and the progress line on top fills. Back goes the other way.
-   The request is posted to data-endpoint if one is set (e.g. a Formspree URL);
-   without one, the visitor's email app opens with the order filled in.
-   order.html#residential (any service slug) opens with that service chosen, and
-   order.html?package=Team+Highlight+Reel#sports adds that package to the notes. */
+/* Order page: choose a service, then book it without leaving the page.
+   1. Service: the tiles.
+   2. Book: that service's booking form from the company's Aryeo account, shown in
+      the page. Aryeo handles the packages and prices, the address and any travel fee,
+      the open dates and times, contact details, payment and the confirmation, so
+      every order lands in Aryeo with nothing to copy across by hand.
+   Moving on slides the current step out and the next one in, and the progress line
+   on top fills. order.html#residential (any service slug) opens straight on that
+   service's booking form, and order.html?package=Team+Highlight+Reel#sports also
+   names the package picked on the pricing page. */
 (function () {
   "use strict";
 
-  var form = document.querySelector("[data-order-form]");
-  if (!form) return;
+  // The Aryeo order form for each service. To change one, open Order Forms in Aryeo,
+  // copy the form's link and paste the part after /order-forms/ here.
+  var ARYEO = "https://media.completedroneimagery.com/order-forms/";
+  var FORMS = {
+    residential: "01a008c5-f748-732c-b194-e4ec90f99710",
+    commercial: "01a008d2-1b67-71a1-badb-f22bf629c493",
+    construction: "01a02935-3b95-7365-b6af-999fac02ba5b",
+    events: "01a00d6c-ec34-7395-8f9f-be7abbfb89cd",
+    sports: "01a02255-3c4f-71bc-a432-5df7ddbff61d",
+    business: "01a02252-fb89-7293-95ef-43b77c96bc7a",
+    food: "01a027f6-1ba9-729b-ae93-13bf2bf70c90",
+    headshots: "01a02250-c6ea-73a5-9cb7-508b6caa0b41"
+  };
+  // every form, for a service that has none of its own
+  var ALL_FORMS = "https://media.completedroneimagery.com/order";
+
+  var root = document.querySelector("[data-order-form]");
+  if (!root) return;
 
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var behavior = reduceMotion ? "auto" : "smooth";
   var wizard = document.querySelector("[data-wizard]");
   var progress = wizard.querySelector("[data-progress]");
   var progressItems = progress.querySelectorAll("li");
-  var viewport = form.querySelector(".wizard-viewport");
-  var stepEls = form.querySelectorAll(".wizard-step");
-  var tiles = Array.prototype.slice.call(form.querySelectorAll(".mission-btn"));
-  var missions = form.querySelector(".missions");
-  var serviceInput = form.querySelector('input[name="service"]');
-  var serviceError = form.querySelector("[data-service-error]");
-  var status = form.querySelector(".form-status");
+  var viewport = root.querySelector(".wizard-viewport");
+  var stepEls = root.querySelectorAll(".wizard-step");
+  var tiles = Array.prototype.slice.call(root.querySelectorAll(".mission-btn"));
+  var missions = root.querySelector(".missions");
+  var frameBox = root.querySelector("[data-book-frame]");
+  var frame = root.querySelector("[data-book-iframe]");
+  var frameLink = root.querySelector("[data-book-link]");
+  var packageNote = root.querySelector("[data-package]");
   var last = stepEls.length - 1;
+  var pack = new URLSearchParams(window.location.search).get("package");
+  var packFor = window.location.hash.replace("#", ""); // the service that package belongs to
   var step = 0;      // the step on screen
   var reached = 0;   // the furthest step opened so far
   var moving = false;
-  var chosen = null;
 
   function each(list, fn) { Array.prototype.forEach.call(list, fn); }
 
   /* ---- progress line ---- */
-  function drawProgress(complete) {
-    progress.style.setProperty("--p", complete ? 1 : step / last);
+  function drawProgress() {
+    progress.style.setProperty("--p", step / last);
     each(progressItems, function (li, i) {
       var btn = li.querySelector("button");
-      li.classList.toggle("is-active", !complete && i === step);
-      li.classList.toggle("is-done", complete || (i !== step && i < reached) || i < step);
+      li.classList.toggle("is-active", i === step);
+      li.classList.toggle("is-done", i < step || (i !== step && i < reached));
       btn.disabled = i > reached;
       if (i === step) btn.setAttribute("aria-current", "step");
       else btn.removeAttribute("aria-current");
@@ -56,10 +76,10 @@
     if (h) h.focus({ preventScroll: true });
   }
 
-  function go(to, done) {
+  function go(to) {
     if (to === step || to < 0 || to > last) return;
     if (moving) {
-      setTimeout(function () { go(to, done); }, 120);
+      setTimeout(function () { go(to); }, 120);
       return;
     }
     var dir = to > step ? 1 : -1;
@@ -67,15 +87,13 @@
     var next = stepEls[to];
     step = to;
     reached = Math.max(reached, to);
-    status.hidden = true;
-    drawProgress(false);
+    drawProgress();
     scrollToTop();
 
     if (reduceMotion || !from.animate) {
       from.hidden = true;
       next.hidden = false;
       focusStep(next);
-      if (done) done();
       return;
     }
 
@@ -102,128 +120,44 @@
         viewport.style.height = "";
         viewport.classList.remove("is-moving");
         moving = false;
-        if (done) done();
       };
     };
   }
 
+  /* ---- the booking form ---- */
+  frame.addEventListener("load", function () {
+    if (frame.getAttribute("src")) frameBox.classList.add("is-loaded");
+  });
+
+  function book(slug, name) {
+    var url = FORMS[slug] ? ARYEO + FORMS[slug] : ALL_FORMS;
+    frameLink.href = url;
+    frame.title = "Booking form: " + name;
+    if (frame.getAttribute("src") !== url) {
+      frameBox.classList.remove("is-loaded");
+      frame.src = url;
+    }
+  }
+
   /* ---- step 1: choose a service ---- */
   function choose(tile, delay) {
-    chosen = tile;
     tiles.forEach(function (t) { t.setAttribute("aria-pressed", t === tile ? "true" : "false"); });
     missions.classList.add("has-choice");
-    serviceError.hidden = true;
 
     var slug = tile.getAttribute("data-service");
     var name = tile.getAttribute("data-name");
-    serviceInput.value = name;
-    form.querySelector("[data-picked-img]").src = tile.getAttribute("data-thumb");
-    form.querySelector("[data-picked-name]").textContent = name;
+    root.querySelector("[data-picked-img]").src = tile.getAttribute("data-thumb");
+    root.querySelector("[data-picked-name]").textContent = name;
+    book(slug, name);
+    // the package note only applies to the service it was picked for
+    if (pack) packageNote.hidden = slug !== packFor;
 
-    // only the chosen service's "what would you like included" options show and are sent
-    each(form.querySelectorAll(".chip-set"), function (set) {
-      var on = set.getAttribute("data-for") === slug;
-      set.hidden = !on;
-      each(set.querySelectorAll("input"), function (i) {
-        i.disabled = !on;
-        if (!on) i.checked = false;
-      });
-    });
-    updateReview();
-
-    // a moment to see it highlighted, then on to the details
+    // a moment to see it highlighted, then on to booking
     setTimeout(function () { go(1); }, delay || (reduceMotion ? 150 : 520));
   }
 
   tiles.forEach(function (tile) {
     tile.addEventListener("click", function () { choose(tile); });
-  });
-
-  /* ---- field checks ---- */
-  function fieldMessage(field) {
-    var v = field.value.trim();
-    if (!v) return field.getAttribute("data-required-msg") || "Fill in this field.";
-    if (field.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return "Enter an email address like name@example.com.";
-    return "";
-  }
-
-  function showError(field, msg) {
-    var id = field.id + "-error";
-    var err = document.getElementById(id);
-    if (!err) {
-      err = document.createElement("p");
-      err.className = "field-error";
-      err.id = id;
-      field.insertAdjacentElement("afterend", err);
-    }
-    err.textContent = msg;
-    field.setAttribute("aria-invalid", "true");
-    field.setAttribute("aria-describedby", id);
-  }
-
-  function clearError(field) {
-    var err = document.getElementById(field.id + "-error");
-    if (err) err.remove();
-    field.removeAttribute("aria-invalid");
-    field.removeAttribute("aria-describedby");
-  }
-
-  function stepIsComplete(el) {
-    return Array.prototype.every.call(el.querySelectorAll("[required]"), function (f) { return !fieldMessage(f); });
-  }
-
-  function checkStep(el) {
-    var firstBad = null;
-    each(el.querySelectorAll("[required]"), function (field) {
-      clearError(field);
-      var msg = fieldMessage(field);
-      if (msg) {
-        showError(field, msg);
-        if (!firstBad) firstBad = field;
-      }
-    });
-    if (firstBad) {
-      firstBad.closest(".field").scrollIntoView({ behavior: behavior, block: "center" });
-      firstBad.focus({ preventScroll: true });
-    }
-    return !firstBad;
-  }
-
-  function groupError(group, msg) {
-    var err = group.querySelector(".group-error");
-    if (!msg) {
-      if (err) err.remove();
-      return;
-    }
-    if (!err) {
-      err = document.createElement("p");
-      err.className = "group-error";
-      err.setAttribute("role", "alert");
-      group.appendChild(err);
-    }
-    err.textContent = msg;
-  }
-
-  each(form.querySelectorAll("input, textarea"), function (field) {
-    field.addEventListener("input", function () {
-      if (field.getAttribute("aria-invalid")) clearError(field);
-      updateReview();
-    });
-    field.addEventListener("change", function () {
-      if (field.type === "radio") groupError(field.closest(".group"), "");
-      updateReview();
-    });
-  });
-
-  /* ---- buttons: next, back, progress dots, "Change" ---- */
-  each(form.querySelectorAll("[data-next]"), function (btn) {
-    btn.addEventListener("click", function () {
-      if (checkStep(stepEls[step])) go(step + 1);
-    });
-  });
-
-  each(form.querySelectorAll("[data-back]"), function (btn) {
-    btn.addEventListener("click", function () { go(step - 1); });
   });
 
   each(document.querySelectorAll("[data-step-to]"), function (btn) {
@@ -233,206 +167,24 @@
     });
   });
 
-  /* ---- step 4: a strip of the next 60 days, starting tomorrow ---- */
-  var strip = form.querySelector("[data-date-strip]");
-  var monthLabel = form.querySelector("[data-month-label]");
-  var longFmt = { weekday: "long", month: "long", day: "numeric", year: "numeric" };
-  var start = new Date();
-  start.setHours(12, 0, 0, 0);
-
-  function el(tag, text) {
-    var e = document.createElement(tag);
-    if (text !== undefined) e.textContent = text;
-    return e;
-  }
-
-  for (var d = 1; d <= 60; d++) {
-    var day = new Date(start);
-    day.setDate(start.getDate() + d);
-    var iso = day.getFullYear() + "-" + String(day.getMonth() + 1).padStart(2, "0") + "-" + String(day.getDate()).padStart(2, "0");
-    var label = el("label");
-    label.className = "date-pill";
-    label.setAttribute("data-month", day.toLocaleDateString("en-US", { month: "long", year: "numeric" }));
-    var input = el("input");
-    input.type = "radio";
-    input.name = "date";
-    input.value = iso;
-    input.setAttribute("data-label", day.toLocaleDateString("en-US", longFmt));
-    var face = el("span");
-    face.appendChild(el("small", day.toLocaleDateString("en-US", { weekday: "short" })));
-    face.appendChild(el("b", String(day.getDate())));
-    face.appendChild(el("small", day.toLocaleDateString("en-US", { month: "short" })));
-    label.appendChild(input);
-    label.appendChild(face);
-    strip.appendChild(label);
-    input.addEventListener("change", function () {
-      groupError(this.closest(".group"), "");
-      updateReview();
-    });
-  }
-
-  function updateMonth() {
-    var left = strip.getBoundingClientRect().left;
-    var pills = strip.querySelectorAll(".date-pill");
-    for (var i = 0; i < pills.length; i++) {
-      if (pills[i].getBoundingClientRect().right > left + 20) {
-        monthLabel.textContent = pills[i].getAttribute("data-month");
-        return;
-      }
-    }
-  }
-  var ticking = false;
-  strip.addEventListener("scroll", function () {
-    if (ticking) return;
-    ticking = true;
-    requestAnimationFrame(function () { ticking = false; updateMonth(); });
-  });
-  monthLabel.textContent = strip.querySelector(".date-pill").getAttribute("data-month");
-
-  each(form.querySelectorAll("[data-strip]"), function (btn) {
-    btn.addEventListener("click", function () {
-      strip.scrollBy({ left: Number(btn.getAttribute("data-strip")) * strip.clientWidth * 0.8, behavior: behavior });
-    });
-  });
-
-  /* ---- order summary ---- */
-  function val(name) {
-    var f = form.elements[name];
-    return f ? String(f.value || "").trim() : "";
-  }
-
-  function picked(name) {
-    return form.querySelector('input[name="' + name + '"]:checked');
-  }
-
-  function includes() {
-    return Array.prototype.map.call(form.querySelectorAll('input[name="include"]:checked'), function (i) { return i.value; });
-  }
-
-  function address() {
-    var line1 = [val("street"), val("unit")].filter(Boolean).join(", ");
-    var line2 = [val("city"), [val("state"), val("zip")].filter(Boolean).join(" ")].filter(Boolean).join(", ");
-    return [line1, line2].filter(Boolean).join("\n");
-  }
-
-  function setReview(key, text, empty) {
-    var dd = form.querySelector('[data-review="' + key + '"]');
-    dd.textContent = text || empty;
-    dd.classList.toggle("is-empty", !text);
-  }
-
-  function updateReview() {
-    var inc = includes();
-    setReview("service", serviceInput.value ? serviceInput.value + (inc.length ? "\n" + inc.join(", ") : "") : "", "Not chosen yet");
-    setReview("location", address(), "Not added yet");
-    setReview("contact", [val("name"), val("email"), val("phone"), val("company")].filter(Boolean).join("\n"), "Not added yet");
-    var date = picked("date");
-    setReview("date", date ? date.getAttribute("data-label") : "", "Not picked yet");
-    var time = picked("time");
-    setReview("time", time ? time.value : "", "Not picked yet");
-  }
-  updateReview();
-
-  /* ---- send ---- */
-  function say(msg) {
-    status.textContent = msg;
-    status.hidden = false;
-  }
-
-  function summary() {
-    var date = picked("date");
-    var time = picked("time");
-    var inc = includes();
-    var lines = [
-      "Service: " + serviceInput.value,
-      inc.length ? "Include: " + inc.join(", ") : "",
-      "",
-      "Location:",
-      address(),
-      "",
-      "Preferred date: " + (date ? date.getAttribute("data-label") : ""),
-      "Preferred time of day: " + (time ? time.value : ""),
-      "",
-      "Name: " + val("name"),
-      "Email: " + val("email"),
-      "Phone: " + val("phone"),
-      val("company") ? "Company: " + val("company") : "",
-      val("notes") ? "\nNotes:\n" + val("notes") : ""
-    ];
-    return lines.filter(function (l, i) { return l !== "" || lines[i - 1] !== ""; }).join("\n").trim();
-  }
-
-  form.addEventListener("submit", function (e) {
-    e.preventDefault();
-    status.hidden = true;
-
-    // anything missing from an earlier step: go back there and point to it
-    if (!chosen) {
-      go(0, function () { serviceError.hidden = false; });
-      return;
-    }
-    for (var i = 1; i < last; i++) {
-      if (!stepIsComplete(stepEls[i])) {
-        var target = stepEls[i];
-        go(i, function () { checkStep(target); });
-        return;
-      }
-    }
-
-    var bad = null;
-    if (!picked("date")) { groupError(form.querySelector('[data-group="date"]'), "Pick a preferred date."); bad = bad || form.querySelector('[data-group="date"]'); }
-    if (!picked("time")) { groupError(form.querySelector('[data-group="time"]'), "Pick a preferred time of day."); bad = bad || form.querySelector('[data-group="time"]'); }
-    if (bad) {
-      bad.scrollIntoView({ behavior: behavior, block: "center" });
-      return;
-    }
-
-    var endpoint = form.getAttribute("data-endpoint");
-    var to = form.getAttribute("data-mailto");
-    var button = form.querySelector('button[type="submit"]');
-    var label = button.textContent;
-
-    if (endpoint) {
-      var data = new FormData(form);
-      data.append("_subject", "Order request: " + serviceInput.value);
-      data.append("summary", summary());
-      button.disabled = true;
-      button.textContent = "Sending…";
-      fetch(endpoint, { method: "POST", body: data, headers: { Accept: "application/json" } })
-        .then(function (res) {
-          if (!res.ok) throw new Error(String(res.status));
-          say("Order request sent. We'll email you to confirm the details and the time.");
-          drawProgress(true);
-        })
-        .catch(function () {
-          say("The order request didn't go through. Try again, or email it to " + to + ".");
-        })
-        .then(function () {
-          button.disabled = false;
-          button.textContent = label;
-        });
-    } else {
-      window.location.href = "mailto:" + to + "?subject=" + encodeURIComponent("Order request: " + serviceInput.value) + "&body=" + encodeURIComponent(summary());
-      say("Your email app should open with your order filled in. Send that email to finish your order. If nothing opened, email us at " + to + ".");
-      drawProgress(true);
-    }
-  });
-
-  /* ---- arriving from "Order residential" etc. ---- */
+  /* ---- arriving with a service (and maybe a package) already picked ---- */
   function fromHash() {
     var slug = window.location.hash.replace("#", "").replace(/[^a-z-]/g, "");
-    if (!slug) return;
-    var tile = form.querySelector('.mission-btn[data-service="' + slug + '"]');
-    if (tile) choose(tile, 700);
+    var tile = tiles.filter(function (t) { return t.getAttribute("data-service") === slug; })[0];
+    if (tile) choose(tile, 1);
   }
-  // a package picked on the pricing page goes into the notes, so it's sent with the order
-  var pack = new URLSearchParams(window.location.search).get("package");
-  var notes = form.elements.notes;
-  if (pack && notes && !notes.value) notes.value = "Package: " + pack.slice(0, 120) + "\n";
 
-  // a reload would otherwise put the old scroll position back after we scroll
+  if (pack) {
+    var strong = document.createElement("strong");
+    strong.textContent = pack.slice(0, 120);
+    packageNote.textContent = "You chose ";
+    packageNote.appendChild(strong);
+    packageNote.appendChild(document.createTextNode(" on our pricing page. Select it in the Services step of the form below."));
+    packageNote.hidden = !packFor;
+  }
+
   if (window.location.hash && "scrollRestoration" in history) history.scrollRestoration = "manual";
-  drawProgress(false);
+  drawProgress();
   fromHash();
   window.addEventListener("hashchange", fromHash);
 })();

@@ -2,15 +2,122 @@
   "headers": [
     {
       "source": "/assets/photos/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
     },
     {
       "source": "/assets/fonts/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
     },
     {
       "source": "/assets/img/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "complete-drone-imagery.vercel.app"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/about/",
+      "destination": "/about.html",
+      "permanent": true
+    },
+    {
+      "source": "/services/",
+      "destination": "/services.html",
+      "permanent": true
+    },
+    {
+      "source": "/portfolio/",
+      "destination": "/portfolio.html",
+      "permanent": true
+    },
+    {
+      "source": "/contact/",
+      "destination": "/contact.html",
+      "permanent": true
+    },
+    {
+      "source": "/documents/",
+      "destination": "/resources.html",
+      "permanent": true
+    },
+    {
+      "source": "/commercial-real-estate-media/",
+      "destination": "/services.html#commercial",
+      "permanent": true
+    },
+    {
+      "source": "/2025/05/05/hello-world/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/wp-content/uploads/2026/08/Media-Services-Agreement-1.pdf",
+      "destination": "/assets/docs/Media-Services-Agreement.pdf",
+      "permanent": true
+    },
+    {
+      "source": "/wp-content/uploads/2025/06/Residential-Pre-Shoot-Checklist.pdf",
+      "destination": "/assets/docs/Residential-Pre-Shoot-Checklist.pdf",
+      "permanent": true
+    },
+    {
+      "source": "/about",
+      "destination": "/about.html",
+      "permanent": true
+    },
+    {
+      "source": "/services",
+      "destination": "/services.html",
+      "permanent": true
+    },
+    {
+      "source": "/portfolio",
+      "destination": "/portfolio.html",
+      "permanent": true
+    },
+    {
+      "source": "/contact",
+      "destination": "/contact.html",
+      "permanent": true
+    },
+    {
+      "source": "/documents",
+      "destination": "/resources.html",
+      "permanent": true
+    },
+    {
+      "source": "/commercial-real-estate-media",
+      "destination": "/services.html#commercial",
+      "permanent": true
     }
   ]
 }
