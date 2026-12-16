@@ -3,7 +3,13 @@
 (function () {
   "use strict";
 
-  var CDN = "https://i0.wp.com/completedroneimagery.com/wp-content/uploads/";
+  // Photos live in assets/photos, under the same year/month/name they had on the old
+  // site, as WebP copies 640, 1080 and 1920 pixels wide. tools/photos.sh makes the
+  // three from a new photo.
+  var PHOTOS = "assets/photos/";
+  var SIZES = [640, 1080, 1920];
+  // the few photos narrower than 1920 pixels: their widest copy
+  var WIDEST = { "2026/11/CDI00759.jpg": 1080, "2026/11/CDI00768.jpg": 833 };
 
   var CATS = [
     { id: "residential", label: "Residential", alt: "Residential real estate photo" },
@@ -369,7 +375,18 @@
   var catById = {};
   CATS.forEach(function (c) { catById[c.id] = c; });
 
-  function src(path, w) { return CDN + path + "?w=" + w + "&ssl=1"; }
+  function stem(path) { return PHOTOS + path.replace(/\.[^.\/]+$/, ""); }
+  function widths(path) {
+    var top = WIDEST[path] || 1920;
+    return SIZES.filter(function (w) { return w < top; }).concat(top);
+  }
+  function srcset(path) {
+    return widths(path).map(function (w) { return stem(path) + "-" + w + ".webp " + w + "w"; }).join(", ");
+  }
+  function src(path) {
+    var ws = widths(path);
+    return stem(path) + "-" + (ws.indexOf(1080) >= 0 ? 1080 : ws[ws.length - 1]) + ".webp";
+  }
 
   function describe(cat, path) {
     var name = path.split("/").pop().replace(/\.[a-z]+$/i, "");
@@ -481,11 +498,12 @@
       b.style.aspectRatio = String(shape);
       var im = document.createElement("img");
       im.alt = "";
-      im.loading = "lazy";
+      // the first rows load straight away, the rest as they come near the screen
+      if (idx >= 8) im.loading = "lazy";
       im.decoding = "async";
-      im.sizes = "(max-width: 700px) 100vw, (max-width: 980px) 50vw, 320px";
-      im.srcset = src(item.path, 480) + " 480w, " + src(item.path, 760) + " 760w, " + src(item.path, 1100) + " 1100w";
-      im.src = src(item.path, 760);
+      im.sizes = "(max-width: 640px) 100vw, (max-width: 980px) 50vw, 25vw";
+      im.srcset = srcset(item.path);
+      im.src = src(item.path);
       if (!shapeOf[item.path]) {
         im.addEventListener("load", function () {
           var real = im.naturalWidth / im.naturalHeight;
@@ -543,12 +561,18 @@
   function show(n) {
     pos = (n + visible.length) % visible.length;
     var item = visible[pos];
-    lbImg.src = src(item.path, 2000);
+    lbImg.srcset = srcset(item.path);
+    lbImg.src = src(item.path);
     lbImg.alt = item.alt;
     lbCap.textContent = catById[item.cat].label;
     lbCount.textContent = (pos + 1) + " of " + visible.length;
     var next = visible[(pos + 1) % visible.length];
-    if (next) { var pre = new Image(); pre.src = src(next.path, 2000); }
+    if (next) {
+      // fetch the next photo now, at the size the viewer will want, so it shows at once
+      var pre = new Image();
+      pre.sizes = "100vw";
+      pre.srcset = srcset(next.path);
+    }
   }
 
   function openViewer(n, trigger) {

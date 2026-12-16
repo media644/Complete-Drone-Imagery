@@ -498,6 +498,36 @@ function makeRenderer(canvas, mobile) {
   return renderer;
 }
 
+// A screen-sized canvas costs the graphics chip a lot at full sharpness. This watches
+// how long frames take while it draws: if they run slow for a few seconds (under about
+// 38 frames a second), it steps the canvas down a little, 2x to 1.5x to 1.25x, and never
+// lower. Fast machines keep full sharpness. A steady 30 frames a second is a browser
+// in battery saving, not a slow machine, and is left alone.
+function makeGovernor(renderer) {
+  const steps = [2, 1.75, 1.5, 1.25];
+  const times = [];
+  let prev = 0, rest = 0;
+  return {
+    tick(now) {
+      const ms = now - prev;
+      prev = now;
+      if (ms > 250 || ms <= 0) { times.length = 0; return; } // a tab switch or a pause in drawing
+      if (rest > 0) { rest--; return; }
+      times.push(ms);
+      if (times.length < 90) return;
+      times.sort((a, b) => a - b);
+      const p10 = times[9], mid = times[45], p90 = times[80];
+      times.length = 0;
+      const capped = p10 >= 30 && p90 <= 36;
+      const pr = renderer.getPixelRatio();
+      if (mid > 26 && !capped && pr > 1.25) {
+        renderer.setPixelRatio(steps.find((v) => v < pr - 0.01) || 1.25);
+        rest = 120;
+      }
+    },
+  };
+}
+
 function makeScene(renderer) {
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -593,6 +623,8 @@ function initHome(root) {
 
   const mobile = window.matchMedia("(max-width: 760px)").matches;
   const renderer = makeRenderer(canvas, mobile);
+  const governor = makeGovernor(renderer);
+  let blank = false; // the canvas has been cleared and nothing on it is showing
   const scene = makeScene(renderer);
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
   camera.position.set(0, 0, CAM_DIST);
@@ -625,7 +657,7 @@ function initHome(root) {
   window.addEventListener("resize", resize);
 
   const state = { x: 0, y: 0, size: 0, t: 0, ready: false };
-  const start = performance.now();
+  let start = performance.now();
   let last = start;
 
   function target() {
@@ -736,11 +768,21 @@ function initHome(root) {
       spinProps(props, dt);
       updateLights(materials, time);
       animateScene(scene, time);
-      renderer.render(scene, camera);
+      // once the flight drone has taken over and the rings have faded, the canvas is
+      // empty: clear it once, then skip drawing until something is back on it
+      const showing = rig.visible || radar.group.visible || beam.cone.visible || terrain.group.visible;
+      if (showing || !blank) {
+        renderer.render(scene, camera);
+        if (showing) governor.tick(now);
+        blank = !showing;
+      }
     }
     requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+  // compile the drone's shaders in the background where the browser allows it, then
+  // start, so the page stays responsive while the graphics driver works
+  const go = () => { start = last = performance.now(); requestAnimationFrame(frame); };
+  renderer.compileAsync(scene, camera).then(go, go);
 }
 
 /* ---------------------------------------------------------------------------
@@ -784,7 +826,7 @@ function initInline(stage, i) {
   let visible = true;
   new IntersectionObserver((entries) => { visible = entries[0].isIntersecting; }).observe(stage);
 
-  const start = performance.now();
+  let start = performance.now();
   let last = start;
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
@@ -841,7 +883,10 @@ function initInline(stage, i) {
     }
     requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+  // compile the drone's shaders in the background where the browser allows it, then
+  // start, so the page stays responsive while the graphics driver works
+  const go = () => { start = last = performance.now(); requestAnimationFrame(frame); };
+  renderer.compileAsync(scene, camera).then(go, go);
 }
 
 /* ---------------------------------------------------------------------------
@@ -887,6 +932,7 @@ function initFlight() {
   document.body.append(shadow, halo, canvas);
 
   const renderer = makeRenderer(canvas, window.matchMedia("(max-width: 760px)").matches);
+  const governor = makeGovernor(renderer);
   const scene = makeScene(renderer);
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
   camera.position.set(0, 0, CAM_DIST);
@@ -1261,7 +1307,10 @@ function initFlight() {
     updateLights(materials, time);
     animateScene(scene, time);
     renderer.render(scene, camera);
+    governor.tick(now);
   }
+  // get its shaders ready in the background, so the moment it takes off never stutters
+  renderer.compileAsync(scene, camera).catch(() => {});
   requestAnimationFrame(frame);
 }
 
@@ -1271,20 +1320,38 @@ function initFlight() {
 function webglAvailable() {
   try {
     const c = document.createElement("canvas");
-    return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl")));
+    const gl = window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl"));
+    if (!gl) return false;
+    const lose = gl.getExtension("WEBGL_lose_context");
+    if (lose) lose.loseContext(); // only a test: hand the context straight back
+    return true;
   } catch (e) {
     return false;
   }
 }
 
 if (webglAvailable()) {
-  try {
-    const home = document.querySelector('[data-drone="home"]');
-    if (home) initHome(home);
-    document.querySelectorAll('[data-drone="inline"]').forEach((el, i) => initInline(el, i));
-    initFlight();
-    document.documentElement.classList.add("has-3d");
-  } catch (err) {
-    console.warn("3D drone unavailable:", err);
-  }
+  // The fallback logo makes way now. The drones are set up just after the page first
+  // paints, so text and photos never wait on the 3D work.
+  const docEl = document.documentElement;
+  docEl.classList.add("has-3d");
+  const fail = (err) => console.warn("3D drone unavailable:", err);
+  requestAnimationFrame(() => setTimeout(() => {
+    try {
+      const home = document.querySelector('[data-drone="home"]');
+      if (home) initHome(home);
+      document.querySelectorAll('[data-drone="inline"]').forEach((el, i) => initInline(el, i));
+    } catch (err) {
+      docEl.classList.remove("has-3d");
+      fail(err);
+      return;
+    }
+    // The drone that flies down the page is only needed once the visitor scrolls, so it
+    // is built in the browser's next quiet moment. A page opened part way down (a link
+    // to a section, or a reload) needs it straight away.
+    const flight = () => { try { initFlight(); } catch (err) { fail(err); } };
+    if (window.scrollY > 0 || location.hash) flight();
+    else if (window.requestIdleCallback) requestIdleCallback(flight, { timeout: 1500 });
+    else setTimeout(flight, 400);
+  }, 0));
 }

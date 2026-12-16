@@ -48,8 +48,11 @@
         var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
         return (ra.top - rb.top) || (ra.left - rb.left);
       });
-      queue.forEach(function (node, i) {
-        node.style.transitionDelay = Math.min(i, 6) * 90 + "ms";
+      // a short stagger: enough to read as one movement, never long enough to wait on
+      var photos = 0, blocks = 0;
+      queue.forEach(function (node) {
+        var i = node.classList.contains("gallery-item") ? photos++ : blocks++;
+        node.style.transitionDelay = Math.min(i, 4) * (node.classList.contains("gallery-item") ? 40 : 70) + "ms";
         node.classList.add("is-in");
       });
       queue = [];
@@ -64,13 +67,21 @@
     this.removeEventListener("transitionend", done);
   }
 
-  var io = new IntersectionObserver(function (entries) {
+  // Blocks start moving the moment their top edge comes on screen. Gallery photos start
+  // a little before, so they are already arriving as they scroll in, never blank.
+  function onSeen(entries, obs) {
     entries.forEach(function (entry) {
       if (!entry.isIntersecting) return;
-      io.unobserve(entry.target);
+      obs.unobserve(entry.target);
       reveal(entry.target);
     });
-  }, { rootMargin: "0px 0px -10% 0px", threshold: 0 });
+  }
+  var ioBlocks = new IntersectionObserver(onSeen, { rootMargin: "0px", threshold: 0 });
+  var ioPhotos = new IntersectionObserver(onSeen, { rootMargin: "0px 0px 20% 0px", threshold: 0 });
+  var io = {
+    observe: function (el) { (el.classList.contains("gallery-item") ? ioPhotos : ioBlocks).observe(el); },
+    unobserve: function (el) { ioBlocks.unobserve(el); ioPhotos.unobserve(el); },
+  };
 
   function prepare(el) {
     if (el.classList.contains("rv") || el.closest(SKIP) || el.closest("[data-rv-settled]")) return;
@@ -148,7 +159,7 @@
   var target = null, kind = "";
   var cur = { x: px, y: py, hx: 180, hy: 180, g: 0, s: 0 };
   var want = { x: px, y: py, hx: 180, hy: 180, g: 0, s: 0 };
-  var awake = false, last = 0;
+  var awake = false, last = 0, repick = false;
 
   function pick() {
     target = null;
@@ -208,6 +219,8 @@
   function frame(now) {
     var dt = Math.min(0.05, (now - (last || now)) / 1000) || 0.016;
     last = now;
+    // finding the element under a still pointer is done once a frame, not on every scroll event
+    if (repick) { repick = false; pick(); }
     aim();
     var k = 1 - Math.exp(-dt * 9);
     var kf = 1 - Math.exp(-dt * 5); // brightness changes a little slower than the light moves
@@ -243,6 +256,6 @@
   document.documentElement.addEventListener("pointerleave", function () { inside = false; target = null; wake(); });
   window.addEventListener("blur", function () { inside = false; target = null; wake(); });
   // while the page scrolls under a still pointer, follow the element and pick up the next one
-  window.addEventListener("scroll", function () { pick(); wake(); }, { passive: true });
+  window.addEventListener("scroll", function () { if (!inside) return; repick = true; wake(); }, { passive: true });
   window.addEventListener("resize", wake);
 })();

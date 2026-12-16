@@ -27,6 +27,12 @@ Shared files live in `assets/`:
 - `js/order.js`: the order page (steps and their transitions, progress line, checks, date picker, sending the request)
 - `img/logo.png`: transparent version of the HD logo in `Assets/Branding`
 - `img/icon-*.png`, `img/apple-touch-icon.png`, `img/favicon.png`: the site icon (see "Site icon" below)
+- `img/share.jpg`: the picture shown when a page is shared on social media or in a message (1200 by 630)
+- `photos/`: every photo on the site, as WebP in three widths (see "Speed" below)
+- `fonts/`: Archivo and Michroma, served with the site
+- `docs/`: the media services agreement and the residential pre shoot checklist (PDF)
+
+`vercel.json` tells Vercel to let browsers keep photos and fonts, so they show at once on the next page and the next visit. `tools/photos.sh` makes the web copies of a new photo.
 
 Two more files sit next to the pages: `favicon.ico` and `site.webmanifest`. Both are part of the site icon.
 
@@ -71,10 +77,19 @@ Then open http://localhost:4173.
   - **Runway floors:** a 3D grid rolls toward you under "Ready for takeoff?", and a fainter grid sits behind the footer logo, which hovers over it.
 - Everything is black and white. It only animates while on screen, and it holds still for visitors who have reduced motion turned on.
 
+## Speed
+
+- **Photos** are WebP files 640, 1080 and 1920 pixels wide (the home hero also 2560), in `assets/photos/` under the same year, month and name they had on the old site. Each image lists all its sizes (`srcset`) with the width it shows at (`sizes`), so phones download the small copy and large screens the sharp one. A full home page scroll now loads about 4 MB of photos on a large screen and under 2 MB on a phone; the old hero photo alone was 5.3 MB.
+- **Loading:** the hero photo loads first (`fetchpriority="high"`). Photos further down load as they come near the screen (`loading="lazy"`), early enough that they are there when you arrive. Every photo has its width and height set, so nothing jumps as it loads, and a soft grey shows in its place until it arrives. In the portfolio the first two rows load straight away.
+- **Fonts** are served with the site and preloaded, instead of coming from Google Fonts.
+- **Three.js** is requested at the same time as the page (`modulepreload`), not after the drone script.
+- **The 3D drones** are set up just after the page first paints, so text and photos never wait on them. The flying drone is built in the browser's next quiet moment (straight away if the page opens part way down), and its shaders compile in the background so take off never stutters. The home canvas stops drawing once the flying drone has taken over and the rings have faded. On a slower computer or phone, if frames run slow for a few seconds, the two screen sized canvases step their sharpness down a little (never below 1.25x).
+- **Scroll effects** only write styles when something changed: the heading light is set on the headings, not on the whole page, and the spotlight looks for the element under the pointer once a frame. Reveals start as a block's top edge comes on screen, with a short stagger.
+
 ## Before launch
 
 1. **Contact form.** The form doesn't send anything on its own yet. Without a form service, it opens the visitor's email app with the message filled in. To send messages directly, create a form at a service such as Formspree or Netlify Forms and paste its URL into `data-endpoint=""` on the `<form>` in `contact.html`.
-2. **Photos and PDFs.** Images and the two PDFs currently load from the existing WordPress site (`completedroneimagery.com/wp-content/uploads/…`), and images are resized through WordPress's free image CDN (`i0.wp.com`). They will stop loading if the WordPress site or its media library is removed. Before switching hosts, download the files into `assets/` and update the paths. In `portfolio.js` that means changing the `CDN` constant at the top of the file.
+2. **Photos and PDFs.** All photos and both PDFs live in `assets/` with the site, so nothing loads from the old WordPress site any more and it can be switched off safely. The social share picture (`og:image`) points at `https://completedroneimagery.com/assets/img/share.jpg`, which starts working once the domain points at this site.
 3. **Three.js.** The 3D library loads from `cdn.jsdelivr.net`. To host it yourself, download `three.module.js` and the `examples/jsm` folder for version 0.160.0 and point the import map at your copies.
 4. **Copy to confirm with the client.** The service descriptions, the "Why one company beats three" comparison, the FAQ answers and the ordering steps were written from the existing website and the service sheet. Check that they match what's actually offered. The ordering steps assume edited media is delivered through the customer portal.
 5. **Order form.** The whole order happens on `order.html`, in four steps that replace each other in place: Service, Details (address and what to include), Contact and Time. A progress line on top fills as the visitor moves on. Each "Order …" button on the home and services pages links to `order.html#residential` (or `#food`, `#events` and so on), which opens the page with that service already chosen. Like the contact form, the order form doesn't send anything on its own yet: without a form service it opens the visitor's email app with the order filled in, addressed to the company email. To receive orders directly, create a form at Formspree or Netlify Forms and paste its URL into `data-endpoint=""` on the `<form data-order-form>` in `order.html`. Orders sent this way don't go into the Aryeo customer portal; they still need to be entered there by hand.
@@ -82,7 +97,7 @@ Then open http://localhost:4173.
 
 ## Adding portfolio photos
 
-Upload the photo, then add its path (the part after `wp-content/uploads/`) to the matching category list in `DATA` at the top of `assets/js/portfolio.js`. Category counts update automatically. The gallery shows four photos to a row on computers and keeps its columns level, so there are no gaps at the end. If the new photo isn't the usual 3:2 shape, you can also add its path to the matching group in `SHAPES`, which lets the page lay it out before it loads. Linking to `portfolio.html#food` (or `#residential`, `#events` and so on) opens the gallery already filtered to that category, scrolled to its photos.
+Make its web copies with `tools/photos.sh` (for example `tools/photos.sh ~/Desktop/New-Home.jpg 2027/01`, which needs `cwebp`: `brew install webp`), then add its path (`2027/01/New-Home.jpg`) to the matching category list in `DATA` at the top of `assets/js/portfolio.js`. Give a new photo a new file name: browsers keep photos for a year, so a changed photo under an old name may not show for returning visitors. Category counts update automatically. The gallery shows four photos to a row on computers and keeps its columns level, so there are no gaps at the end. If the new photo isn't the usual 3:2 shape, you can also add its path to the matching group in `SHAPES`, which lets the page lay it out before it loads. Linking to `portfolio.html#food` (or `#residential`, `#events` and so on) opens the gallery already filtered to that category, scrolled to its photos.
 
 The home page's "Recent work" carousel is a fixed list of 10 photos in `index.html` (the `work-card` links). Clicking one opens its category in the portfolio: the part of its `href` after `#` is the category.
 

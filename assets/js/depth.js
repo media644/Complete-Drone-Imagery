@@ -130,19 +130,19 @@
       if (idle) {
         el.style.transform = "";
         el.style.boxShadow = "";
+        s.lastT = s.lastS = "";
         if (s.glareEl) s.glareEl.style.opacity = "0";
         states.delete(el);
         return;
       }
-      el.style.transform = "perspective(1000px) rotateX(" + rx.toFixed(2) + "deg) rotateY(" + s.ry.toFixed(2) +
+      // styles are only written when they change, so cards at rest cost nothing
+      var tf = "perspective(1000px) rotateX(" + rx.toFixed(2) + "deg) rotateY(" + s.ry.toFixed(2) +
         "deg) translateZ(" + (s.lift * 14).toFixed(1) + "px)";
-      if (s.lift > 0.005) {
-        // the shadow falls away from the pointer, as if it were the light
-        el.style.boxShadow = (-s.ry * 1.6).toFixed(1) + "px " + (s.rx * 1.6 + 22 * s.lift).toFixed(1) + "px " +
-          (46 * s.lift).toFixed(0) + "px rgba(0,0,0," + (0.22 * s.lift).toFixed(3) + ")";
-      } else {
-        el.style.boxShadow = "";
-      }
+      if (tf !== s.lastT) { el.style.transform = tf; s.lastT = tf; }
+      // the shadow falls away from the pointer, as if it were the light
+      var sh = s.lift > 0.005 ? (-s.ry * 1.6).toFixed(1) + "px " + (s.rx * 1.6 + 22 * s.lift).toFixed(1) + "px " +
+        (46 * s.lift).toFixed(0) + "px rgba(0,0,0," + (0.22 * s.lift).toFixed(3) + ")" : "";
+      if (sh !== s.lastS) { el.style.boxShadow = sh; s.lastS = sh; }
       if (s.glareEl) {
         s.glareEl.style.opacity = s.glare.toFixed(3);
         s.glareEl.style.setProperty("--gx", s.gx.toFixed(1) + "%");
@@ -246,14 +246,21 @@
     var light = rgb[0] * 0.3 + rgb[1] * 0.59 + rgb[2] * 0.11 > 128;
     h.classList.add(light ? "extrude" : "extrude-on-light");
   });
-  var root = document.documentElement;
+  // the light is set on the headings themselves: set on the page root it would make the
+  // browser restyle every element on the page each frame
+  var lit = Array.prototype.slice.call(document.querySelectorAll(".extrude, .extrude-on-light"));
   var heroImg = document.querySelector(".hero-bg img");
+  var lastEx = "", lastHero = "";
   function stepLight() {
     // the light sits where the pointer is, so the block's sides fall away from it
-    root.style.setProperty("--ex", (-pointer.sx).toFixed(3));
-    root.style.setProperty("--ey", (0.55 - pointer.sy * 0.6).toFixed(3));
+    var ex = (-pointer.sx).toFixed(3), ey = (0.55 - pointer.sy * 0.6).toFixed(3);
+    if (ex + ey !== lastEx) {
+      lastEx = ex + ey;
+      lit.forEach(function (h) { h.style.setProperty("--ex", ex); h.style.setProperty("--ey", ey); });
+    }
     if (heroImg && window.scrollY < window.innerHeight * 1.2) {
-      heroImg.style.transform = "scale(1.07) translate3d(" + (-pointer.sx * 14).toFixed(1) + "px," + (-pointer.sy * 10).toFixed(1) + "px,0)";
+      var ht = "scale(1.07) translate3d(" + (-pointer.sx * 14).toFixed(1) + "px," + (-pointer.sy * 10).toFixed(1) + "px,0)";
+      if (ht !== lastHero) { heroImg.style.transform = ht; lastHero = ht; }
     }
   }
 
