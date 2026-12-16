@@ -1,0 +1,123 @@
+# Complete Drone Imagery website (v2, 3D)
+
+A static site: plain HTML, CSS and JavaScript, with no build step. It can be hosted anywhere that serves files, such as Netlify, Vercel, Cloudflare Pages, GitHub Pages or ordinary web hosting.
+
+The previous navy version is kept next to this folder in `Website Code v1 (navy)`.
+
+## Pages
+
+| File | Page |
+| --- | --- |
+| `index.html` | Home: 3D drone hero, who we are, brand message ("We don't just show up with a camera"), stacking service cards, recent work carousel, comparison, ordering steps, FAQ |
+| `services.html` | All eight services |
+| `pricing.html` | Prices for every package, in nine categories, with a property size picker for real estate |
+| `order.html` | Place an order: a four-step form on one page (service, details, contact, time) with a progress line |
+| `portfolio.html` | Filterable gallery of 227 photos with a full-screen viewer |
+| `about.html` | Fadi's story, key facts, our approach and how the company works |
+| `resources.html` | Media services agreement and residential pre shoot checklist, with a note that a creative process guide is coming |
+| `contact.html` | Email, phone, social links and a contact form |
+
+Shared files live in `assets/`:
+
+- `css/styles.css`: all styles
+- `js/drone3d.js`: the 3D drone (Three.js)
+- `js/main.js`: menu, scroll effects (stacking cards, carousel, parallax) and the contact form
+- `js/portfolio.js`: gallery photo list, filters and viewer
+- `js/pricing.js`: the pricing page (categories, property size, order links)
+- `js/order.js`: the order page (steps and their transitions, progress line, checks, date picker, sending the request)
+- `img/logo.png`: transparent version of the HD logo in `Assets/Branding`
+- `img/icon-*.png`, `img/apple-touch-icon.png`, `img/favicon.png`: the site icon (see "Site icon" below)
+
+Two more files sit next to the pages: `favicon.ico` and `site.webmanifest`. Both are part of the site icon.
+
+## Preview locally
+
+The 3D scene is loaded as a JavaScript module, so the pages need to be served over http rather than opened by double-clicking. From this folder:
+
+```bash
+python3 -m http.server 4173
+```
+
+Then open http://localhost:4173.
+
+## How the 3D drone works
+
+- The drone is modeled in code (no 3D file to download) and rendered with Three.js 0.160, loaded from the jsDelivr CDN through the import map in each page's `<head>`.
+- **Home page:** one full-screen transparent canvas sits behind the page copy. The drone drops in when the page loads and hovers in a 3/4 view. As you scroll, it swoops down and turns to a top-down view inside radar rings between the "Who we are" cards. It's hidden once the white brand-message section slides over it. The two positions are the elements marked `data-drone-hero` and `data-drone-anchor` in `index.html`.
+- **Other pages:** a smaller drone sits in the page header (`data-drone="inline"`) and turns slightly as you scroll.
+- **Flight (all pages, all screen sizes):** there is only ever one drone. When you scroll, the drone already on the page lifts off and flies down the page with you, large enough to see clearly (about 13% of the screen width on computers, 72px on phones). On the home page it lifts off from the radar rings in the "Who we are" section; on other pages it leaves the header as soon as you start scrolling. It keeps to one side of a section and drifts slowly across to the other side where that section meets the next. At the end it settles onto the logo in the footer and fades into it. No line or path is drawn, only the drone, with a soft light round it on dark sections and its shadow on the page below it on light ones. It follows the scroll on a soft spring, so it eases into and out of every move and never darts. It turns smoothly to face the way it's flying, banks gently into turns and slowly turns on the spot while hovering. If you scroll very fast it is carried along at the edge of the screen so it never drops out of view. The model has fine detail you can see up close: carbon-fibre arms, finned motors, prop nuts, a GPS puck, battery lights, sensors, rubber feet and a gimbal on dampers.
+- **Sections open and close with the flight:** each section opens out as a growing circle from the side the drone comes from, and closes as a shrinking circle into the side it heads to. One section shows at a time: the one above has closed by the time the next has opened. Scroll back up and it all plays in reverse. On the services page each service counts as its own section. The script works this out from the page itself, so it adjusts when sections change size (an FAQ answer opening, the portfolio loading). Visitors who turn on reduced motion see every section open all the time. Links to a section (such as `services.html#food`) land it a little below the top, where it is open.
+- **Lighting:** a light slowly circles the drone so highlights move across its glossy shell, the front navigation lights glow and the rear lights double-flash like a real drone's strobes.
+
+## Motion and spotlight
+
+`assets/js/motion.js` runs on every page.
+
+- **Scroll reveals:** on pages with the drone flight, sections open as a whole with the flight instead (see above), so the blocks inside them stay still. Where there is no flight (no WebGL), blocks move in from the side they sit on and turn in 3D as they arrive. Left-hand blocks come from the left, right-hand ones from the right, and centred or full-width blocks rise up tilted back. On phones, where almost everything is full width, blocks take turns coming from the left and right. Each block plays once, the first time it scrolls into view. To add a block, put its selector in the `REVEAL` list at the top of the file.
+- **Home headline:** the two lines swing in letter by letter from opposite sides, then the intro and buttons slide in after them (in `styles.css`).
+- **Spotlight (desktop with a mouse):** a soft light follows the pointer. Over a card, photo, heading or button it gathers around that element and the rest of the screen dims slightly. If the page scrolls under a still pointer, the light moves with the element and picks up the next one. Cards are listed in `CARDS` in the script.
+- Both are turned off for visitors who have reduced motion turned on, and the spotlight is off on touch screens.
+- The drone tilts toward the mouse on desktop.
+- **Fallback:** if a browser can't run WebGL, or the CDN is unreachable, the HD logo shows in the drone's place.
+- **Reduced motion:** visitors who have reduced motion turned on in their system settings get a drone that doesn't drop in or bob (its propellers turn slowly), no carousel pinning and no animated headline.
+
+## 3D depth
+
+- **Scanned ground (in `drone3d.js`):** on the home page a soft beam shines down from the drone's camera onto a ring below it; the dotted ground that used to sit under it was removed at the client's request. The beam fades out as the drone heads down to "Who we are". Each inner-page header drone still hovers over its own small oval patch of dotted ground with the same beam. Both use the drone's existing 3D scene, so no extra graphics load is added.
+- **Depth layer (`assets/js/depth.js`, every page):**
+  - **Cards and photos** (stat cards, comparison cards, steps, values, resource cards, service photos, portfolio photos and others, listed in `CARDS`) tilt toward the mouse, lift slightly, cast a shadow away from the pointer and catch a glare that follows it. Service photo collages also lean back and forward as they scroll past. On phones every card leans gently as it scrolls instead.
+  - **Globe:** the "26 Countries photographed" card has a slowly turning dotted globe with 26 points lit. It turns faster while you hover the card.
+  - **3D headings:** big headings have a stacked edge, like letters cut from a block, and the edge shifts away from the mouse as if the pointer were the light. The hero photo also shifts a little against the mouse.
+  - **Runway floors:** a 3D grid rolls toward you under "Ready for takeoff?", and a fainter grid sits behind the footer logo, which hovers over it.
+- Everything is black and white. It only animates while on screen, and it holds still for visitors who have reduced motion turned on.
+
+## Before launch
+
+1. **Contact form.** The form doesn't send anything on its own yet. Without a form service, it opens the visitor's email app with the message filled in. To send messages directly, create a form at a service such as Formspree or Netlify Forms and paste its URL into `data-endpoint=""` on the `<form>` in `contact.html`.
+2. **Photos and PDFs.** Images and the two PDFs currently load from the existing WordPress site (`completedroneimagery.com/wp-content/uploads/…`), and images are resized through WordPress's free image CDN (`i0.wp.com`). They will stop loading if the WordPress site or its media library is removed. Before switching hosts, download the files into `assets/` and update the paths. In `portfolio.js` that means changing the `CDN` constant at the top of the file.
+3. **Three.js.** The 3D library loads from `cdn.jsdelivr.net`. To host it yourself, download `three.module.js` and the `examples/jsm` folder for version 0.160.0 and point the import map at your copies.
+4. **Copy to confirm with the client.** The service descriptions, the "Why one company beats three" comparison, the FAQ answers and the ordering steps were written from the existing website and the service sheet. Check that they match what's actually offered. The ordering steps assume edited media is delivered through the customer portal.
+5. **Order form.** The whole order happens on `order.html`, in four steps that replace each other in place: Service, Details (address and what to include), Contact and Time. A progress line on top fills as the visitor moves on. Each "Order …" button on the home and services pages links to `order.html#residential` (or `#food`, `#events` and so on), which opens the page with that service already chosen. Like the contact form, the order form doesn't send anything on its own yet: without a form service it opens the visitor's email app with the order filled in, addressed to the company email. To receive orders directly, create a form at Formspree or Netlify Forms and paste its URL into `data-endpoint=""` on the `<form data-order-form>` in `order.html`. Orders sent this way don't go into the Aryeo customer portal; they still need to be entered there by hand.
+6. **Product Promo in the portal.** The site no longer shows or links to Product Promo, but the portal's own picker page (`media.completedroneimagery.com/order`) still lists it. Hide or delete that order form in the portal's settings so visitors who go to the portal directly don't see it.
+
+## Adding portfolio photos
+
+Upload the photo, then add its path (the part after `wp-content/uploads/`) to the matching category list in `DATA` at the top of `assets/js/portfolio.js`. Category counts update automatically. The gallery shows four photos to a row on computers and keeps its columns level, so there are no gaps at the end. If the new photo isn't the usual 3:2 shape, you can also add its path to the matching group in `SHAPES`, which lets the page lay it out before it loads. Linking to `portfolio.html#food` (or `#residential`, `#events` and so on) opens the gallery already filtered to that category, scrolled to its photos.
+
+The home page's "Recent work" carousel is a fixed list of 10 photos in `index.html` (the `work-card` links). Clicking one opens its category in the portfolio: the part of its `href` after `#` is the category.
+
+## Design notes
+
+- **Colors:** strictly black and white, matching the logo and the previous WordPress site. Black `#000`, white `#fff`, light grey sections `#f1f1f1` and the logo's grey `#a7a7a7` for secondary text. Photos used as section backgrounds are shown in black and white; the home hero photo also has a soft, see-through black shadow along its four edges (`.hero::after` in `styles.css`), which turns fully black only at the bottom edge so the photo runs smoothly into the next section; portfolio photos stay in full color.
+- **Type:** Michroma (wide and technical, like the logo lettering) for headings, Archivo for body text. Both are from Google Fonts.
+- **Layout:** a floating pill-shaped menu, sticky service cards that stack as you scroll, a 3D carousel for recent work, and a footer with the logo centred on its own row above four columns of links.
+
+## No dashes or divider lines
+
+The client asked for no dashes anywhere on the site:
+
+- **Text:** no hyphens or dashes in the copy ("veteran owned", "street level", phone shown as 904 674 9984). New copy should follow the same rule.
+- **Lines:** no thin divider lines between list items, sections, services, FAQ answers or in the footer. They are switched off in one block at the end of `styles.css` ("No divider lines"). The borders round cards, buttons and form fields stay, and so do the two progress bars (the recent work carousel and the order steps). The lines between the four "We come to you with" items on the home page also stay: the client asked for those back.
+- **Moving dashes:** the runway under "Ready for takeoff?" has no dashed centre line, and the drone in "Who we are" has no dashed ring round it.
+
+## Site icon
+
+The icon is the same logo, in its own colours, on a black circle with transparent corners, so it shows as a circle with no square background.
+
+- **Browser tabs (computers and phones):** `favicon.ico` (16, 32 and 48px) plus `img/icon-96.png` and `img/icon-192.png`.
+- **Google Search:** Google shows the site's favicon next to its results, cropped to a circle; the circular icon above is a multiple of 48px, as Google asks. The business details Google reads (the `LocalBusiness` data on the home page) point at `img/icon-512.png` for the logo. Google only picks up a new icon when it next crawls the home page, which can take days or weeks; asking for a recrawl in Google Search Console speeds it up.
+- **iPhone home screen:** `img/apple-touch-icon.png`. iOS always shows home screen icons with rounded corners and cannot show a circle, so this is the logo on black with iOS rounding the corners.
+- **Android home screen:** `site.webmanifest` lists the circle icons and `img/icon-maskable-512.png`, which Android crops to the launcher's shape (a circle on most phones).
+
+The logos in the menu bar and footer are transparent, with no square background, and are unchanged. The old square `favicon.png` was replaced with the circular icon.
+
+## Pricing page
+
+All prices are plain text in `pricing.html`, so change them there.
+
+- **Changing a price:** find the category by its heading and edit the `price-amt` number. The two real estate packages show a price for each property size: edit the rows in the `rates` list, and also the large `price-amt` number above if you change the first size.
+- **Real estate add ons** are in the block with `id="add-ons"`.
+- **Links:** each category has its own address, such as `pricing.html#sports` or `pricing.html#event-videography`.
+- **Order now** opens the order form with the service chosen and the package (and property size) filled in under notes.
+- **Prices count up from $0** as you scroll down to them and when a category is opened; picking a property size runs them from the old price to the new one. For visitors who have reduced motion turned on, they just show. The speed is `LENGTH` in `pricing.js` (milliseconds).
+- **The drone** flies behind the cards on this page (`data-drone-behind`), so it never covers a price. Below 1240px wide there's no margin for it, so it fades out while the prices fill the screen and comes back after them.
