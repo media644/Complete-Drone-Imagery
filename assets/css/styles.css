@@ -941,7 +941,6 @@ main > section,
 .footer-contact li { margin-bottom: 6px; }
 .footer-contact a { color: var(--white); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
 .footer-contact a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
-.footer-hours { margin: -8px 0 22px; color: var(--grey); font-size: 0.9rem; line-height: 1.6; max-width: 30em; }
 
 .footer-links { margin: 0; padding: 0; list-style: none; }
 .footer-links li { margin-bottom: 12px; }
