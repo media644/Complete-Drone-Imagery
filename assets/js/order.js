@@ -4,7 +4,8 @@
    3. Time      open dates and start times, worked out from business hours and the
                 bookings already made
    4. Details   contact, shoot address and where the shoot is (for any travel fee)
-   5. Review    the price, then pay by card (Stripe Checkout) or by invoice
+   5. Payment   the order summary, then pay by card (Stripe's card fields on this page)
+                or by invoice
    Afterwards the same page shows the booking, its invoice (PDF) and a button to pay
    what is owed online.
    After booking, the confirmation shows here too (order.html?booking=REF&t=TOKEN).
@@ -108,6 +109,7 @@
       setTimeout(function () { go(to); }, 120);
       return;
     }
+    if (pending && to < 4) releasePending();
     if (to === 2) openCalendar();
     if (to === 4) drawReview();
     var dir = to > step ? 1 : -1;
@@ -610,9 +612,26 @@
     return true;
   }
 
-  /* ---------- step 5: review and pay ---------- */
+  /* ---------- step 5: payment ----------
+     Left, how to pay: Card (Stripe's own card fields, the Payment Element, so the card
+     number goes straight to Stripe) or Invoice. Right, the order summary.
+     Card shows only when Stripe is on for the business. order.html?pay-preview=1 shows a
+     look of the card form while Stripe isn't connected yet (it can't take a payment). */
   var reviewEl = $("[data-review]");
   var payEl = $("[data-pay]");
+  var cardPanel = $('[data-pay-panel="card"]');
+  var invoicePanel = $('[data-pay-panel="invoice"]');
+  var cardHolder = $("[data-card-element]");
+  var cardName = $("[data-card-name]");
+  var cardNameField = $("[data-card-name-field]");
+  var cardNote = $("[data-card-note]");
+  var cardTest = $("[data-card-test]");
+  var invoiceNote = $("[data-invoice-note]");
+  var lockSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  var cardSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>';
+  var invoiceSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 2.5h8.5L19 7v14.5H6z"/><path d="M14 2.5V7h5M9.5 12h6M9.5 16h6"/></svg>';
+  var total = null; // what the summary shows, in cents
+  var pending = null; // a card booking made on this page whose payment isn't finished: {ref, token, secret, pi, amount}
 
   function areaInfo() {
     var a = catalog.areas.filter(function (x) { return String(x.id) === state.area; })[0];
@@ -644,53 +663,95 @@
     var area = areaInfo();
     if (area.fee == null) unknown = true;
     if (area.fee !== 0) lines.push(["Travel fee, " + area.name, area.fee]);
-    var total = 0;
-    lines.forEach(function (l) { total += l[1] || 0; });
-    return { lines: lines, total: unknown ? null : total };
+    var sum = 0;
+    lines.forEach(function (l) { sum += l[1] || 0; });
+    return { lines: lines, total: unknown ? null : sum };
   }
 
   function val(name) { return (form.elements[name] && form.elements[name].value.trim()) || ""; }
 
+  /* how a card is paid here: "element" (Stripe's fields on this page), "checkout" (Stripe's
+     own page, when the site has no publishable key), "preview" (the look only), or "" */
+  function cardMode() {
+    var p = catalog.payments;
+    if (p.card) return p.publishable_key ? "element" : "checkout";
+    return params.get("pay-preview") === "1" ? "preview" : "";
+  }
+
   function drawReview() {
     var pr = priceLines();
+    total = pr.total;
     var found = state.pkg ? findPackage(state.pkg) : null;
     var address = [val("street") + (val("unit") ? ", " + val("unit") : ""), val("city"), val("state") + " " + val("zip")].join(", ");
     var rows = [
-      ["Service", state.name, 0],
-      ["Package", found ? found.pkg.name + (found.cat.sizes.length && state.size != null ? "\n" + found.cat.sizes[state.size] : "") : "Price confirmed after booking", 1],
       ["Date and time", state.date && state.time ? niceDate(state.date) + "\n" + niceTime(state.time) + " Eastern Time" : "", 2],
       ["Address", address, 3],
       ["Contact", [val("name"), val("company"), val("email"), val("phone")].filter(Boolean).join("\n"), 3]
     ];
-    var html = "<h3>Your booking</h3><dl>";
+    var html = '<h3>Order summary</h3><div class="sum-plan"><div><p class="sum-service">' + esc(state.name) + '</p><p class="sum-package">' +
+      esc(found ? found.pkg.name + (found.cat.sizes.length && state.size != null ? ", " + found.cat.sizes[state.size] : "") : "Price confirmed after booking") +
+      '</p></div><button type="button" class="review-edit" data-step-to="1">Change<span class="visually-hidden"> package</span></button></div><dl class="sum-facts">';
     rows.forEach(function (r) {
       html += "<div><dt>" + r[0] + "</dt><dd>" + esc(r[1]) + '</dd><button type="button" class="review-edit" data-step-to="' + r[2] + '">Edit<span class="visually-hidden"> ' + r[0].toLowerCase() + "</span></button></div>";
     });
-    html += '</dl><h3 class="review-price-title">Price</h3><dl class="review-price">';
+    html += '</dl><dl class="review-price">';
     pr.lines.forEach(function (l) {
       html += "<div><dt>" + esc(l[0]) + "</dt><dd>" + (l[1] == null ? '<span class="tbc">To be confirmed</span>' : money(l[1])) + "</dd></div>";
     });
     html += '<div class="review-total"><dt>Total</dt><dd>' + (pr.total == null ? "Confirmed after booking" : money(pr.total)) + "</dd></div></dl>";
+    html += '<p class="sum-due" data-sum-due></p>';
     if (pr.total == null) html += '<p class="review-note">Part of this price needs our confirmation. We\'ll email you the final price and an invoice, and your time is held for you.</p>';
     reviewEl.innerHTML = html;
     bindStepLinks(reviewEl);
-    drawPay(pr.total);
+    if (!cardName.value) cardName.value = val("name");
+    drawPay();
   }
 
-  function drawPay(total) {
+  function drawPay() {
     var p = catalog.payments;
     var opts = [];
-    if (total != null && total > 0 && p.card) opts.push(["card", "Pay now by card", "Secure checkout by Stripe. Your shoot is confirmed as soon as it's paid."]);
-    if (p.invoice || total == null) opts.push(["invoice", total == null ? "Invoice after we confirm the price" : "Pay by invoice", "We email an invoice you can pay online, due " + p.invoice_days + " days after it's sent."]);
-    if (state.payment && !opts.some(function (o) { return o[0] === state.payment; })) state.payment = null;
-    if (opts.length === 1) state.payment = opts[0][0];
+    if (total != null && total > 0 && cardMode()) opts.push(["card", "Card", "Pay now", cardSvg]);
+    if (p.invoice || total == null) opts.push(["invoice", "Invoice", total == null ? "After we confirm the price" : "Due in " + p.invoice_days + " days", invoiceSvg]);
+    if (!opts.some(function (o) { return o[0] === state.payment; })) state.payment = opts.length ? opts[0][0] : null;
     var html = "";
     opts.forEach(function (o) {
-      html += '<label class="pack-card pay-card"><input type="radio" name="payment" value="' + o[0] + '"' + (state.payment === o[0] ? " checked" : "") + '><span class="pack-body"><span class="pack-top"><span class="pack-title">' + o[1] +
-        '</span><span class="pack-tick" aria-hidden="true">' + check + '</span></span><span class="pack-sub">' + o[2] + "</span></span></label>";
+      html += '<label class="pay-method"><input type="radio" name="payment" value="' + o[0] + '"' + (state.payment === o[0] ? " checked" : "") + '><span class="pay-method-body">' + o[3] +
+        '<span class="pay-method-name">' + o[1] + '</span><span class="pay-method-sub">' + esc(o[2]) + "</span></span></label>";
     });
-    if (p.test_mode) html += '<p class="review-note">Test mode: no real payment is taken.</p>';
     payEl.innerHTML = html;
+    payEl.classList.toggle("is-single", opts.length === 1);
+
+    var invText = total == null
+      ? "Book now and your time is held. We'll confirm the final price and email your invoice."
+      : "Book now and we'll email your invoice. It's due " + p.invoice_days + " days after it's sent" + (p.card ? ", and you can pay it online by card any time before then." : ".");
+    invoiceNote.innerHTML = invoiceSvg + "<p>" + esc(invText) + "</p>";
+    drawPanels();
+  }
+
+  function drawPanels() {
+    var mode = cardMode();
+    var card = state.payment === "card";
+    cardPanel.hidden = !card;
+    invoicePanel.hidden = state.payment !== "invoice";
+    if (card) {
+      cardNameField.hidden = mode === "checkout";
+      cardPanel.classList.toggle("is-preview", mode === "preview");
+      cardTest.hidden = !(catalog.payments.test_mode && mode !== "preview");
+      cardTest.textContent = "Test mode: no real payment is taken. Use the card 4242 4242 4242 4242 with any future date and any security code.";
+      if (mode === "element") mountCard();
+      else if (mode === "preview") drawCardPreview();
+      else cardHolder.innerHTML = '<p class="card-handoff">You\'ll type your card on Stripe\'s secure payment page next, then come back here.</p>';
+      cardNote.textContent = mode === "preview"
+        ? "Preview of the card form. Card payments turn on when the business's Stripe account is connected."
+        : "Your card goes straight to Stripe, encrypted. We never see or store the card number.";
+    }
+    var due = $("[data-sum-due]");
+    if (due) {
+      due.hidden = total == null;
+      due.innerHTML = state.payment === "card"
+        ? "<span>Due today</span><strong>" + money(total) + "</strong>"
+        : "<span>Due today</span><strong>" + money(0) + "</strong><small>" + money(total) + " on your invoice, due in " + catalog.payments.invoice_days + " days</small>";
+    }
     updateSubmit();
   }
 
@@ -698,13 +759,185 @@
     if (e.target.name !== "payment") return;
     state.payment = e.target.value;
     showError(4, "");
-    updateSubmit();
+    drawPanels();
   });
+
+  /* the look of Stripe's card form, for ?pay-preview=1 while Stripe isn't connected */
+  function drawCardPreview() {
+    if (cardHolder.getAttribute("data-mode") === "preview") return;
+    cardHolder.setAttribute("data-mode", "preview");
+    cardHolder.innerHTML =
+      '<div class="card-mock" aria-hidden="true">' +
+        '<div class="mock-row is-card"><div class="field mock-number"><label>Card number</label><span class="mock-input">1234 1234 1234 1234' + cardSvg + "</span></div>" +
+        '<div class="field"><label>Expiry date</label><span class="mock-input">MM / YY</span></div>' +
+        '<div class="field"><label>Security code</label><span class="mock-input">CVC</span></div></div>' +
+        '<div class="mock-row"><div class="field"><label>Country</label><span class="mock-input is-filled">United States</span></div>' +
+        '<div class="field"><label>ZIP code</label><span class="mock-input">12345</span></div></div>' +
+      "</div>";
+  }
+
+  /* Stripe's card fields, styled like the rest of the form */
+  var stripeJs = null;
+  var stripe = null;
+  var elements = null;
+  var elementAmount = null;
+  function loadStripe() {
+    if (stripeJs) return stripeJs;
+    stripeJs = new Promise(function (resolve, reject) {
+      if (window.Stripe) return resolve(window.Stripe);
+      var tag = document.createElement("script");
+      tag.src = "https://js.stripe.com/v3/";
+      tag.onload = function () { if (window.Stripe) resolve(window.Stripe); else reject(new Error()); };
+      tag.onerror = function () { reject(new Error()); };
+      document.head.appendChild(tag);
+    }).catch(function () {
+      stripeJs = null;
+      throw new Error("The card form didn't load. Check your connection and try again, or choose Invoice.");
+    });
+    return stripeJs;
+  }
+
+  var appearance = {
+    theme: "night",
+    variables: {
+      colorPrimary: "#ffffff",
+      colorBackground: "#161616",
+      colorText: "#ffffff",
+      colorTextSecondary: "#a7a7a7",
+      colorTextPlaceholder: "#7a7a7a",
+      colorDanger: "#ff8a80",
+      fontFamily: "Archivo, system-ui, sans-serif",
+      fontSizeBase: "16px",
+      borderRadius: "14px",
+      spacingUnit: "5px"
+    },
+    rules: {
+      ".Label": { color: "rgba(255, 255, 255, 0.9)", fontWeight: "600", fontSize: "15px", marginBottom: "7px" },
+      ".Input": { border: "1.5px solid rgba(255, 255, 255, 0.14)", backgroundColor: "#161616", boxShadow: "none", padding: "14px 16px" },
+      ".Input:hover": { borderColor: "rgba(255, 255, 255, 0.4)" },
+      ".Input:focus": { borderColor: "#ffffff", backgroundColor: "#1c1c1c", boxShadow: "0 0 0 4px rgba(255, 255, 255, 0.12)" },
+      ".Input--invalid": { borderColor: "#ff8a80", boxShadow: "none" },
+      ".Error": { color: "#ff8a80", fontWeight: "600", fontSize: "14px" }
+    }
+  };
+
+  function mountCard() {
+    if (cardHolder.getAttribute("data-mode") === "element") {
+      if (elements && elementAmount !== total) { elements.update({ amount: total }); elementAmount = total; }
+      return;
+    }
+    cardHolder.setAttribute("data-mode", "element");
+    cardHolder.innerHTML = '<p class="card-loading">Loading the secure card form</p>';
+    loadStripe().then(function (Stripe) {
+      if (!stripe) stripe = Stripe(catalog.payments.publishable_key);
+      elements = stripe.elements({
+        mode: "payment", amount: total, currency: "usd", paymentMethodTypes: ["card"], appearance: appearance,
+        fonts: [{ cssSrc: "https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" }]
+      });
+      elementAmount = total;
+      // card only, no wallet or Link buttons, so it stays black and white; the business is in the US
+      var el = elements.create("payment", {
+        layout: "tabs",
+        wallets: { applePay: "never", googlePay: "never", link: "never" },
+        defaultValues: { billingDetails: { name: cardName.value.trim(), email: val("email"), address: { country: "US" } } }
+      });
+      cardHolder.innerHTML = "";
+      el.mount(cardHolder);
+      el.on("change", function () { showError(4, ""); });
+      el.on("loaderror", function () {
+        elements = null;
+        cardHolder.removeAttribute("data-mode");
+        cardHolder.innerHTML = '<p class="group-error">The card form didn\'t load. Refresh the page and try again, or choose Invoice.</p>';
+      });
+    }).catch(function (err) {
+      cardHolder.removeAttribute("data-mode");
+      cardHolder.innerHTML = '<p class="group-error">' + esc(err.message) + "</p>";
+    });
+  }
 
   var submitBtn = $("[data-submit]");
   var arrowSvg = submitBtn.querySelector("svg").outerHTML;
   function updateSubmit() {
-    submitBtn.innerHTML = (state.payment === "card" ? "Continue to payment " : "Book now ") + arrowSvg;
+    var mode = cardMode();
+    if (state.payment === "card" && mode === "checkout") submitBtn.innerHTML = "Continue to secure payment " + arrowSvg;
+    else if (state.payment === "card") submitBtn.innerHTML = lockSvg + " Pay " + money(total);
+    else submitBtn.innerHTML = "Book now " + arrowSvg;
+  }
+  function busy(label) {
+    submitBtn.disabled = !!label;
+    if (label) submitBtn.textContent = label;
+    else updateSubmit();
+  }
+
+  function finish(ref, token, paid) {
+    pending = null;
+    history.replaceState(null, "", "order.html?booking=" + encodeURIComponent(ref) + "&t=" + encodeURIComponent(token) + (paid ? "&paid=" + encodeURIComponent(paid) : ""));
+    params = new URLSearchParams(window.location.search);
+    showDone(ref, token);
+  }
+
+  function failed(err) {
+    showError(4, err.message || "Something went wrong. Please try again.");
+    busy("");
+    // a time that was just taken: reload the open times
+    if (err.status === 422 && /time/i.test(err.message)) { var m = month; monthCache = {}; month = null; if (m) showMonth(m); }
+  }
+
+  function book(inPage) {
+    var body = {
+      service: state.service, package: state.pkg, size: state.size, addons: state.addons,
+      date: state.date, time: state.time, area: state.area, payment: state.payment, agree: true, in_page: inPage,
+      name: val("name"), company: val("company"), email: val("email"), phone: val("phone"),
+      street: val("street"), unit: val("unit"), city: val("city"), state: val("state"), zip: val("zip"),
+      details: val("details"), website: val("website")
+    };
+    return api("book.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  }
+
+  // a card booking left unpaid here: going back to change it frees that booking and its time
+  function releasePending() {
+    var p = pending;
+    pending = null;
+    api("pay.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref: p.ref, t: p.token, method: "release" }) })
+      .then(function (res) { if (res.paid) finish(p.ref, p.token, p.pi); })
+      .catch(function () {});
+  }
+
+  function payByCard() {
+    busy("Checking your card");
+    elements.submit().then(function (r) {
+      if (r.error) throw r.error;
+      if (pending) return pending;
+      busy("Booking your time");
+      return book(true).then(function (res) {
+        if (res.redirect) { window.location.href = res.redirect; return null; }
+        if (!res.client_secret) throw new Error("Online payment isn't available right now. Choose Invoice to book.");
+        pending = { ref: res.ref, token: res.token, secret: res.client_secret, pi: res.client_secret.split("_secret_")[0], amount: res.amount };
+        if (res.amount && res.amount !== elementAmount) {
+          elements.update({ amount: res.amount });
+          elementAmount = res.amount;
+          return elements.submit().then(function (r2) { if (r2.error) throw r2.error; return pending; });
+        }
+        return pending;
+      });
+    }).then(function (p) {
+      if (!p) return null;
+      busy("Paying " + money(p.amount || total));
+      var url = new URL("order.html", window.location.href);
+      url.search = "?booking=" + encodeURIComponent(p.ref) + "&t=" + encodeURIComponent(p.token) + "&paid=" + encodeURIComponent(p.pi);
+      return stripe.confirmPayment({
+        elements: elements,
+        clientSecret: p.secret,
+        redirect: "if_required",
+        confirmParams: {
+          return_url: url.href,
+          payment_method_data: { billing_details: { name: cardName.value.trim(), email: val("email"), phone: val("phone") } }
+        }
+      }).then(function (result) {
+        if (result.error) throw result.error;
+        finish(p.ref, p.token, p.pi);
+      });
+    }).catch(failed);
   }
 
   submitBtn.addEventListener("click", function () {
@@ -712,34 +945,30 @@
     if (!checkTime()) return go(2);
     if (!checkDetails()) return go(3);
     if (!state.payment) return showError(4, "Choose how you'd like to pay.");
+    var mode = state.payment === "card" ? cardMode() : "";
+    if (mode === "preview") return showError(4, "This is a preview: card payments turn on once Stripe is connected. Choose Invoice to book now.");
+    if (mode === "element") {
+      if (!elements) return showError(4, "The card form is still loading. Try again in a moment.");
+      fieldError(cardName, cardName.value.trim() ? "" : cardName.getAttribute("data-msg"));
+      if (!cardName.value.trim()) { cardName.focus(); return showError(4, "Enter the name on the card."); }
+    }
     if (!$("[data-agree]").checked) return showError(4, "Please agree to the Media Services Agreement to book.");
     showError(4, "");
-    submitBtn.disabled = true;
-    submitBtn.textContent = state.payment === "card" ? "Opening secure checkout" : "Booking";
-    var body = {
-      service: state.service, package: state.pkg, size: state.size, addons: state.addons,
-      date: state.date, time: state.time, area: state.area, payment: state.payment, agree: true,
-      name: val("name"), company: val("company"), email: val("email"), phone: val("phone"),
-      street: val("street"), unit: val("unit"), city: val("city"), state: val("state"), zip: val("zip"),
-      details: val("details"), website: val("website")
-    };
-    api("book.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-      .then(function (res) {
-        if (res.redirect) {
-          window.location.href = res.redirect;
-          return;
-        }
-        history.replaceState(null, "", "order.html?booking=" + encodeURIComponent(res.ref) + "&t=" + encodeURIComponent(res.token));
-        params = new URLSearchParams(window.location.search);
-        showDone(res.ref, res.token);
-      })
-      .catch(function (err) {
-        showError(4, err.message);
-        submitBtn.disabled = false;
-        updateSubmit();
-        // a time that was just taken: reload the open times
-        if (err.status === 422 && /time/i.test(err.message)) { var m = month; monthCache = {}; month = null; if (m) showMonth(m); }
-      });
+
+    if (mode === "element") return payByCard();
+    if (pending) {
+      // the card wasn't charged and they chose an invoice instead: switch that booking
+      var p = pending;
+      busy("Booking");
+      return api("pay.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref: p.ref, t: p.token, method: "invoice" }) })
+        .then(function (res) { finish(p.ref, p.token, res.paid ? p.pi : ""); })
+        .catch(failed);
+    }
+    busy(mode === "checkout" ? "Opening secure payment" : "Booking");
+    book(false).then(function (res) {
+      if (res.redirect) { window.location.href = res.redirect; return; }
+      finish(res.ref, res.token, "");
+    }).catch(failed);
   });
 
   /* ---------- buttons ---------- */
@@ -888,6 +1117,11 @@
   }
 
   if (params.get("booking") && params.get("t")) {
+    // back from a card check at the bank: Stripe adds its own details to the address
+    if (params.get("payment_intent_client_secret")) {
+      ["payment_intent", "payment_intent_client_secret", "redirect_status"].forEach(function (k) { params.delete(k); });
+      history.replaceState(null, "", "order.html?" + params.toString());
+    }
     showDone(params.get("booking"), params.get("t"));
     return;
   }
