@@ -1,14 +1,16 @@
 /* Complete Drone Imagery — real-time 3D drone (Three.js)
-   The drone is a compact folding camera drone in light grey, modelled in code, with a
-   spotlight on a swivel mount on top.
+   The drone is an industrial drone with twin spotlights on its nose: a 3D model made
+   from a photo of the real thing (assets/models/drone.glb), with spinning rotors,
+   navigation lights and the glow of its lights added in code. Until the model has
+   downloaded nothing is drawn; if it can't load, a drone modelled in code stands in.
 
    Two modes, chosen by markup:
    - data-drone="home"   One fixed, full-screen canvas. The drone hovers in the hero
-                         ([data-drone-hero]), its spotlight shining down and out to one
-                         side, then flies into a top-down view inside radar rings at
+                         ([data-drone-hero]), its spotlights shining down and out to
+                         one side, then flies into a top-down view inside radar rings at
                          [data-drone-anchor] as you scroll, and hides once
                          [data-drone-cover] slides over it.
-   - data-drone="inline" A canvas inside that element (inner page headers), the spotlight
+   - data-drone="inline" A canvas inside that element (inner page headers), the spotlights
                          lighting up the dotted ground beside it.
    - Flight (every page with a drone, every screen size): as you scroll, the drone
                          flies down the page with the sections, keeping to one side of a
@@ -17,10 +19,10 @@
                          drawn; it casts a soft shadow on the page. A spring follows the
                          scroll so it never darts, it turns smoothly to face where it's
                          going and slowly turns on the spot while hovering. At each
-                         boundary the section above goes dark, the drone turns its
-                         spotlight on the next section (each service on its own on the
-                         services page), and that section lights up from where the light
-                         lands, so one section shows at a time.
+                         boundary the light on the section above dies, the drone turns
+                         its spotlights on the next section (each service on its own on
+                         the services page), they catch with a flicker, both beams meet
+                         on one spot and the whole of that section lights up at once, so one section shows at a time.
    - Handoff: there is only ever one drone. When you start scrolling, the page drone
                          (the home drone once it has settled in the radar rings, or the
                          header drone on other pages) leaves its spot and flies onto the
@@ -31,6 +33,7 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -40,24 +43,26 @@ const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 /* ---------------------------------------------------------------------------
-   Model: a modern compact folding camera drone (the size and shape of today's
-   mini drones) in light grey, with a spotlight on a swivel mount on top. The body
-   is one smooth shell lofted from rounded cross sections. Nose is +Z, up is +Y.
+   Model: a modern folding camera drone in dark graphite, the shape of today's
+   flagship folding drones, with a pair of spotlights on a swivel mount on top.
+   The body is one smooth shell lofted from rounded cross sections. Nose is +Z,
+   up is +Y.
    ------------------------------------------------------------------------- */
 
 // The shell, from the back (t = 0) to the nose (t = 1): how wide it is, and where its
-// top and bottom are. It is widest just behind the middle, flat on top over the
-// battery, and slopes down to a rounded nose.
+// top and bottom are. It is broadest at the shoulders where the front arms fold out,
+// high and flat over the battery, and slopes down at the front to a dark glass face.
 const SHELL = {
-  z: (t) => -1.36 + 2.76 * t,
-  w: (t) => 0.8 - 0.05 * (1 - smooth(0, 0.35, t)) - 0.13 * smooth(0.55, 1, t),
-  top: (t) => 0.47 - 0.27 * Math.pow(smooth(0.5, 1, t), 1.2),
-  bot: (t) => -0.36 + 0.1 * smooth(0.65, 1, t),
+  z: (t) => -1.5 + 2.95 * t,
+  w: (t) => 0.5 + 0.13 * smooth(0, 0.6, t) - 0.2 * smooth(0.7, 1, t),
+  top: (t) => 0.36 + 0.08 * smooth(0, 0.3, t) - 0.3 * Math.pow(smooth(0.58, 1, t), 1.15),
+  bot: (t) => -0.34 + 0.1 * smooth(0.78, 1, t),
 };
+const SQ = 0.56; // how square the cross sections are: 1 is round, lower is squarer
 const spow = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p);
 // rounds off the ends of the shell: squarer at the back, a blunt rounded nose
 const endCap = (t, k) => {
-  const kk = t < 0.5 ? k * 1.4 : k * 0.85;
+  const kk = t < 0.5 ? k * 1.5 : k * 0.85;
   return Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * t - 1), kk)), 1 / kk);
 };
 /* A piece of the shell's surface: t0..t1 along it, a0..a1 round it (0 is the right
@@ -78,7 +83,7 @@ function shellGeometry(t0, t1, a0, a1, grow, rings, segs) {
     const hh = ((top - bot) / 2) * ch + grow;
     for (let j = 0; j < ringN; j++) {
       const a = a0 + ((a1 - a0) * j) / segs;
-      pos.push(w * spow(Math.cos(a), 0.62), c + hh * spow(Math.sin(a), 0.62), SHELL.z(t));
+      pos.push(w * spow(Math.cos(a), SQ), c + hh * spow(Math.sin(a), SQ), SHELL.z(t));
     }
   }
   for (let i = 0; i < rings; i++) {
@@ -99,45 +104,49 @@ function onShell(t, a, grow = 0) {
   const w = SHELL.w(t) * endCap(t, 5) + grow;
   const top = SHELL.top(t), bot = SHELL.bot(t);
   const hh = ((top - bot) / 2) * endCap(t, 4) + grow;
-  return new THREE.Vector3(w * spow(Math.cos(a), 0.62), (top + bot) / 2 + hh * spow(Math.sin(a), 0.62), SHELL.z(t));
+  return new THREE.Vector3(w * spow(Math.cos(a), SQ), (top + bot) / 2 + hh * spow(Math.sin(a), SQ), SHELL.z(t));
 }
 
-function buildDrone() {
+function buildCodedDrone() {
   const M = {
-    shell: new THREE.MeshPhysicalMaterial({ color: 0x6b6e72, roughness: 0.38, metalness: 0.04, clearcoat: 0.6, clearcoatRoughness: 0.22, envMapIntensity: 1 }),
-    panel: new THREE.MeshPhysicalMaterial({ color: 0x585b5f, roughness: 0.45, metalness: 0.05, clearcoat: 0.4, clearcoatRoughness: 0.3 }),
-    trim: new THREE.MeshPhysicalMaterial({ color: 0x2f3134, roughness: 0.5, metalness: 0.1, clearcoat: 0.3, clearcoatRoughness: 0.4 }),
-    graphite: new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.5, metalness: 0.35 }),
-    gloss: new THREE.MeshPhysicalMaterial({ color: 0x0b0b0b, roughness: 0.18, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.5 }),
+    shell: new THREE.MeshPhysicalMaterial({ color: 0x2b2d30, roughness: 0.55, metalness: 0.05, clearcoat: 0.22, clearcoatRoughness: 0.35, envMapIntensity: 0.65 }),
+    panel: new THREE.MeshPhysicalMaterial({ color: 0x202124, roughness: 0.6, metalness: 0.05, clearcoat: 0.15, clearcoatRoughness: 0.4, envMapIntensity: 0.65 }),
+    trim: new THREE.MeshPhysicalMaterial({ color: 0x131416, roughness: 0.55, metalness: 0.1, clearcoat: 0.2, clearcoatRoughness: 0.4, envMapIntensity: 0.7 }),
+    graphite: new THREE.MeshStandardMaterial({ color: 0x111214, roughness: 0.45, metalness: 0.35 }),
+    gloss: new THREE.MeshPhysicalMaterial({ color: 0x070707, roughness: 0.12, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.6 }),
     silver: new THREE.MeshStandardMaterial({ color: 0xc4c4c4, roughness: 0.22, metalness: 1, envMapIntensity: 1.3 }),
     glass: new THREE.MeshPhysicalMaterial({ color: 0x050505, roughness: 0.02, metalness: 0.9, clearcoat: 1 }),
-    blade: new THREE.MeshStandardMaterial({ color: 0x77797d, roughness: 0.4, metalness: 0.08, transparent: true, opacity: 0.95 }),
+    // the lamps' black anodised aluminium, whose fins catch the light
+    anod: new THREE.MeshStandardMaterial({ color: 0x18191b, roughness: 0.32, metalness: 0.8, envMapIntensity: 1.3 }),
+    blade: new THREE.MeshStandardMaterial({ color: 0x3c3e42, roughness: 0.4, metalness: 0.08, transparent: true, opacity: 0.95 }),
     led: new THREE.MeshBasicMaterial({ color: 0xffffff }),
     ledDim: new THREE.MeshBasicMaterial({ color: 0x8a8a8a }),
     glow: new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffffff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
     strobe: new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
-    blur: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.04, depthWrite: false, side: THREE.DoubleSide }),
-    tip: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide }),
-    // the spotlight's face: dark glass that glows white when the light is on
+    blur: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.045, depthWrite: false, side: THREE.DoubleSide }),
+    tip: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }),
+    // the spotlights' faces: dark glass that glows white when the lights are on
     lamp: new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 0.12, metalness: 0.7, emissive: 0xffffff, emissiveIntensity: 0 }),
     flare: new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
   };
 
   const drone = new THREE.Group();
-  const add = (geo, mat, x = 0, y = 0, z = 0) => {
+  const add = (geo, mat, x = 0, y = 0, z = 0, to = drone) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z);
-    drone.add(m);
+    to.add(m);
     return m;
   };
-  // a slim arm from a to b that narrows toward its tip, lying level
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  // a sturdy arm from a to b that narrows toward its tip
   function arm(a, b, w0, w1, h) {
     const len = a.distanceTo(b);
-    const g = new RoundedBoxGeometry(1, h, len, 3, h * 0.42);
+    const g = new RoundedBoxGeometry(1, h, len, 3, h * 0.4);
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const u = p.getZ(i) / len + 0.5; // 0 at the body, 1 at the motor
       p.setX(i, p.getX(i) * lerp(w0, w1, u));
+      p.setY(i, p.getY(i) * lerp(1, 0.8, u));
     }
     g.computeVertexNormals();
     const mesh = new THREE.Mesh(g, M.shell);
@@ -150,55 +159,77 @@ function buildDrone() {
 
   /* Body */
   add(shellGeometry(0, 1, 0, Math.PI * 2, 0, 72, 64), M.shell);
-  // the battery cover over the back half, set off by a fine seam
-  shellPart(0.3, 0.304, 0.08 * Math.PI, 0.92 * Math.PI, 0.004, M.trim, 1, 40);
-  shellPart(0.04, 0.3, 0.3 * Math.PI, 0.7 * Math.PI, 0.002, M.panel, 14, 24);
-  // grip ridges on the battery's back edge
-  for (let k = 0; k < 3; k++) shellPart(0.06 + k * 0.025, 0.07 + k * 0.025, 0.36 * Math.PI, 0.64 * Math.PI, 0.006, M.trim, 1, 16);
-  // air intake across the nose and vents on each side
-  shellPart(0.84, 0.905, 0.2 * Math.PI, 0.8 * Math.PI, 0.003, M.trim, 6, 28);
-  for (let k = 0; k < 3; k++) shellPart(0.855 + k * 0.016, 0.861 + k * 0.016, 0.24 * Math.PI, 0.76 * Math.PI, 0.007, M.panel, 1, 24);
-  [[-0.12, 0.12], [0.88, 1.12]].forEach(([a, b]) => shellPart(0.46, 0.62, a * Math.PI, b * Math.PI, 0.003, M.trim, 8, 10));
+  // the battery over the back half, set off by a fine seam, with grip ridges at its end
+  shellPart(0.46, 0.464, 0.06 * Math.PI, 0.94 * Math.PI, 0.004, M.trim, 1, 40);
+  shellPart(0.03, 0.46, 0.27 * Math.PI, 0.73 * Math.PI, 0.002, M.panel, 16, 24);
+  for (let k = 0; k < 4; k++) shellPart(0.05 + k * 0.022, 0.06 + k * 0.022, 0.33 * Math.PI, 0.67 * Math.PI, 0.006, M.trim, 1, 16);
+  // the dark glass face over the nose, with the forward sensors in it
+  shellPart(0.84, 1, 0.03 * Math.PI, 0.97 * Math.PI, 0.004, M.gloss, 16, 32);
+  [0.3, 0.7].forEach((a) => {
+    const p = onShell(0.93, a * Math.PI, 0.008);
+    add(new THREE.SphereGeometry(0.05, 20, 14), M.glass, p.x, p.y, p.z);
+  });
+  // vents along each side
+  [[-0.1, 0.1], [0.9, 1.1]].forEach(([a, b]) => shellPart(0.28, 0.42, a * Math.PI, b * Math.PI, 0.003, M.trim, 8, 10));
   // a darker belly with the downward sensors and a landing light
-  shellPart(0.1, 0.86, 1.2 * Math.PI, 1.8 * Math.PI, 0.003, M.panel, 20, 20);
-  [0.42, 0.58].forEach((t) => {
+  shellPart(0.08, 0.84, 1.2 * Math.PI, 1.8 * Math.PI, 0.003, M.panel, 20, 20);
+  [0.36, 0.54].forEach((t) => {
     const p = onShell(t, 1.5 * Math.PI, 0.006);
     add(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 24), M.glass, p.x, p.y, p.z);
   });
-  const lp = onShell(0.5, 1.5 * Math.PI, 0.006);
+  const lp = onShell(0.45, 1.5 * Math.PI, 0.006);
   add(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 16), M.led, lp.x, lp.y, lp.z);
-  // status light on the back
-  add(new THREE.SphereGeometry(0.03, 12, 8), M.led, 0, 0.035, SHELL.z(0) + 0.012);
+  // backward sensors and the status light on the back
+  [0.34, 0.66].forEach((a) => {
+    const p = onShell(0.014, a * Math.PI, 0.004);
+    add(new THREE.SphereGeometry(0.04, 16, 12), M.glass, p.x, p.y, p.z);
+  });
+  add(new THREE.SphereGeometry(0.028, 12, 8), M.led, 0, 0.02, SHELL.z(0) + 0.01);
 
-  /* Folding arms: the front pair swing forward from high on the body, the back pair
-     swing back from low down, so the propellers sit at two heights */
+  /* Folding arms: the front pair swing forward from high on the shoulders and stand on
+     long legs, the back pair swing back from low under the body */
+  const R = 1.3; // propeller radius
   const props = [];
   const arms = [
     // [hinge, motor, spin direction, front?]
-    [new THREE.Vector3(0.62, 0.17, 0.72), new THREE.Vector3(1.76, 0.27, 1.3), 1, true],
-    [new THREE.Vector3(-0.62, 0.17, 0.72), new THREE.Vector3(-1.76, 0.27, 1.3), -1, true],
-    [new THREE.Vector3(0.66, -0.2, -0.92), new THREE.Vector3(1.7, -0.06, -1.34), -1, false],
-    [new THREE.Vector3(-0.66, -0.2, -0.92), new THREE.Vector3(-1.7, -0.06, -1.34), 1, false]
+    [V(0.56, 0.2, 0.78), V(1.86, 0.27, 1.42), 1, true],
+    [V(-0.56, 0.2, 0.78), V(-1.86, 0.27, 1.42), -1, true],
+    [V(0.44, -0.24, -0.98), V(1.9, -0.1, -1.66), -1, false],
+    [V(-0.44, -0.24, -0.98), V(-1.9, -0.1, -1.66), 1, false]
   ];
   arms.forEach(([a, b, dir, front]) => {
-    arm(a, b, 0.24, 0.17, 0.12);
+    arm(a, b, 0.27, 0.17, 0.15);
+    const out = Math.atan2(b.x - a.x, b.z - a.z); // the way the arm points
+    const outV = V(Math.sin(out), 0, Math.cos(out));
     // the hinge where it folds
-    add(new THREE.CylinderGeometry(0.11, 0.11, 0.16, 28), M.panel, a.x, a.y, a.z);
-    add(new THREE.CylinderGeometry(0.045, 0.045, 0.165, 16), M.trim, a.x, a.y, a.z);
+    add(new THREE.CylinderGeometry(0.12, 0.12, 0.17, 28), M.panel, a.x, a.y, a.z);
+    add(new THREE.CylinderGeometry(0.05, 0.05, 0.175, 16), M.trim, a.x, a.y, a.z);
     // motor pod blending out of the arm, the motor bell on top
     add(new THREE.CylinderGeometry(0.17, 0.19, 0.2, 36), M.shell, b.x, b.y, b.z);
     add(new THREE.CylinderGeometry(0.155, 0.165, 0.07, 36), M.trim, b.x, b.y + 0.13, b.z);
     add(new THREE.TorusGeometry(0.158, 0.008, 8, 40), M.silver, b.x, b.y + 0.165, b.z).rotation.x = Math.PI / 2;
+    let ledAt;
     if (front) {
-      // a slim leg under each front arm (it holds the antenna)
-      const leg = add(new RoundedBoxGeometry(0.045, 0.42, 0.2, 2, 0.02), M.shell, b.x * 0.9, b.y - 0.27, b.z * 0.92);
-      leg.rotation.y = Math.atan2(b.x, b.z);
+      // a long blade of a leg under each front motor (it holds the antenna), narrowing
+      // to its foot
+      const L = 0.84;
+      const g = new RoundedBoxGeometry(0.065, L, 0.22, 2, 0.028);
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * lerp(1, 0.5, 0.5 - p.getY(i) / L));
+      g.computeVertexNormals();
+      const leg = add(g, M.shell, b.x, b.y - L / 2 - 0.02, b.z);
+      leg.rotation.y = out;
+      add(new THREE.SphereGeometry(0.05, 14, 10), M.trim, b.x, b.y - L - 0.01, b.z);
+      ledAt = V(b.x, b.y - L * 0.78, b.z).addScaledVector(outV, 0.075);
     } else {
-      add(new THREE.SphereGeometry(0.06, 14, 10), M.trim, b.x, b.y - 0.11, b.z);
+      // a short foot under each back motor
+      const foot = add(new RoundedBoxGeometry(0.1, 0.13, 0.18, 2, 0.04), M.trim, b.x, b.y - 0.15, b.z);
+      foot.rotation.y = out;
+      ledAt = V(b.x, b.y - 0.12, b.z).addScaledVector(outV, 0.1);
     }
 
-    // navigation lights under the motors: steady at the front, a double flash at the back
-    const led = add(new THREE.SphereGeometry(0.035, 12, 8), front ? M.led : M.ledDim, b.x, b.y - 0.1, b.z + (front ? 0.13 : -0.13));
+    // navigation lights: steady at the front, a double flash at the back
+    const led = add(new THREE.SphereGeometry(0.035, 12, 8), front ? M.led : M.ledDim, ledAt.x, ledAt.y, ledAt.z);
     const halo = new THREE.Sprite(front ? M.glow : M.strobe);
     halo.position.copy(led.position);
     halo.scale.setScalar(front ? 0.32 : 0.7);
@@ -211,13 +242,14 @@ function buildDrone() {
     cap.position.y = 0.03;
     prop.add(cap);
     const blades = new THREE.Group();
-    for (let k = 0; k < 2; k++) {
+    const k = R / 1.2;
+    for (let n = 0; n < 2; n++) {
       // a long, slim blade, widest near the root and swept toward a narrow tip
       const s = new THREE.Shape();
-      s.moveTo(0.07, -0.028);
-      s.bezierCurveTo(0.3, -0.1, 0.78, -0.08, 1.2, -0.012);
-      s.quadraticCurveTo(1.23, 0.004, 1.2, 0.016);
-      s.bezierCurveTo(0.78, 0.042, 0.3, 0.062, 0.07, 0.028);
+      s.moveTo(0.07, -0.03);
+      s.bezierCurveTo(0.3 * k, -0.11, 0.78 * k, -0.09, 1.2 * k, -0.013);
+      s.quadraticCurveTo(1.23 * k, 0.004, 1.2 * k, 0.017);
+      s.bezierCurveTo(0.78 * k, 0.045, 0.3 * k, 0.066, 0.07, 0.03);
       s.closePath();
       const g = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: false, curveSegments: 16 });
       g.rotateX(-Math.PI / 2);
@@ -225,14 +257,14 @@ function buildDrone() {
       blade.rotation.x = 0.12 * dir;
       const pivot = new THREE.Group();
       pivot.add(blade);
-      pivot.rotation.y = k * Math.PI;
+      pivot.rotation.y = n * Math.PI;
       blades.add(pivot);
     }
     prop.add(blades);
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(1.22, 64), M.blur);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(R + 0.02, 64), M.blur);
     disc.rotation.x = -Math.PI / 2;
     prop.add(disc);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(1.12, 1.22, 72), M.tip);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(R - 0.1, R + 0.02, 72), M.tip);
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.002;
     prop.add(ring);
@@ -240,72 +272,82 @@ function buildDrone() {
     props.push({ blades, dir });
   });
 
-  /* Three axis gimbal camera, tucked under the nose */
-  const camY = -0.27, camZ = 1.2;
-  add(new RoundedBoxGeometry(0.3, 0.08, 0.22, 2, 0.03), M.trim, 0, -0.2, 1.02);
-  const yoke = add(new THREE.TorusGeometry(0.2, 0.028, 10, 36, Math.PI), M.trim, 0, camY + 0.01, camZ - 0.02);
-  yoke.rotation.set(0, Math.PI / 2, Math.PI);
+  /* Three axis gimbal camera under the nose: a wide main lens with two smaller ones
+     beside it */
+  const camY = -0.45, camZ = 1.2;
+  add(new RoundedBoxGeometry(0.3, 0.1, 0.26, 2, 0.035), M.trim, 0, -0.27, 1.04);
+  add(new THREE.CylinderGeometry(0.05, 0.06, 0.08, 20), M.panel, 0, -0.34, 1.08);
+  // the yoke: across from the mount and down the right side to the roll motor
+  add(new RoundedBoxGeometry(0.3, 0.045, 0.12, 2, 0.02), M.trim, 0.12, camY + 0.2, camZ - 0.06);
+  add(new RoundedBoxGeometry(0.045, 0.24, 0.12, 2, 0.02), M.trim, 0.27, camY + 0.09, camZ - 0.06);
   [-1, 1].forEach((sx) => {
-    const gm = add(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 24), M.panel, sx * 0.205, camY - 0.04, camZ);
+    const gm = add(new THREE.CylinderGeometry(0.08, 0.08, 0.05, 24), M.panel, sx * 0.25, camY - 0.02, camZ);
     gm.rotation.z = Math.PI / 2;
   });
-  add(new RoundedBoxGeometry(0.34, 0.3, 0.32, 5, 0.09), M.graphite, 0, camY - 0.04, camZ);
-  const barrel = add(new THREE.CylinderGeometry(0.115, 0.125, 0.07, 36), M.trim, 0, camY - 0.04, camZ + 0.17);
-  barrel.rotation.x = Math.PI / 2;
-  add(new THREE.CircleGeometry(0.095, 36), M.glass, 0, camY - 0.04, camZ + 0.206);
-  add(new THREE.TorusGeometry(0.105, 0.01, 10, 40), M.silver, 0, camY - 0.04, camZ + 0.205);
-  add(new THREE.CircleGeometry(0.045, 24), new THREE.MeshPhysicalMaterial({ color: 0x2a2a2a, roughness: 0, metalness: 1, clearcoat: 1 }), 0, camY - 0.04, camZ + 0.208);
-  // where the camera lens is
+  add(new RoundedBoxGeometry(0.44, 0.31, 0.34, 5, 0.08), M.graphite, 0, camY - 0.02, camZ);
+  const lens = (x, y, r, depth) => {
+    const barrel = add(new THREE.CylinderGeometry(r, r * 1.08, depth, 36), M.trim, x, y, camZ + 0.17 + depth / 2);
+    barrel.rotation.x = Math.PI / 2;
+    const fz = camZ + 0.172 + depth;
+    add(new THREE.CircleGeometry(r * 0.82, 36), M.glass, x, y, fz);
+    add(new THREE.TorusGeometry(r * 0.9, r * 0.08, 8, 36), M.silver, x, y, fz - 0.002);
+    add(new THREE.CircleGeometry(r * 0.38, 24), new THREE.MeshPhysicalMaterial({ color: 0x2a2a2a, roughness: 0, metalness: 1, clearcoat: 1 }), x, y, fz + 0.002);
+    return fz;
+  };
+  const lensZ = lens(-0.07, camY - 0.01, 0.12, 0.06);
+  lens(0.135, camY + 0.055, 0.055, 0.03);
+  lens(0.135, camY - 0.075, 0.04, 0.025);
+  // where the main camera lens is
   const lensMark = new THREE.Object3D();
-  lensMark.position.set(0, camY - 0.04, camZ + 0.22);
+  lensMark.position.set(-0.07, camY - 0.01, lensZ + 0.01);
   drone.add(lensMark);
 
-  /* The spotlight: clamped to the top of the battery cover on a turntable; its head
-     swings in a yoke to point wherever it's needed */
-  const lampZ = SHELL.z(0.4);
-  const lampY = SHELL.top(0.4) + 0.02;
-  add(new RoundedBoxGeometry(0.44, 0.04, 0.56, 3, 0.018), M.trim, 0, lampY, lampZ);
+  /* Twin spotlights on top: a control box between two finned lamps, on a pan and tilt
+     mount clamped over the battery. The whole head swings to point both lamps wherever
+     they're needed. */
+  const lampZ = SHELL.z(0.52);
+  const lampY = SHELL.top(0.52) + 0.02;
+  add(new RoundedBoxGeometry(0.46, 0.04, 0.58, 3, 0.018), M.trim, 0, lampY, lampZ);
   [-1, 1].forEach((sx) => {
     // straps down each side, over the shell
-    const p = onShell(0.4, sx > 0 ? 0.2 : Math.PI - 0.2, 0.012);
-    const strap = add(new RoundedBoxGeometry(0.03, 0.3, 0.11, 2, 0.012), M.trim, p.x, p.y + 0.05, lampZ);
-    strap.rotation.z = sx * 0.35;
+    const p = onShell(0.52, sx > 0 ? 0.18 : Math.PI - 0.18, 0.012);
+    const strap = add(new RoundedBoxGeometry(0.03, 0.32, 0.12, 2, 0.012), M.trim, p.x, p.y + 0.05, lampZ);
+    strap.rotation.z = sx * 0.32;
   });
-  add(new THREE.CylinderGeometry(0.15, 0.17, 0.06, 36), M.panel, 0, lampY + 0.05, lampZ);
-  add(new RoundedBoxGeometry(0.42, 0.04, 0.13, 2, 0.018), M.trim, 0, lampY + 0.1, lampZ);
-  [-1, 1].forEach((sx) => add(new RoundedBoxGeometry(0.04, 0.26, 0.13, 2, 0.018), M.trim, sx * 0.19, lampY + 0.22, lampZ));
+  add(new THREE.CylinderGeometry(0.13, 0.15, 0.07, 36), M.panel, 0, lampY + 0.055, lampZ);
 
   const head = new THREE.Group();
-  head.position.set(0, lampY + 0.29, lampZ);
+  head.position.set(0, lampY + 0.28, lampZ);
   drone.add(head);
-  const along = (geo, mat, z) => {
-    const m = new THREE.Mesh(geo, mat);
-    m.rotation.x = Math.PI / 2;
-    m.position.z = z;
-    head.add(m);
-    return m;
-  };
-  along(new THREE.CylinderGeometry(0.16, 0.15, 0.36, 40), M.shell, -0.02);
-  // cooling fins round the back of the head
-  for (let k = 0; k < 4; k++) along(new THREE.CylinderGeometry(0.168, 0.168, 0.014, 40), M.trim, -0.17 + k * 0.04);
-  along(new THREE.CylinderGeometry(0.175, 0.165, 0.05, 40), M.trim, 0.165);
-  const face = new THREE.Mesh(new THREE.CircleGeometry(0.15, 40), M.lamp);
-  face.position.z = 0.192;
-  head.add(face);
-  [0.105, 0.06].forEach((r) => {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.006, 8, 40), M.silver);
-    ring.position.z = 0.196;
-    head.add(ring);
-  });
+  add(new THREE.CylinderGeometry(0.06, 0.075, 0.2, 24), M.trim, 0, -0.16, -0.02, head);
+  add(new RoundedBoxGeometry(0.27, 0.2, 0.44, 3, 0.04), M.trim, 0, -0.01, -0.04, head);
+  // a grille across the front of the box
+  for (let n = 0; n < 3; n++) add(new RoundedBoxGeometry(0.19, 0.016, 0.012, 1, 0.006), M.anod, 0, -0.05 + n * 0.042, 0.182, head);
+  const from = [];
+  const flareAt = [];
   [-1, 1].forEach((sx) => {
-    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.05, 16), M.silver);
-    pin.rotation.z = Math.PI / 2;
-    pin.position.x = sx * 0.17;
-    head.add(pin);
+    const g = new THREE.Group();
+    g.position.set(sx * 0.31, 0.015, 0);
+    head.add(g);
+    const along = (geo, mat, z) => {
+      const m = add(geo, mat, 0, 0, z, g);
+      m.rotation.x = Math.PI / 2;
+      return m;
+    };
+    along(new THREE.CylinderGeometry(0.13, 0.124, 0.6, 40), M.anod, 0);
+    // cooling fins down the length of the lamp
+    for (let n = 0; n < 11; n++) along(new THREE.CylinderGeometry(0.152, 0.152, 0.017, 40), M.anod, -0.27 + n * 0.034);
+    along(new THREE.CylinderGeometry(0.155, 0.146, 0.07, 40), M.anod, 0.27);
+    add(new THREE.CircleGeometry(0.128, 40), M.lamp, 0, 0, 0.3055, g);
+    [0.09, 0.045].forEach((r) => add(new THREE.TorusGeometry(r, 0.006, 8, 40), M.silver, 0, 0, 0.308, g));
+    // the bracket that holds it to the box
+    add(new RoundedBoxGeometry(0.06, 0.08, 0.2, 2, 0.02), M.trim, -sx * 0.16, 0, -0.04, g);
+    const f = new THREE.Object3D();
+    f.position.z = 0.31;
+    g.add(f);
+    from.push(f);
+    flareAt.push(g);
   });
-  const beamFrom = new THREE.Object3D();
-  beamFrom.position.z = 0.2;
-  head.add(beamFrom);
 
   /* Normalise: centre the model and scale it to 1 unit wide */
   const box = new THREE.Box3().setFromObject(drone);
@@ -318,25 +360,182 @@ function buildDrone() {
   norm.add(drone);
   rig.add(norm);
 
-  // the glow round the lamp face, added after measuring so it doesn't count toward the size
-  const flare = new THREE.Sprite(M.flare);
-  flare.position.z = 0.22;
-  flare.scale.setScalar(0.9);
-  flare.visible = false;
-  head.add(flare);
+  // the glow round each lamp face, added after measuring so it doesn't count toward the size
+  const flares = flareAt.map((g) => {
+    const s = new THREE.Sprite(M.flare);
+    s.position.z = 0.33;
+    s.scale.setScalar(0.75);
+    s.visible = false;
+    g.add(s);
+    return s;
+  });
 
-  // at rest the lamp looks ahead and a little down and to one side
-  head.quaternion.setFromEuler(new THREE.Euler(0.2, 0.55, 0, "YXZ"));
+  // at rest the lamps look straight ahead and a little down
+  head.quaternion.setFromEuler(new THREE.Euler(0.12, 0, 0, "YXZ"));
   const lamp = {
-    head, beamFrom, flare, mat: M.lamp,
-    rest: head.quaternion.clone(), cur: head.quaternion.clone(), want: new THREE.Quaternion()
+    head, from, flares,
+    rest: head.quaternion.clone(), cur: head.quaternion.clone(), want: new THREE.Quaternion(),
+    set(s) {
+      M.lamp.emissiveIntensity = 2.6 * s;
+      M.flare.opacity = 0.9 * s;
+      flares.forEach((f) => { f.visible = s > 0.002; });
+    },
   };
 
-  return { rig, props, materials: M, lensMark, lamp };
+  return { rig, props, materials: M, lensMark, lamp, span: 0.5 };
 }
 
-/* Point the lamp at a world position (k: 0 at rest .. 1 fully on target). With dt it
-   swings there smoothly; without, it goes straight there. */
+/* ---------------------------------------------------------------------------
+   The drone from the 3D model. Its nose (the twin spotlights and the camera) faces
+   -Z in the file, so it is turned round to face +Z like the rest of this code. The
+   file's propellers were left out so rotors can be added here that spin.
+   ------------------------------------------------------------------------- */
+const MODEL_URL = new URL("../models/drone.glb", import.meta.url).href;
+let droneModel = null;
+function loadDroneModel() {
+  return new GLTFLoader().loadAsync(MODEL_URL).then(
+    (g) => { droneModel = g.scene; },
+    (err) => { console.warn("Drone model unavailable, using the built in one:", err); }
+  );
+}
+
+function buildDrone() {
+  return droneModel ? buildModelDrone() : buildCodedDrone();
+}
+
+function buildModelDrone() {
+  const M = {
+    blade: new THREE.MeshStandardMaterial({ color: 0x2a2b2e, roughness: 0.45, metalness: 0.1, transparent: true, opacity: 0.95 }),
+    hub: new THREE.MeshStandardMaterial({ color: 0x1a1b1d, roughness: 0.4, metalness: 0.5 }),
+    led: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+    ledDim: new THREE.MeshBasicMaterial({ color: 0x8a8a8a }),
+    glow: new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffffff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
+    strobe: new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
+    blur: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.045, depthWrite: false, side: THREE.DoubleSide }),
+    tip: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }),
+    // the lamp faces light up white over the model's own lenses
+    face: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
+    flare: new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
+  };
+  const drone = new THREE.Group();
+  const body = droneModel.clone();
+  body.rotation.y = Math.PI;
+  drone.add(body);
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const add = (geo, mat, p, to = drone) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.copy(p);
+    to.add(m);
+    return m;
+  };
+
+  // measure the body alone: it sets the size, the rotors reach out past it
+  drone.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(body);
+  const width = box.max.x - box.min.x;
+  const centre = box.getCenter(new THREE.Vector3());
+
+  /* Rotors on top of the motors (where they sit on the model, turned to face +Z): the
+     front pair a little lower than the back pair */
+  const R = 0.66;
+  const props = [];
+  [
+    [V(0.88, -0.014, 0.8), 1, true], [V(-0.88, -0.014, 0.8), -1, true],
+    [V(0.828, 0.128, -0.788), -1, false], [V(-0.828, 0.128, -0.788), 1, false]
+  ].forEach(([b, dir, front]) => {
+    const prop = new THREE.Group();
+    prop.position.set(b.x, b.y + 0.012, b.z);
+    prop.add(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.03, 20), M.hub));
+    const blades = new THREE.Group();
+    const k = R / 1.2;
+    for (let n = 0; n < 2; n++) {
+      const sh = new THREE.Shape();
+      sh.moveTo(0.04, -0.018);
+      sh.bezierCurveTo(0.3 * k, -0.07, 0.78 * k, -0.055, 1.2 * k, -0.008);
+      sh.quadraticCurveTo(1.23 * k, 0.003, 1.2 * k, 0.011);
+      sh.bezierCurveTo(0.78 * k, 0.028, 0.3 * k, 0.04, 0.04, 0.018);
+      sh.closePath();
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.007, bevelEnabled: false, curveSegments: 16 });
+      g.rotateX(-Math.PI / 2);
+      const blade = new THREE.Mesh(g, M.blade);
+      blade.rotation.x = 0.12 * dir;
+      const pivot = new THREE.Group();
+      pivot.add(blade);
+      pivot.rotation.y = n * Math.PI;
+      blades.add(pivot);
+    }
+    prop.add(blades);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(R + 0.01, 64), M.blur);
+    disc.rotation.x = -Math.PI / 2;
+    prop.add(disc);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(R - 0.06, R + 0.01, 72), M.tip);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.002;
+    prop.add(ring);
+    drone.add(prop);
+    props.push({ blades, dir });
+
+    // navigation lights on the outer side of each motor: steady at the front, a double
+    // flash at the back
+    const out = V(b.x, 0, b.z).normalize();
+    const at = V(b.x, b.y - 0.13, b.z).addScaledVector(out, 0.07);
+    add(new THREE.SphereGeometry(0.018, 12, 8), front ? M.led : M.ledDim, at);
+    const halo = new THREE.Sprite(front ? M.glow : M.strobe);
+    halo.position.copy(at);
+    halo.scale.setScalar(front ? 0.16 : 0.36);
+    drone.add(halo);
+  });
+
+  /* The twin spotlights' faces, side by side on the nose. `head` marks the middle of
+     them: the lamps are fixed, so the drone turns to point them. */
+  const head = new THREE.Object3D();
+  head.position.set(0, 0.348, 0.6);
+  drone.add(head);
+  const from = [], flares = [];
+  [-1, 1].forEach((sx) => {
+    const p = V(sx * 0.066, 0.348, 0.652);
+    add(new THREE.CircleGeometry(0.058, 32), M.face, p);
+    const f = new THREE.Object3D();
+    f.position.set(p.x, p.y, p.z + 0.01);
+    drone.add(f);
+    from.push(f);
+    const fl = new THREE.Sprite(M.flare);
+    fl.position.set(p.x, p.y, p.z + 0.03);
+    fl.scale.setScalar(0.34);
+    fl.visible = false;
+    drone.add(fl);
+    flares.push(fl);
+  });
+  const lensMark = new THREE.Object3D();
+  lensMark.position.set(0, -0.15, 0.7);
+  drone.add(lensMark);
+
+  // centre the body and scale it so it fills most of the drone's slot; the rotors and
+  // their blur reach a little past it
+  drone.position.sub(centre);
+  const rig = new THREE.Group();
+  const norm = new THREE.Group();
+  const scale = 0.86 / width;
+  norm.scale.setScalar(scale);
+  norm.add(drone);
+  rig.add(norm);
+
+  const lamp = {
+    head, from, flares,
+    rest: head.quaternion.clone(), cur: head.quaternion.clone(), want: new THREE.Quaternion(),
+    set(s) {
+      M.face.opacity = 0.85 * s;
+      M.flare.opacity = 0.9 * s;
+      flares.forEach((f) => { f.visible = s > 0.002; });
+    },
+  };
+  // how far the rotors reach from the middle, as a share of the drone's size
+  const span = (0.88 + R) * scale;
+  return { rig, props, materials: M, lensMark, lamp, span };
+}
+
+/* Point the lamps at a world position (k: 0 at rest .. 1 fully on target). With dt they
+   swing there smoothly; without, they go straight there. */
 const lampTmp = new THREE.Quaternion();
 function aimLamp(lamp, target, k, dt) {
   const h = lamp.head;
@@ -353,11 +552,9 @@ function aimLamp(lamp, target, k, dt) {
   h.quaternion.copy(lamp.cur);
 }
 
-/* How bright the lamp is: 0 off .. 1 full */
+/* How bright the lamps are: 0 off .. 1 full */
 function lampGlow(lamp, s) {
-  lamp.mat.emissiveIntensity = 2.4 * s;
-  lamp.flare.material.opacity = 0.9 * s;
-  lamp.flare.visible = s > 0.002;
+  lamp.set(s);
 }
 
 /* A soft white dot, used for the navigation light glows */
@@ -460,13 +657,12 @@ function buildTerrain({ cols, rows, width, depth, px, glow = 1, oval = false }) 
   return { group, points, mat, update, groundAt };
 }
 
-/* The spotlight beam: a soft cone of light from the lamp to where it lands. It is
-   brightest along its middle and at the lamp, and fades out at its edges, like light
-   in a little haze. Used with a ring (on the ground under the header drones) or a pool
-   of light (on the page, for the flying drone). */
-function beamMaterial() {
+/* The spotlight beams: soft cones of light from the lamps to where they land. Each is
+   brightest along its middle and at the lamp, and fades out at its edges, like light in
+   a little haze; uTail (0..1) is how much it also fades away toward its far end. */
+function beamMaterial(tail) {
   return new THREE.ShaderMaterial({
-    uniforms: { uOpacity: { value: 0 } },
+    uniforms: { uOpacity: { value: 0 }, uTail: { value: tail } },
     vertexShader: `
       varying float vAlong;
       varying vec3 vN;
@@ -480,12 +676,13 @@ function beamMaterial() {
       }`,
     fragmentShader: `
       uniform float uOpacity;
+      uniform float uTail;
       varying float vAlong;
       varying vec3 vN;
       varying vec3 vV;
       void main() {
         float core = pow(abs(dot(normalize(vN), normalize(vV))), 1.8);
-        float fall = 0.3 + 0.7 * pow(vAlong, 1.5);
+        float fall = (0.3 + 0.7 * pow(vAlong, 1.5)) * mix(1.0, smoothstep(0.0, 0.62 + 0.2 * uTail, vAlong), uTail);
         gl_FragColor = vec4(vec3(1.0), core * fall * uOpacity);
       }`,
     transparent: true,
@@ -495,20 +692,24 @@ function beamMaterial() {
   });
 }
 
-function buildBeam() {
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 48, 1, true), beamMaterial());
-  cone.frustumCulled = false;
-  cone.visible = false;
+/* A beam for each lamp, and a ring of light for where they land on the ground */
+function buildBeam(tail = 1) {
+  const cones = [0, 1].map(() => {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 48, 1, true), beamMaterial(tail));
+    cone.frustumCulled = false;
+    cone.visible = false;
+    return cone;
+  });
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(0.9, 1, 72),
     new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })
   );
   ring.rotation.x = -Math.PI / 2;
-  return { cone, ring };
+  return { cones, ring };
 }
 
 const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3(), vUp = new THREE.Vector3(0, 1, 0);
-/* Stretch the cone from a (the lamp) to b (where it lands), radius r there */
+/* Stretch a cone from a (a lamp) to b (where it lands), radius r there */
 function placeCone(cone, a, b, r, opacity) {
   vC.subVectors(b, a);
   const len = vC.length();
@@ -518,10 +719,22 @@ function placeCone(cone, a, b, r, opacity) {
   cone.material.uniforms.uOpacity.value = opacity;
   cone.visible = opacity > 0.001 && len > 1e-4;
 }
+/* Both beams, one from each lamp, meeting on the one spot `to`, r wide where they land.
+   flat: each lands level with its lamp, so the beam lies across the screen and its round
+   end is seen side on. */
+function placeBeams(beam, lamp, to, r, opacity, flat = false) {
+  beam.cones.forEach((cone, i) => {
+    lamp.from[i].getWorldPosition(vA);
+    vB.copy(to);
+    if (flat) vB.z = vA.z;
+    placeCone(cone, vA, vB, r, opacity);
+  });
+}
+const hideBeams = (beam) => beam.cones.forEach((c) => { c.visible = false; });
 
-/* Header drones: the lamp shines down and out to one side onto the ground below.
-   off: where it lands, in ground units from the point under the lamp. Returns where it
-   lands, in ground space. */
+/* Header drones: the lamps shine down and out to one side onto the ground below.
+   off: where they land, in ground units from the point under the lamps. Returns where
+   they land, in ground space. */
 function aimBeam(beam, terrain, lamp, radius, strength, time, off) {
   lamp.head.getWorldPosition(vA);
   vB.copy(vA);
@@ -531,9 +744,9 @@ function aimBeam(beam, terrain, lamp, radius, strength, time, off) {
   beam.ring.position.copy(vB);
   beam.ring.scale.setScalar(radius * (1 + 0.04 * Math.sin(time * 3)));
   terrain.group.localToWorld(vB);
-  aimLamp(lamp, vB, 1, null);
-  lamp.beamFrom.getWorldPosition(vA);
-  placeCone(beam.cone, vA, vB, radius, 0.5 * strength);
+  const to = vB.clone();
+  aimLamp(lamp, to, 1, null);
+  placeBeams(beam, lamp, to, radius * 0.7, 0.28 * strength);
   beam.ring.material.opacity = (0.16 + 0.06 * Math.sin(time * 3)) * strength;
   beam.ring.visible = strength > 0.001;
   lampGlow(lamp, strength);
@@ -687,10 +900,10 @@ function initHome(root) {
   const { rig, props, materials, lamp } = buildDrone();
   const radar = buildRings();
   scene.add(radar.group, rig);
-  // its spotlight beam, shining out to the side (the dotted ground that used to be
+  // its spotlight beams, shining out to the side (the dotted ground that used to be
   // under the hero was removed at the client's request)
   const beam = buildBeam();
-  scene.add(beam.cone);
+  scene.add(...beam.cones);
   const beamTo = new THREE.Vector3();
 
   let vw = 0, vh = 0, wpp = 0;
@@ -786,8 +999,8 @@ function initHome(root) {
       hs.ok = true;
       rig.visible = handoff.update(now) <= 0;
 
-      // The spotlight: in the hero it shines out to the side and a little down, slowly
-      // sweeping like a searchlight. It goes out once the drone heads down to "Who we are".
+      // The spotlights: in the hero they shine out to the side and a little down, slowly
+      // sweeping like searchlights. It goes out once the drone heads down to "Who we are".
       const hr = root.getBoundingClientRect();
       const lit = intro * (1 - smooth(0, 0.3, state.t)) * (hr.bottom > 0 ? 1 : 0);
       const strength = rig.visible ? lit * smooth(0.4, 1, intro) : 0;
@@ -800,11 +1013,10 @@ function initHome(root) {
         beamTo.set(-Math.cos(sweep) * reachW, -reachW * (0.3 + 0.08 * Math.sin(time * 0.21)), Math.sin(sweep) * reachW * 0.6 + s * 0.4).add(vA);
         aimLamp(lamp, beamTo, smooth(0, 0.6, lit), dt);
         rig.updateMatrixWorld(true);
-        lamp.beamFrom.getWorldPosition(vA);
-        placeCone(beam.cone, vA, beamTo, s * 0.42, 0.42 * strength);
+        placeBeams(beam, lamp, beamTo, s * 0.28, 0.26 * strength);
         lampGlow(lamp, strength);
       } else {
-        beam.cone.visible = false;
+        hideBeams(beam);
         aimLamp(lamp, null, 0, dt);
         lampGlow(lamp, 0);
       }
@@ -824,7 +1036,7 @@ function initHome(root) {
       animateScene(scene, time);
       // once the flight drone has taken over and the rings have faded, the canvas is
       // empty: clear it once, then skip drawing until something is back on it
-      const showing = rig.visible || radar.group.visible || beam.cone.visible;
+      const showing = rig.visible || radar.group.visible || beam.cones[0].visible;
       if (showing || !blank) {
         renderer.render(scene, camera);
         if (showing) governor.tick(now);
@@ -854,15 +1066,15 @@ function initInline(stage, i) {
   const scene = makeScene(renderer);
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
   camera.position.set(0, 0, CAM_DIST);
-  const { rig, props, materials, lamp } = buildDrone();
+  const { rig, props, materials, lamp, span } = buildDrone();
   scene.add(rig);
   const terrain = buildTerrain({
     cols: mobile ? 70 : 100, rows: mobile ? 34 : 46, width: 9, depth: 9,
     px: 1.25 * renderer.getPixelRatio(), glow: 1.6, oval: true,
   });
-  const beam = buildBeam();
+  const beam = buildBeam(0.4);
   terrain.group.add(beam.ring);
-  scene.add(terrain.group, beam.cone);
+  scene.add(terrain.group, ...beam.cones);
 
   let w = 0, h = 0, wpp = 0;
   function resize() {
@@ -890,7 +1102,7 @@ function initInline(stage, i) {
       pointer.sx = lerp(pointer.sx, pointer.x, 0.06);
       pointer.sy = lerp(pointer.sy, pointer.y, 0.06);
       const intro = reduceMotion ? 1 : easeOut(clamp((time - 0.1) / 1.6, 0, 1));
-      const size = Math.min(w, h * 1.6) * 0.8;
+      const size = Math.min(w, h * 1.6) * 0.8 * Math.min(1, 0.5 / span);
       const bob = reduceMotion ? 0 : Math.sin(time * 1.6) * 6;
       const up = h * 0.07; // sits a little high, leaving room for the ground below
       rig.position.set(0, -(bob - up + (1 - intro) * -h * 0.6) * wpp, 0);
@@ -928,7 +1140,7 @@ function initInline(stage, i) {
         rig.updateMatrixWorld(true);
         terrain.group.updateMatrixWorld(true);
         const strength = rig.visible ? smooth(0.4, 1, intro) : 0;
-        // the spotlight shines down and out to one side, lighting up the ground there
+        // the spotlights shine down and out to one side, lighting up the ground there
         const s = rig.scale.x;
         const hit = aimBeam(beam, terrain, lamp, s * 0.3, strength, time, { x: -s * 0.7, z: s * 0.45 });
         terrain.update(reduceMotion ? 0 : time * 0.6, hit.fx, hit.fz, strength);
@@ -950,8 +1162,9 @@ function initInline(stage, i) {
    Flight: the drone leaves the page drone's spot and flies down the page with the
    sections, weaving gently from one side to the other, until it lands on the logo
    in the footer. No line is drawn: only the drone, with a soft shadow on the page
-   below it. Each section opens out from the side the drone comes from and closes
-   toward the side it heads to, so one section shows at a time.
+   below it. At each boundary the light on the section above dies, and the drone's
+   spotlights light up the whole of the next section at once, so one section shows at
+   a time.
    ------------------------------------------------------------------------- */
 const VIEW_TILT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.66);
 const TILT_SIN = Math.sin(0.66);
@@ -993,16 +1206,14 @@ function initFlight() {
   const scene = makeScene(renderer);
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
   camera.position.set(0, 0, CAM_DIST);
-  const { rig, props, materials, lamp } = buildDrone();
+  const { rig, props, materials, lamp, span } = buildDrone();
   scene.add(rig);
-  // its spotlight beam, and the pool of light where it lands on the page
-  const beam = buildBeam();
-  const pool = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false }));
-  pool.visible = false;
-  scene.add(beam.cone, pool);
+  // its two spotlight beams, which meet on one spot of the section they light up
+  const beam = buildBeam(1);
+  scene.add(...beam.cones);
   const hitW = new THREE.Vector3();
 
-  let vw = 0, vh = 0, size = 60, spot = 60, route = null, dirty = true;
+  let vw = 0, vh = 0, size = 60, route = null, dirty = true;
 
   // Point the camera as if its canvas were centred on (rx, ry) and sat eye px from the
   // screen. That way the drone looks exactly as it did in the canvas it came from.
@@ -1054,8 +1265,7 @@ function initFlight() {
     if (wrapEl) contentL = wrapEl.getBoundingClientRect().left + (parseFloat(getComputedStyle(wrapEl).paddingLeft) || 0);
     const small = vw < 761;
     size = small ? 72 : clamp(vw * 0.13, 150, 240);
-    spot = small ? 46 : clamp(size * 0.5, 70, 120); // the pool of light where its beam lands
-    const m = Math.max(size * 0.58, small ? 0 : Math.min(contentL * 0.5, 70)); // keeps the propellers on screen
+    const m = Math.max(size * (span + 0.08), small ? 0 : Math.min(contentL * 0.5, 70)); // keeps the propellers on screen
     const W = document.documentElement.clientWidth;
     const side = (i) => (i % 2 === 0 ? W - m : m); // first section on the right, then alternating
 
@@ -1085,8 +1295,13 @@ function initFlight() {
     const trans = [];
     const reach = (h) => clamp(Math.min(vh * 0.24, h * 0.38), 30, 240);
     const glide = (h) => Math.min(vh * 0.45, h * 0.5);
-    // where its light lands on a block: across the middle, a little way down from its top
-    const hitOn = (r) => ({ x: r.left + r.width / 2, y: r.top + clamp(r.height * 0.3, 40, vh * 0.2) });
+    // where its lights aim on a block: across the middle, a little way down from its top,
+    // and how wide their spot is there (px)
+    const hitOn = (r) => ({
+      x: r.left + r.width / 2,
+      y: r.top + clamp(r.height * 0.4, 40, vh * 0.25),
+      span: clamp(Math.min(r.height, vh) * 0.4, 50, 320),
+    });
     let prev = S.y;
 
     // from the page drone out to the first side
@@ -1145,6 +1360,7 @@ function initFlight() {
     });
     // where there's no margin for it to show in, it fades out while it's behind a section
     const behind = vw < 1240 ? parts.find((P) => P.layers[0] !== P.el && P.open && P.close) : null;
+    trans.forEach((T) => { T.ig = -1; T.last = -9; T.fresh = true; });
     route = { S, F, end, cross, trans, parts, behind };
     stops.forEach((el) => ro.observe(el));
   }
@@ -1182,25 +1398,46 @@ function initFlight() {
   }
 
   // Light the sections up and put them out. At each boundary, as the drone goes past:
-  // the block above goes dark into the corner the drone heads to, the drone turns its
-  // spotlight on the next block, and that block lights up in a soft circle that starts
-  // as the pool of light where the beam lands and spreads until the block is all there.
+  // the light on the block above dies, the edges first; the drone turns its spotlights
+  // on the next block, they switch on and catch with a flicker, and the whole of that
+  // block lights up at once, brightest where the beams aim, until the light evens out
+  // over all of it.
   const easeIO = (t) => t * t * (3 - 2 * t);
+  // a lamp catching (t: seconds since it was switched on): on, two dips, then steady.
+  // It only flickers once in a while, and never more than twice, so it never strobes.
+  const catchLight = (t) => {
+    if (t >= 0.5) return 1;
+    if (t < 0.06) return 0.85;
+    if (t < 0.14) return 0.3;
+    if (t < 0.25) return 1;
+    if (t < 0.32) return 0.55;
+    return lerp(0.55, 1, (t - 0.32) / 0.18);
+  };
   function phases(Y) {
+    const now = performance.now() / 1000;
     route.trans.forEach((T) => {
       const u = clamp((Y - T.ya) / Math.max(1, T.yb - T.ya), 0, 1);
       T.u = easeIO(u);
-      T.cu = easeIO(smooth(0, 0.45, u));                  // the block above goes dark
-      T.aim = smooth(0.04, 0.3, u) * (1 - smooth(0.88, 1, u)); // the lamp turns to the next block
-      T.beam = smooth(0.16, 0.36, u) * (1 - smooth(0.72, 0.94, u)); // the light is on
-      T.ou = u >= 1 ? 1 : clamp((u - 0.32) / 0.68, 0, 1); // the next block lights up
+      T.cu = easeIO(smooth(0, 0.42, u));                        // the light above dies
+      T.aim = smooth(0.04, 0.28, u) * (1 - smooth(0.88, 1, u)); // the lamps turn to the next block
+      // switched on as the lamps come round to it
+      if (u <= 0.2) T.ig = -1;
+      else if (T.ig < 0) {
+        T.ig = now - (T.fresh || now - T.last < 1.5 ? 1 : 0);
+        T.last = now;
+      }
+      T.fresh = false;
+      T.fl = T.ig < 0 || reduceMotion ? 1 : catchLight(now - T.ig);
+      const on = smooth(0.2, 0.3, u);
+      T.beam = on * (1 - smooth(0.72, 0.94, u));                // the beams are on
+      T.ou = u >= 1 ? 1 : on * T.fl;                            // how lit the next block is
+      T.even = u >= 1 ? 1 : smooth(0.42, 0.92, u);              // the light evens out over it
     });
   }
-  // a circle of the section, soft at the edge like the edge of a pool of light
-  const soft = (R, x, y) => {
-    const F = clamp(R * 0.35, 10, 150);
-    return `radial-gradient(circle ${f1(R)}px at ${f1(x)}px ${f1(y)}px, #000 ${f1(Math.max(0, R - F))}px, transparent ${f1(R)}px)`;
-  };
+  // the block as the spotlights light it: an oval of light round (x, y), a in the middle
+  // fading to b at its edge and beyond
+  const lit = (a, b, x, y, rx, ry) =>
+    `radial-gradient(${rx}px ${ry}px at ${x}px ${y}px, rgba(0,0,0,${a}) 0%, rgba(0,0,0,${(a - (a - b) * 0.3).toFixed(3)}) 45%, rgba(0,0,0,${b}) 100%)`;
   function paint(P, look) {
     const key = look ? look.join(" ") : "";
     if (key === P.clip) return;
@@ -1208,36 +1445,33 @@ function initFlight() {
     P.layers.forEach((l, i) => {
       let mask = "", clip = "";
       if (look && look[0] === 0) clip = "circle(0px at 0px 0px)";
-      else if (look) mask = soft(look[0], look[1] - P.offs[i][0], look[2] - P.offs[i][1]);
+      else if (look) mask = lit(look[0], look[1], look[2] - P.offs[i][0], look[3] - P.offs[i][1], look[4], look[5]);
       l.style.clipPath = clip;
       l.style.maskImage = mask;
       l.style.webkitMaskImage = mask;
     });
   }
+  const r2 = (v) => Math.round(clamp(v, 0, 1) * 100) / 100;
   function clipParts(Y, off) {
     const focused = document.activeElement;
     const keyFocus = focused && focused !== document.body && focused.matches(":focus-visible");
     phases(Y);
     route.parts.forEach((P) => {
-      const o = P.open ? P.open.ou : 1;
-      const c = P.close ? P.close.cu : 0;
+      const O = P.open, C = P.close;
       const w = P.rect.width, h = P.rect.height;
-      let look = null; // null: all showing; [0]: hidden; [radius, x, y]: a circle of it
-      if (off || (keyFocus && P.el.contains(focused))) {
-        look = null;
-      } else if (o <= 0 || c >= 1) {
-        look = [0];
-      } else if (o < 1) {
-        const H = P.open.hit;
-        const hx = H ? H.x - P.rect.left : P.open.fx - P.rect.left;
-        const hy = H ? H.y - P.rect.top : 0;
-        const far = Math.hypot(Math.max(hx, w - hx), Math.max(Math.min(hy, vh), Math.min(h - hy, vh * 1.1))) * 1.06;
-        const R = o < 0.22 ? spot * easeOut(o / 0.22) : lerp(spot, far, easeIO((o - 0.22) / 0.78));
-        look = [Math.round(R), Math.round(hx), Math.round(hy)];
-      } else if (c > 0) {
-        const cx = P.close.tx - P.rect.left;
-        const far = Math.hypot(Math.max(cx, w - cx), Math.min(h, vh * 1.2)) * 1.06;
-        look = [Math.round(far * (1 - c)), Math.round(cx), Math.round(h)];
+      let look = null; // null: all showing; [0]: dark; [middle, edge, x, y, rx, ry]: lit
+      if (!off && !(keyFocus && P.el.contains(focused))) {
+        const o = O ? O.ou : 1, e = O ? O.even : 1, c = C ? C.cu : 0;
+        // how lit it is in the middle of the light and at its edges
+        let a = o, b = o * lerp(0.5, 1, e);
+        // and as its light dies, the edges go first
+        if (c > 0) { a *= 1 - c; b *= (1 - c) * (1 - c); }
+        let x = w / 2, y = clamp(Y - vh * 0.25 - P.rect.top, 0, h);
+        if (O && O.hit && e < 1) { x = O.hit.x - P.rect.left; y = O.hit.y - P.rect.top; }
+        const ry = Math.min(h, vh) * 0.75, rx = Math.max(w * 0.6, ry);
+        a = r2(a); b = r2(b);
+        if (a <= 0) look = [0];
+        else if (a < 1 || b < 1) look = [a, b, Math.round(x), Math.round(y), Math.round(rx), Math.round(ry)];
       }
       paint(P, look);
     });
@@ -1331,7 +1565,7 @@ function initFlight() {
 
     // the sections go dark and light up as it goes
     clipParts(st.Y, reduceMotion);
-    // the block its spotlight is on, if any
+    // the block its spotlights are on, if any
     let L = null;
     if (!reduceMotion) for (const T of route.trans) if (T.hit && T.aim > 0.001 && (!L || T.aim > L.aim)) L = T;
 
@@ -1350,7 +1584,7 @@ function initFlight() {
     let pull = moving;
     if (L) {
       // shining on a block, it turns to face it
-      const look = L.aim * 0.65;
+      const look = L.aim * 0.9;
       const toward = Math.atan2((L.hit.x - pos.x) * TILT_SIN, L.hit.y - st.Y);
       facing += angleDiff(toward, facing) * clamp(look / Math.max(0.001, look + moving * 0.35), 0, 1);
       pull = Math.max(moving, look);
@@ -1429,25 +1663,16 @@ function initFlight() {
     shadow.style.height = f1(swid * 0.36) + "px";
     shadow.style.transform = `translate(${f1(x + sz * 0.3 * high)}px, ${f1(y + sz * 0.7 * high)}px) translate(-50%, -50%)`;
 
-    // The spotlight: the lamp swings round to the next block and its beam reaches out to
-    // it. Where the beam lands, a pool of light shows, and the block lights up from there.
-    const on = L ? L.beam * (1 - dock) : 0;
+    // The spotlights: the lamps swing round to the next block, catch with a flicker, and
+    // their two beams meet on one spot of it as the whole block lights up.
+    const on = L ? L.beam * L.fl * (1 - dock) : 0;
     if (L) hitW.set((L.hit.x - rx) * wpp, -(L.hit.y - sy - ry) * wpp, 0);
     aimLamp(lamp, L ? hitW : null, L ? L.aim * (1 - dock) : 0, dt);
     lampGlow(lamp, on);
     if (on > 0.001) {
       rig.updateMatrixWorld(true);
-      lamp.beamFrom.getWorldPosition(vA);
-      placeCone(beam.cone, vA, hitW, spot * 0.95 * wpp, 0.55 * on);
-      pool.position.copy(hitW);
-      pool.scale.setScalar(spot * 3 * wpp);
-      // it fades as the block lights up, so it never washes over the words
-      pool.material.opacity = on * (1 - smooth(0.08, 0.4, L.ou));
-      pool.visible = true;
-    } else {
-      beam.cone.visible = false;
-      pool.visible = false;
-    }
+      placeBeams(beam, lamp, hitW, L.hit.span * 0.34 * wpp, 0.19 * on, true);
+    } else hideBeams(beam);
 
     spinProps(props, dt);
     updateLights(materials, time);
@@ -1477,12 +1702,13 @@ function webglAvailable() {
 }
 
 if (webglAvailable()) {
-  // The fallback logo makes way now. The drones are set up just after the page first
-  // paints, so text and photos never wait on the 3D work.
+  // The drone model downloads first (the logo stays in its place until then), and the
+  // drones are set up just after the page has painted, so text and photos never wait
+  // on the 3D work.
   const docEl = document.documentElement;
-  docEl.classList.add("has-3d");
   const fail = (err) => console.warn("3D drone unavailable:", err);
-  requestAnimationFrame(() => setTimeout(() => {
+  loadDroneModel().then(() => requestAnimationFrame(() => setTimeout(() => {
+    docEl.classList.add("has-3d");
     try {
       const home = document.querySelector('[data-drone="home"]');
       if (home) initHome(home);
@@ -1499,5 +1725,5 @@ if (webglAvailable()) {
     if (window.scrollY > 0 || location.hash) flight();
     else if (window.requestIdleCallback) requestIdleCallback(flight, { timeout: 1500 });
     else setTimeout(flight, 400);
-  }, 0));
+  }, 0)));
 }
