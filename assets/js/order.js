@@ -820,7 +820,7 @@
       } else if (inv) {
         title.textContent = "You're booked";
         lede.textContent = (params.get("cancelled") ? "Your payment wasn't finished, and that's fine: " : "") +
-          "Invoice " + inv.number + " was emailed to " + b.email + ". " + (b.pay_online ? "Pay it online now or any time before " + inv.due + "." : "It's due by " + inv.due + ".");
+          (inv.sent ? "Invoice " + inv.number + " was emailed to " + b.email + ". " : "Your invoice " + inv.number + " is below. ") + (b.pay_online ? "Pay it online now or any time before " + inv.due + "." : "It's due by " + inv.due + ".");
       } else {
         title.textContent = "You're booked";
         lede.textContent = "We emailed your confirmation to " + b.email + ". Your invoice follows shortly.";
