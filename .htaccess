@@ -1,0 +1,54 @@
+# Apache / LiteSpeed (Hostinger, hosting.com and most PHP hosts).
+# The same redirects and cache rules as vercel.json, plus protection for the booking
+# system's private folders.
+
+Options -Indexes
+DirectoryIndex index.html index.php
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # always HTTPS
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # private: settings, database, saved emails, tools, notes
+  RewriteRule ^(app|storage|tools)(/|$) - [F,L]
+  RewriteRule (^|/)\.(?!well-known/) - [F,L]
+  RewriteRule \.(md|sqlite|sqlite-wal|sqlite-shm|eml|sh|log)$ - [F,L]
+  RewriteRule ^vercel\.json$ - [F,L]
+
+  # pages from the old WordPress site
+  RewriteRule ^about/?$ /about.html [R=301,L]
+  RewriteRule ^services/?$ /services.html [R=301,L]
+  RewriteRule ^portfolio/?$ /portfolio.html [R=301,L]
+  RewriteRule ^contact/?$ /contact.html [R=301,L]
+  RewriteRule ^documents/?$ /resources.html [R=301,L]
+  RewriteRule ^commercial-real-estate-media/?$ /services.html#commercial [R=301,NE,L]
+  RewriteRule ^2025/05/05/hello-world/?$ / [R=301,L]
+  RewriteRule ^wp-content/uploads/2026/08/Media-Services-Agreement-1\.pdf$ /assets/docs/Media-Services-Agreement.pdf [R=301,L]
+  RewriteRule ^wp-content/uploads/2025/06/Residential-Pre-Shoot-Checklist\.pdf$ /assets/docs/Residential-Pre-Shoot-Checklist.pdf [R=301,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  <FilesMatch "\.(webp|jpg|jpeg|png|woff2)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.(html|php)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
+# Images in assets/img change now and then (logo, favicon): a day instead of a year.
+<IfModule mod_headers.c>
+  <If "%{REQUEST_URI} =~ m#^/assets/img/#">
+    Header set Cache-Control "public, max-age=86400"
+  </If>
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml
+</IfModule>

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Book a Shoot Online | Complete Drone Imagery</title>
   <meta name="description" content="Book drone, photo and video online in Northeast Florida. Choose a service, then pick your package, date and time. Shoots Monday to Saturday, 9 AM to 5 PM.">
+  <meta name="cdi-api" content="https://complete-drone-imagery-admin.vercel.app/"><!-- booking system address; empty when it is on this same site -->
   <link rel="canonical" href="https://completedroneimagery.com/order.html">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="en_US">
@@ -69,20 +70,23 @@
       <div class="wrap page-head-grid">
         <div>
           <h1 id="page-title">Place an order</h1>
-          <p class="lede">Choose a service, then pick your package, date and time in our booking form. It all happens on this page.</p>
+          <p class="lede">Choose a service and package, pick an open date and time, then pay online or by invoice. It all happens on this page.</p>
         </div>
         <div class="drone-stage" data-drone="inline"><img class="drone-fallback" src="assets/img/logo.png" alt="" width="900" height="599"></div>
       </div>
     </section>
 
-    <section class="section dark order-section" aria-label="Order form">
+    <section class="section dark order-section" aria-label="Booking form">
       <div class="wrap">
         <div class="wizard" data-wizard>
-          <div class="progress two" data-progress style="--p: 0">
+          <div class="progress five" data-progress style="--p: 0">
             <span class="progress-fill" aria-hidden="true"></span>
-            <ol class="progress-steps" aria-label="Order steps">
+            <ol class="progress-steps" aria-label="Booking steps">
             <li class="is-active"><button type="button" class="progress-step" data-step-to="0" aria-current="step"><span class="progress-dot"><span class="progress-num">1</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="progress-label">Service</span></button></li>
-            <li><button type="button" class="progress-step" data-step-to="1" disabled><span class="progress-dot"><span class="progress-num">2</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="progress-label">Book</span></button></li>
+            <li><button type="button" class="progress-step" data-step-to="1" disabled><span class="progress-dot"><span class="progress-num">2</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="progress-label">Package</span></button></li>
+            <li><button type="button" class="progress-step" data-step-to="2" disabled><span class="progress-dot"><span class="progress-num">3</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="progress-label">Time</span></button></li>
+            <li><button type="button" class="progress-step" data-step-to="3" disabled><span class="progress-dot"><span class="progress-num">4</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="progress-label">Details</span></button></li>
+            <li><button type="button" class="progress-step" data-step-to="4" disabled><span class="progress-dot"><span class="progress-num">5</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="progress-label">Review</span></button></li>
             </ol>
           </div>
 
@@ -195,33 +199,120 @@
               <noscript><p class="order-noscript">Turn on JavaScript to order online, or email <a class="text-link" href="mailto:media@completedroneimagery.com">media@completedroneimagery.com</a>.</p></noscript>
             </section>
 
-            <section class="wizard-step order-card book-step" data-step="1" aria-labelledby="step-book" hidden>
+            <section class="wizard-step order-card" data-step="1" aria-labelledby="step-package" hidden>
               <div class="step-head">
-                <h2 id="step-book" tabindex="-1">Book your shoot</h2>
+                <h2 id="step-package" tabindex="-1">Choose your package</h2>
                 <div class="picked">
                   <img src="assets/img/favicon.png" alt="" width="48" height="48" data-picked-img>
                   <span class="picked-text"><span class="picked-label">Service</span><strong data-picked-name>Not chosen yet</strong></span>
                   <button type="button" class="picked-change" data-step-to="0">Change</button>
                 </div>
               </div>
-
-              <p class="book-package" data-package hidden></p>
-
-              <ul class="book-notes">
-                <li><strong>How it works</strong>Pick your package and add the property or project address, then choose an open date and time. You'll review everything before you confirm.</li>
-                <li><strong>Hours</strong>Shoots are scheduled Monday to Saturday, 9:00 AM to 5:00 PM.</li>
-                <li><strong>Travel</strong>We're based in Northeast Florida. Shoots in South Georgia, Palm Coast and other locations farther out include a travel fee.</li>
-              </ul>
-
-              <div class="book-frame" data-book-frame>
-                <p class="book-loading" aria-hidden="true">Loading the booking form</p>
-                <iframe title="Booking form" data-book-iframe allow="payment *" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+              <div data-packages></div>
+              <p class="group-error" data-error="1" role="alert" hidden></p>
+              <div class="step-actions">
+                <button type="button" class="btn btn-line" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> Back</button>
+                <p class="running-total" data-running-total aria-live="polite"></p>
+                <button type="button" class="btn btn-white" data-next>Choose a time <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
               </div>
-              <p class="book-alt">Form not loading? <a class="text-link" href="https://media.completedroneimagery.com/order" target="_blank" rel="noopener" data-book-link>Open the booking form in a new tab</a> or email <a class="text-link" href="mailto:media@completedroneimagery.com">media@completedroneimagery.com</a>.</p>
+            </section>
+
+            <section class="wizard-step order-card" data-step="2" aria-labelledby="step-time" hidden>
+              <div class="step-head">
+                <h2 id="step-time" tabindex="-1">Pick a date and time</h2>
+                <p class="step-hint" data-hours-hint>Times are Eastern Time.</p>
+              </div>
+              <div class="cal" data-calendar>
+                <div class="cal-head">
+                  <button type="button" class="strip-btn" data-month="-1" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+                  <h3 class="cal-title" data-month-title aria-live="polite">Loading open dates</h3>
+                  <button type="button" class="strip-btn" data-month="1" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+                </div>
+                <div class="cal-grid" role="grid" aria-labelledby="step-time" data-days></div>
+              </div>
+              <div class="times" data-times-wrap hidden>
+                <h3 class="times-title" data-times-title></h3>
+                <div class="pill-grid" role="radiogroup" data-times></div>
+              </div>
+              <p class="group-error" data-error="2" role="alert" hidden></p>
+              <div class="step-actions">
+                <button type="button" class="btn btn-line" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> Back</button>
+                <button type="button" class="btn btn-white" data-next>Add your details <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+              </div>
+            </section>
+
+            <section class="wizard-step order-card" data-step="3" aria-labelledby="step-details" hidden>
+              <div class="step-head">
+                <h2 id="step-details" tabindex="-1">Your details</h2>
+                <p class="step-hint">We'll send your confirmation by email.</p>
+              </div>
+              <form class="book-form" data-details novalidate>
+                <fieldset class="group">
+                  <legend>Contact</legend>
+                  <div class="field-grid">
+                    <div class="field span-3"><label for="b-name">Full name</label><input id="b-name" name="name" autocomplete="name" required data-msg="Enter your name."></div>
+                    <div class="field span-3"><label for="b-company">Company or brokerage <span class="opt">(optional)</span></label><input id="b-company" name="company" autocomplete="organization"></div>
+                    <div class="field span-3"><label for="b-email">Email</label><input id="b-email" name="email" type="email" autocomplete="email" required data-msg="Enter a valid email address."></div>
+                    <div class="field span-3"><label for="b-phone">Phone</label><input id="b-phone" name="phone" type="tel" autocomplete="tel" required data-msg="Enter a phone number we can reach you on."></div>
+                  </div>
+                </fieldset>
+                <fieldset class="group">
+                  <legend>Shoot address</legend>
+                  <div class="field-grid">
+                    <div class="field span-4"><label for="b-street">Street address</label><input id="b-street" name="street" autocomplete="address-line1" required data-msg="Enter the street address."></div>
+                    <div class="field span-2"><label for="b-unit">Unit <span class="opt">(optional)</span></label><input id="b-unit" name="unit" autocomplete="address-line2"></div>
+                    <div class="field span-3"><label for="b-city">City</label><input id="b-city" name="city" autocomplete="address-level2" required data-msg="Enter the city."></div>
+                    <div class="field span-1"><label for="b-state">State</label><select id="b-state" name="state" autocomplete="address-level1" required data-msg="Choose the state."><option value="FL">FL</option><option value="GA">GA</option><option value="Other">Other</option></select></div>
+                    <div class="field span-2"><label for="b-zip">ZIP code</label><input id="b-zip" name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="10" required pattern="[0-9]{5}(-[0-9]{4})?" data-msg="Enter a 5 digit ZIP code."></div>
+                  </div>
+                </fieldset>
+                <fieldset class="group" data-areas-group>
+                  <legend>Where is the shoot?</legend>
+                  <p class="group-hint">We're based in Northeast Florida. Shoots farther out include a travel fee.</p>
+                  <div class="chip-set" role="radiogroup" data-areas></div>
+                </fieldset>
+                <fieldset class="group">
+                  <legend>Property or project details <span class="opt">(optional)</span></legend>
+                  <div class="field"><label class="visually-hidden" for="b-details">Property or project details</label><textarea id="b-details" name="details" maxlength="3000" placeholder="Gate or lockbox code, parking, rooms or features to highlight, anything we should know."></textarea></div>
+                </fieldset>
+                <div class="hp" aria-hidden="true"><label for="b-website">Leave this empty</label><input id="b-website" name="website" tabindex="-1" autocomplete="off"></div>
+              </form>
+              <p class="group-error" data-error="3" role="alert" hidden></p>
+              <div class="step-actions">
+                <button type="button" class="btn btn-line" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> Back</button>
+                <button type="button" class="btn btn-white" data-next>Review your booking <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+              </div>
+            </section>
+
+            <section class="wizard-step order-card" data-step="4" aria-labelledby="step-review" hidden>
+              <div class="step-head">
+                <h2 id="step-review" tabindex="-1">Review and book</h2>
+                <p class="step-hint">Check everything, then choose how to pay.</p>
+              </div>
+              <div class="order-review" data-review></div>
+              <fieldset class="group" data-pay-group>
+                <legend>Payment</legend>
+                <div class="pay-options" role="radiogroup" data-pay></div>
+              </fieldset>
+              <label class="agree"><input type="checkbox" data-agree> <span>I agree to the <a class="text-link" href="assets/docs/Media-Services-Agreement.pdf" target="_blank" rel="noopener" data-agreement>Media Services Agreement</a>.</span></label>
+              <p class="group-error" data-error="4" role="alert" hidden></p>
+              <div class="step-actions">
+                <button type="button" class="btn btn-line" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> Back</button>
+                <button type="button" class="btn btn-white" data-submit>Book now <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+              </div>
             </section>
 
             </div>
           </div>
+
+          <section class="order-card booking-done" data-done aria-labelledby="done-title" tabindex="-1" hidden>
+            <div class="done-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+            <h2 id="done-title" data-done-title>Loading your booking</h2>
+            <p class="done-lede" data-done-lede></p>
+            <div class="order-review" data-done-review></div>
+            <div class="done-actions" data-done-actions></div>
+          </section>
+          <p class="order-noscript" data-unavailable hidden>Online booking isn't available right now. Email <a class="text-link" href="mailto:media@completedroneimagery.com">media@completedroneimagery.com</a> or call <a class="text-link" href="tel:+19046749984">904 674 9984</a> and we'll book you in.</p>
         </div>
 
         <div class="order-help">

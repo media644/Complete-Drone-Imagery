@@ -226,6 +226,9 @@
 
       var data = new FormData(form);
       var endpoint = form.getAttribute("data-endpoint");
+      // a relative endpoint goes to the booking system's address (meta cdi-api), if set
+      var apiBase = (document.querySelector('meta[name="cdi-api"]') || {}).content || "";
+      if (endpoint && apiBase && !/^https?:/.test(endpoint)) endpoint = apiBase.replace(/\/?$/, "/") + endpoint;
       var button = form.querySelector('button[type="submit"]');
 
       if (endpoint) {
@@ -233,7 +236,11 @@
         button.textContent = "Sending…";
         fetch(endpoint, { method: "POST", body: data, headers: { Accept: "application/json" } })
           .then(function (res) {
-            if (!res.ok) throw new Error(String(res.status));
+            return res.json().then(function (body) {
+              if (!res.ok || !body || !body.ok) throw new Error((body && body.error) || String(res.status));
+            });
+          })
+          .then(function () {
             form.reset();
             say("Message sent. We'll reply by email.");
           })
@@ -256,7 +263,7 @@
         data.get("message")
       ].filter(function (l) { return l !== null; });
 
-      var subject = "Website enquiry" + (data.get("service") ? ": " + data.get("service") : "");
+      var subject = "Website inquiry" + (data.get("service") ? ": " + data.get("service") : "");
       window.location.href = "mailto:" + to +
         "?subject=" + encodeURIComponent(subject) +
         "&body=" + encodeURIComponent(lines.join("\n"));
