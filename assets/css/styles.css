@@ -2133,6 +2133,7 @@ main > section.who { z-index: auto; }
 .booking-done .review-price > div { grid-template-columns: minmax(0, 1fr) auto; }
 .done-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .done-actions .btn-line { background: transparent; }
+.booking-done .pay-note { white-space: pre-line; }
 
 @media (max-width: 900px) {
   .pack-grid.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
