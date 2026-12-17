@@ -2552,9 +2552,22 @@ main > section.who { z-index: auto; }
 /* a link to a section lands it a little below the top, where the flight has it open */
 .route-on main > section,
 .route-on .svc-detail { scroll-margin-top: 18vh; }
+/* The services list lights up one service at a time, so while the drone flies each
+   service carries the light background across the full width itself and the section
+   round them stays dark until the drone's spotlight reaches each one. */
+.route-on .route-split { background: transparent; overflow-x: clip; }
+.route-on .route-split > .wrap > .svc-detail {
+  margin-inline: calc(50% - 50vw);
+  padding-inline: calc(50vw - 50%);
+  background: var(--light);
+}
 @media print {
   .flight-canvas, .flight-glow, .flight-shadow { display: none; }
-  main > section, .svc-detail, .site-footer { clip-path: none !important; }
+  main > section, .svc-detail, .site-footer, .pricing > * {
+    clip-path: none !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
 }
 
 /* Scroll reveals (assets/js/motion.js) --------------------------------------
