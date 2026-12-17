@@ -614,9 +614,10 @@
 
   /* ---------- step 5: payment ----------
      Left, how to pay: Card (Stripe's own card fields, the Payment Element, so the card
-     number goes straight to Stripe) or Invoice. Right, the order summary.
-     Card shows only when Stripe is on for the business. order.html?pay-preview=1 shows a
-     look of the card form while Stripe isn't connected yet (it can't take a payment). */
+     number goes straight to Stripe), Bank transfer, or Invoice. Right, the order summary.
+     Until Stripe is connected the Card tab shows the look of the card form, and until the
+     business adds its bank details (catalog.payments.bank) the Bank transfer tab shows
+     sample details; neither can take a payment yet, so Invoice is chosen to start with. */
   var reviewEl = $("[data-review]");
   var payEl = $("[data-pay]");
   var cardPanel = $('[data-pay-panel="card"]');
@@ -626,10 +627,42 @@
   var cardNameField = $("[data-card-name-field]");
   var cardNote = $("[data-card-note]");
   var cardTest = $("[data-card-test]");
-  var invoiceNote = $("[data-invoice-note]");
+  var bankPanel = $('[data-pay-panel="bank"]');
+  var bankEl = $("[data-bank]");
+  var invoicePreview = $("[data-invoice-preview]");
   var lockSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   var cardSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>';
   var invoiceSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 2.5h8.5L19 7v14.5H6z"/><path d="M14 2.5V7h5M9.5 12h6M9.5 16h6"/></svg>';
+  var bankSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9.5L12 4l9 5.5"/><path d="M5 10.5v7M9.5 10.5v7M14.5 10.5v7M19 10.5v7M3 20.5h18"/></svg>';
+  var copySvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/></svg>';
+  var infoSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>';
+
+  /* Where a bank transfer goes. These are samples that show the layout only; the real
+     details come from the booking system as catalog.payments.bank, in the same shape. */
+  var SAMPLE_BANK = {
+    sample: true,
+    account: [
+      ["Bank name", "Bank name"],
+      ["Account holder name", "Account holder name"],
+      ["Account number", "0000 0000 0000 0000"],
+      ["IBAN", "XX00 XXXX 0000 0000 0000 0000"],
+      ["SWIFT/BIC code", "XXXXXXXX", "For international transfers"],
+      ["Branch", "Branch name and code", "If your bank asks for it"]
+    ],
+    apps: ["NayaPay", "UBL Digital", "Other banking app"],
+    app: [
+      ["Account title", "Account title"],
+      ["Account or wallet number", "0000 0000000"],
+      ["Mobile number", "+00 000 0000000", "If the app pays by mobile number"]
+    ],
+    steps: [
+      "Send the total shown in your order summary.",
+      "Use your booking number as the payment reference.",
+      "Keep your receipt. Your booking is confirmed once the transfer arrives."
+    ]
+  };
+  var bankKind = "account";
+  var bankApp = 0;
   var total = null; // what the summary shows, in cents
   var pending = null; // a card booking made on this page whose payment isn't finished: {ref, token, secret, pi, amount}
 
@@ -671,12 +704,16 @@
   function val(name) { return (form.elements[name] && form.elements[name].value.trim()) || ""; }
 
   /* how a card is paid here: "element" (Stripe's fields on this page), "checkout" (Stripe's
-     own page, when the site has no publishable key), "preview" (the look only), or "" */
+     own page, when the site has no publishable key), or "preview" (the look only, until
+     Stripe is connected) */
   function cardMode() {
     var p = catalog.payments;
     if (p.card) return p.publishable_key ? "element" : "checkout";
-    return params.get("pay-preview") === "1" ? "preview" : "";
+    return "preview";
   }
+  function bankInfo() { return catalog.payments.bank || SAMPLE_BANK; }
+  // methods that can take a booking now
+  function payable(m) { return m === "invoice" || (m === "card" && cardMode() !== "preview") || (m === "bank" && !bankInfo().sample); }
 
   function drawReview() {
     var pr = priceLines();
@@ -710,21 +747,23 @@
   function drawPay() {
     var p = catalog.payments;
     var opts = [];
-    if (total != null && total > 0 && cardMode()) opts.push(["card", "Card", "Pay now", cardSvg]);
+    if (total != null && total > 0) {
+      opts.push(["card", "Card", "Credit or debit", cardSvg]);
+      opts.push(["bank", "Bank transfer", "Any bank or app", bankSvg]);
+    }
     if (p.invoice || total == null) opts.push(["invoice", "Invoice", total == null ? "After we confirm the price" : "Due in " + p.invoice_days + " days", invoiceSvg]);
-    if (!opts.some(function (o) { return o[0] === state.payment; })) state.payment = opts.length ? opts[0][0] : null;
+    if (!opts.some(function (o) { return o[0] === state.payment; })) {
+      var first = opts.filter(function (o) { return payable(o[0]); })[0] || opts[0];
+      state.payment = first ? first[0] : null;
+    }
     var html = "";
     opts.forEach(function (o) {
       html += '<label class="pay-method"><input type="radio" name="payment" value="' + o[0] + '"' + (state.payment === o[0] ? " checked" : "") + '><span class="pay-method-body">' + o[3] +
-        '<span class="pay-method-name">' + o[1] + '</span><span class="pay-method-sub">' + esc(o[2]) + "</span></span></label>";
+        '<span class="pay-method-name">' + o[1] + '</span><span class="pay-method-sub">' + esc(o[2]) + '</span><span class="pay-method-tick" aria-hidden="true">' + check + "</span></span></label>";
     });
     payEl.innerHTML = html;
     payEl.classList.toggle("is-single", opts.length === 1);
-
-    var invText = total == null
-      ? "Book now and your time is held. We'll confirm the final price and email your invoice."
-      : "Book now and we'll email your invoice. It's due " + p.invoice_days + " days after it's sent" + (p.card ? ", and you can pay it online by card any time before then." : ".");
-    invoiceNote.innerHTML = invoiceSvg + "<p>" + esc(invText) + "</p>";
+    payEl.classList.toggle("is-three", opts.length === 3);
     drawPanels();
   }
 
@@ -732,6 +771,7 @@
     var mode = cardMode();
     var card = state.payment === "card";
     cardPanel.hidden = !card;
+    bankPanel.hidden = state.payment !== "bank";
     invoicePanel.hidden = state.payment !== "invoice";
     if (card) {
       cardNameField.hidden = mode === "checkout";
@@ -742,15 +782,17 @@
       else if (mode === "preview") drawCardPreview();
       else cardHolder.innerHTML = '<p class="card-handoff">You\'ll type your card on Stripe\'s secure payment page next, then come back here.</p>';
       cardNote.textContent = mode === "preview"
-        ? "Preview of the card form. Card payments turn on when the business's Stripe account is connected."
+        ? "Card payments open soon. Until then, choose Invoice to book."
         : "Your card goes straight to Stripe, encrypted. We never see or store the card number.";
     }
+    if (state.payment === "bank") drawBank();
+    if (state.payment === "invoice") drawInvoice();
     var due = $("[data-sum-due]");
     if (due) {
       due.hidden = total == null;
-      due.innerHTML = state.payment === "card"
-        ? "<span>Due today</span><strong>" + money(total) + "</strong>"
-        : "<span>Due today</span><strong>" + money(0) + "</strong><small>" + money(total) + " on your invoice, due in " + catalog.payments.invoice_days + " days</small>";
+      due.innerHTML = state.payment === "invoice"
+        ? "<span>Due today</span><strong>" + money(0) + "</strong><small>" + money(total) + " on your invoice, due in " + catalog.payments.invoice_days + " days</small>"
+        : "<span>Due today</span><strong>" + money(total) + "</strong>" + (state.payment === "bank" ? "<small>By bank transfer</small>" : "");
     }
     updateSubmit();
   }
@@ -762,7 +804,81 @@
     drawPanels();
   });
 
-  /* the look of Stripe's card form, for ?pay-preview=1 while Stripe isn't connected */
+  /* bank transfer: a bank account or a banking app, the details to send to, and how */
+  function detailRows(rows, sample) {
+    var html = '<dl class="bank-details">';
+    rows.forEach(function (r) {
+      html += "<div><dt>" + esc(r[0]) + (r[2] ? "<small>" + esc(r[2]) + "</small>" : "") + '</dt><dd><span class="bank-value' + (sample ? " is-sample" : "") + '">' + esc(r[1]) +
+        '</span><button type="button" class="bank-copy" data-copy="' + esc(r[1]) + '"' + (sample ? " disabled" : "") + ">" + copySvg + '<span class="visually-hidden">Copy ' + esc(r[0]) + "</span></button></dd></div>";
+    });
+    return html + "</dl>";
+  }
+
+  function drawBank() {
+    var b = bankInfo();
+    var html = '<div class="bank-head"><h3>Pay by bank transfer</h3><p>Send the payment from any bank, local or international, or from a banking app.</p></div>';
+    if (b.sample) html += '<p class="pay-sample">' + infoSvg + "<span>Sample details for now. The real account details are added soon, so please don't send a transfer yet.</span></p>";
+    html += '<div class="seg" role="radiogroup" aria-label="Transfer from">' +
+      '<label><input type="radio" name="bank-kind" value="account"' + (bankKind === "account" ? " checked" : "") + "><span>Bank account</span></label>" +
+      '<label><input type="radio" name="bank-kind" value="app"' + (bankKind === "app" ? " checked" : "") + "><span>Banking app</span></label></div>";
+    html += '<div class="bank-sub">';
+    if (bankKind === "account") {
+      html += detailRows(b.account, b.sample);
+    } else {
+      html += '<div class="app-chips" role="radiogroup" aria-label="App">';
+      b.apps.forEach(function (name, i) {
+        html += '<label class="app-chip"><input type="radio" name="bank-app" value="' + i + '"' + (bankApp === i ? " checked" : "") + "><span>" + esc(name) + "</span></label>";
+      });
+      html += "</div>" + detailRows(b.app, b.sample);
+    }
+    html += "</div>";
+    html += '<div class="pay-instructions"><p class="pay-instructions-title">Payment instructions' + (b.sample ? ' <span class="sample-tag">Sample</span>' : "") + "</p><ol>";
+    b.steps.forEach(function (t) { html += "<li>" + esc(t) + "</li>"; });
+    html += "</ol></div>";
+    bankEl.innerHTML = html;
+  }
+
+  bankEl.addEventListener("change", function (e) {
+    if (e.target.name === "bank-kind") { bankKind = e.target.value; drawBank(); bankEl.querySelector('input[name="bank-kind"]:checked').focus(); }
+    if (e.target.name === "bank-app") { bankApp = Number(e.target.value); }
+  });
+  bankEl.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-copy]");
+    if (!btn || btn.disabled || !navigator.clipboard) return;
+    navigator.clipboard.writeText(btn.getAttribute("data-copy")).then(function () {
+      btn.classList.add("is-copied");
+      setTimeout(function () { btn.classList.remove("is-copied"); }, 1600);
+    });
+  });
+
+  /* invoice: what the invoice will say, from the order and details given so far */
+  function drawInvoice() {
+    var p = catalog.payments;
+    var fmt = function (d) { return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); };
+    var today = new Date();
+    var due = new Date(today.getFullYear(), today.getMonth(), today.getDate() + p.invoice_days);
+    var known = total != null;
+    var address = [val("street") + (val("unit") ? ", " + val("unit") : ""), val("city") + ", " + val("state") + " " + val("zip")].join("\n");
+    var who = [val("company"), val("email"), val("phone"), address].filter(Boolean).join("\n");
+    invoicePreview.innerHTML =
+      '<div class="inv">' +
+        '<div class="inv-head"><div><p class="inv-title">Invoice</p><p class="inv-no">Number assigned when you book</p></div><span class="inv-status">Unpaid</span></div>' +
+        '<div class="inv-grid">' +
+          '<div class="inv-to"><p class="inv-label">Billed to</p><p class="inv-name">' + esc(val("name")) + '</p><p class="inv-lines">' + esc(who) + "</p></div>" +
+          '<dl class="inv-facts">' +
+            "<div><dt>Issue date</dt><dd>" + (known ? fmt(today) : "When we confirm the price") + "</dd></div>" +
+            "<div><dt>Due date</dt><dd>" + (known ? fmt(due) : p.invoice_days + " days after it's sent") + "</dd></div>" +
+            "<div><dt>Payment status</dt><dd>Unpaid</dd></div>" +
+          "</dl>" +
+        "</div>" +
+        '<div class="inv-amount"><span>Amount due</span><strong>' + (known ? money(total) : "Confirmed after booking") + "</strong></div>" +
+        '<p class="inv-note">' + (known ? "Book now and pay later. Your invoice and its PDF are ready as soon as you book, and it's due by " + fmt(due) + "." : "Book now and your time is held. We'll confirm the final price and send your invoice.") + "</p>" +
+        '<div class="pay-instructions"><p class="pay-instructions-title">Payment instructions <span class="sample-tag">Sample</span></p>' +
+          "<p>How to pay this invoice shows here, for example bank transfer details or a link to pay by card online.</p></div>" +
+      "</div>";
+  }
+
+  /* the look of Stripe's card form while Stripe isn't connected (it takes no input) */
   function drawCardPreview() {
     if (cardHolder.getAttribute("data-mode") === "preview") return;
     cardHolder.setAttribute("data-mode", "preview");
@@ -861,6 +977,7 @@
     var mode = cardMode();
     if (state.payment === "card" && mode === "checkout") submitBtn.innerHTML = "Continue to secure payment " + arrowSvg;
     else if (state.payment === "card") submitBtn.innerHTML = lockSvg + " Pay " + money(total);
+    else if (state.payment === "bank") submitBtn.innerHTML = "Book and pay by transfer " + arrowSvg;
     else submitBtn.innerHTML = "Book now " + arrowSvg;
   }
   function busy(label) {
@@ -946,7 +1063,8 @@
     if (!checkDetails()) return go(3);
     if (!state.payment) return showError(4, "Choose how you'd like to pay.");
     var mode = state.payment === "card" ? cardMode() : "";
-    if (mode === "preview") return showError(4, "This is a preview: card payments turn on once Stripe is connected. Choose Invoice to book now.");
+    if (mode === "preview") return showError(4, "Card payments open soon. For now, please choose Invoice to book.");
+    if (state.payment === "bank" && !payable("bank")) return showError(4, "Bank transfer opens soon. For now, please choose Invoice to book.");
     if (mode === "element") {
       if (!elements) return showError(4, "The card form is still loading. Try again in a moment.");
       fieldError(cardName, cardName.value.trim() ? "" : cardName.getAttribute("data-msg"));
