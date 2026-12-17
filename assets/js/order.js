@@ -5,6 +5,8 @@
                 bookings already made
    4. Details   contact, shoot address and where the shoot is (for any travel fee)
    5. Review    the price, then pay by card (Stripe Checkout) or by invoice
+   Afterwards the same page shows the booking, its invoice (PDF) and a button to pay
+   what is owed online.
    After booking, the confirmation shows here too (order.html?booking=REF&t=TOKEN).
    Prices always come from the server; what's shown here is the same calculation for
    the customer to see as they choose.
@@ -788,9 +790,12 @@
     }
 
     function draw(b) {
+      var inv = b.invoice;
       var waiting = b.status === "pending" && b.payment_method === "card" && b.payment_status !== "paid";
-      var checking = waiting && paid && tries < 5;
-      doneEl.classList.toggle("is-warn", b.status === "cancelled" || (waiting && !checking));
+      // back from paying an invoice by card: Stripe may need a few seconds to report it
+      var invoicePaying = !!(paid && inv && inv.owed && b.status !== "cancelled");
+      var checking = (waiting || invoicePaying) && paid && tries < 5;
+      doneEl.classList.toggle("is-warn", b.status === "cancelled" || (waiting && !checking) || (!checking && inv && inv.state === "overdue"));
       if (b.status === "cancelled") {
         title.textContent = "This booking was cancelled";
         lede.textContent = "The time has been released. You're welcome to book a new time.";
@@ -805,15 +810,20 @@
           (b.pay_card && b.pay_invoice ? "pay now to confirm it, or choose an invoice instead." : b.pay_card ? "pay now to confirm it." : b.pay_invoice ? "choose an invoice to confirm it." : "contact us to confirm it.");
       } else if (b.payment_status === "paid") {
         title.textContent = "You're booked";
-        lede.textContent = "Payment received. We emailed your confirmation to " + b.email + ".";
-      } else if (b.total == null) {
+        lede.textContent = "Payment received, thank you. Your confirmation" + (inv ? " and paid invoice were" : " was") + " emailed to " + b.email + ".";
+      } else if (b.total == null && !inv) {
         title.textContent = "Request received";
         lede.textContent = "We'll confirm the final price and email your invoice to " + b.email + ". Your time is held for you.";
+      } else if (inv && inv.state === "overdue") {
+        title.textContent = "Your invoice is overdue";
+        lede.textContent = "Invoice " + inv.number + " was due on " + inv.due + ". " + (b.pay_online ? "You can pay it online below." : "Please pay it as soon as you can, or contact us.");
+      } else if (inv) {
+        title.textContent = "You're booked";
+        lede.textContent = (params.get("cancelled") ? "Your payment wasn't finished, and that's fine: " : "") +
+          "Invoice " + inv.number + " was emailed to " + b.email + ". " + (b.pay_online ? "Pay it online now or any time before " + inv.due + "." : "It's due by " + inv.due + ".");
       } else {
         title.textContent = "You're booked";
-        lede.textContent = b.invoice_url
-          ? "Your invoice is on its way to " + b.email + ". You can pay it now or any time before it's due."
-          : "We emailed your confirmation to " + b.email + ". Your invoice follows shortly.";
+        lede.textContent = "We emailed your confirmation to " + b.email + ". Your invoice follows shortly.";
       }
 
       var html = "<dl>";
@@ -826,6 +836,16 @@
         html += "<div><dt>" + esc(i.label) + "</dt><dd>" + (i.amount === "To be confirmed" ? '<span class="tbc">To be confirmed</span>' : esc(i.amount)) + "</dd></div>";
       });
       html += '<div class="review-total"><dt>Total</dt><dd>' + esc(b.total || "To be confirmed") + "</dd></div></dl>";
+      if (inv) {
+        html += '<h3 class="review-price-title">Invoice</h3><dl class="review-price invoice-facts">' +
+          "<div><dt>Number</dt><dd>" + esc(inv.number) + "</dd></div>" +
+          "<div><dt>Issued</dt><dd>" + esc(inv.issued) + "</dd></div>" +
+          (inv.state === "paid" ? "" : "<div><dt>Due</dt><dd>" + esc(inv.due) + "</dd></div>") +
+          "<div><dt>Status</dt><dd>" + esc(inv.state === "open" ? "Waiting for payment" : inv.state_label) + "</dd></div>" +
+          (inv.paid !== "$0.00" ? "<div><dt>Paid</dt><dd>" + esc(inv.paid) + "</dd></div>" : "") +
+          '<div class="review-total"><dt>' + (inv.owed ? "Amount due" : "Paid in full") + "</dt><dd>" + esc(inv.balance) + "</dd></div></dl>";
+        if (b.pay_note) html += '<p class="review-note pay-note">' + esc(b.pay_note) + "</p>";
+      }
       box.innerHTML = html;
       box.hidden = false;
 
@@ -834,7 +854,8 @@
         if (b.pay_card) a += '<button type="button" class="btn btn-white" data-pay-again="card">Pay now by card</button>';
         if (b.pay_invoice) a += '<button type="button" class="btn ' + (b.pay_card ? "btn-line" : "btn-white") + '" data-pay-again="invoice">Pay by invoice instead</button>';
       }
-      if (b.invoice_url && b.payment_status !== "paid" && b.status !== "cancelled") a += '<a class="btn btn-white" href="' + esc(b.invoice_url) + '" target="_blank" rel="noopener">Pay invoice</a>';
+      if (b.pay_online && !checking) a += '<button type="button" class="btn btn-white" data-pay-again="card">Pay ' + esc(inv.balance) + " online</button>";
+      if (inv && !checking) a += '<a class="btn btn-line" href="' + esc(inv.pdf) + '" target="_blank" rel="noopener">Invoice PDF</a>';
       a += '<a class="btn btn-line" href="order.html">Book another shoot</a>';
       actions.innerHTML = a;
       each(actions.querySelectorAll("[data-pay-again]"), function (btn) {
