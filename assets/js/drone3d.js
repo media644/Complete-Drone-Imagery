@@ -1,13 +1,15 @@
 /* Complete Drone Imagery — real-time 3D drone (Three.js)
-   The drone is an industrial drone with twin spotlights on its nose: a 3D model made
-   from a photo of the real thing (assets/models/drone.glb), with spinning rotors,
-   navigation lights and the glow of its lights added in code. Until the model has
-   downloaded nothing is drawn; if it can't load, a drone modelled in code stands in.
+   The drone is a grey folding camera drone with a twin spotlight on top: a 3D model
+   made from a photo of the real thing (assets/models/drone.glb), in its real colours,
+   with spinning rotors, navigation lights and the glow of its lights added in code.
+   Until the model has downloaded the logo shows; if it can't load, a drone modelled in
+   code stands in. Its spotlights stay off while the page sits at the top, and switch
+   on once the visitor starts to scroll.
 
    Two modes, chosen by markup:
    - data-drone="home"   One fixed, full-screen canvas. The drone hovers in the hero
-                         ([data-drone-hero]), its spotlights shining down and out to
-                         one side, then flies into a top-down view inside radar rings at
+                         ([data-drone-hero]); once you scroll, its spotlights shine
+                         out to one side, then it flies into a top-down view inside radar rings at
                          [data-drone-anchor] as you scroll, and hides once
                          [data-drone-cover] slides over it.
    - data-drone="inline" A canvas inside that element (inner page headers), the spotlights
@@ -18,11 +20,14 @@
                          boundary, until it lands on the logo in the footer. No line is
                          drawn; it casts a soft shadow on the page. A spring follows the
                          scroll so it never darts, it turns smoothly to face where it's
-                         going and slowly turns on the spot while hovering. At each
+                         going and slowly turns on the spot while hovering. On the home
+                         page it leaves its side for the drone hub in the services
+                         section and settles, larger, in the middle of it. At each
                          boundary the light on the section above dies, the drone turns
                          its spotlights on the next section (each service on its own on
-                         the services page), they catch with a flicker, both beams meet
-                         on one spot and the whole of that section lights up at once, so one section shows at a time.
+                         the services page), both beams meet on one spot in a pool of
+                         light, and the section lights up from that spot outwards, so
+                         one section shows at a time.
    - Handoff: there is only ever one drone. When you start scrolling, the page drone
                          (the home drone once it has settled in the radar rings, or the
                          header drone on other pages) leaves its spot and flies onto the
@@ -386,15 +391,31 @@ function buildCodedDrone() {
 }
 
 /* ---------------------------------------------------------------------------
-   The drone from the 3D model. Its nose (the twin spotlights and the camera) faces
-   -Z in the file, so it is turned round to face +Z like the rest of this code. The
+   The drone from the 3D model. Its nose (the camera, with the twin spotlight above it)
+   faces +X in the file, so it is turned to face +Z like the rest of this code. The
    file's propellers were left out so rotors can be added here that spin.
    ------------------------------------------------------------------------- */
 const MODEL_URL = new URL("../models/drone.glb", import.meta.url).href;
+// how the model is lit and finished: soft studio light (mostly from the surroundings,
+// the direct lights turned down) on satin grey plastic, like a product photo
+const LOOK = { light: 0.35, env: 1, color: 0.85, rough: 0.6, metal: 0.05 };
 let droneModel = null;
 function loadDroneModel() {
   return new GLTFLoader().loadAsync(MODEL_URL).then(
-    (g) => { droneModel = g.scene; },
+    (g) => {
+      // a satin plastic finish like the real drone: barely metallic, softly glossy
+      g.scene.traverse((o) => {
+        if (!o.isMesh) return;
+        const m = o.material;
+        m.metalnessMap = null;
+        m.metalness = LOOK.metal;
+        m.roughness = LOOK.rough;
+        m.envMapIntensity = LOOK.env;
+        m.color.setScalar(LOOK.color);
+        m.needsUpdate = true;
+      });
+      droneModel = g.scene;
+    },
     (err) => { console.warn("Drone model unavailable, using the built in one:", err); }
   );
 }
@@ -419,7 +440,7 @@ function buildModelDrone() {
   };
   const drone = new THREE.Group();
   const body = droneModel.clone();
-  body.rotation.y = Math.PI;
+  body.rotation.y = -Math.PI / 2;
   drone.add(body);
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const add = (geo, mat, p, to = drone) => {
@@ -440,8 +461,8 @@ function buildModelDrone() {
   const R = 0.66;
   const props = [];
   [
-    [V(0.88, -0.014, 0.8), 1, true], [V(-0.88, -0.014, 0.8), -1, true],
-    [V(0.828, 0.128, -0.788), -1, false], [V(-0.828, 0.128, -0.788), 1, false]
+    [V(0.853, 0.001, 0.725), 1, true], [V(-0.853, 0.001, 0.725), -1, true],
+    [V(0.707, -0.068, -0.875), -1, false], [V(-0.707, -0.068, -0.875), 1, false]
   ].forEach(([b, dir, front]) => {
     const prop = new THREE.Group();
     prop.position.set(b.x, b.y + 0.012, b.z);
@@ -489,12 +510,12 @@ function buildModelDrone() {
   /* The twin spotlights' faces, side by side on the nose. `head` marks the middle of
      them: the lamps are fixed, so the drone turns to point them. */
   const head = new THREE.Object3D();
-  head.position.set(0, 0.348, 0.6);
+  head.position.set(0, 0.322, 0.72);
   drone.add(head);
   const from = [], flares = [];
   [-1, 1].forEach((sx) => {
-    const p = V(sx * 0.066, 0.348, 0.652);
-    add(new THREE.CircleGeometry(0.058, 32), M.face, p);
+    const p = V(sx * 0.07, 0.322, 0.774);
+    add(new THREE.CircleGeometry(0.05, 32), M.face, p);
     const f = new THREE.Object3D();
     f.position.set(p.x, p.y, p.z + 0.01);
     drone.add(f);
@@ -507,7 +528,7 @@ function buildModelDrone() {
     flares.push(fl);
   });
   const lensMark = new THREE.Object3D();
-  lensMark.position.set(0, -0.15, 0.7);
+  lensMark.position.set(0, -0.12, 0.95);
   drone.add(lensMark);
 
   // centre the body and scale it so it fills most of the drone's slot; the rotors and
@@ -530,7 +551,7 @@ function buildModelDrone() {
     },
   };
   // how far the rotors reach from the middle, as a share of the drone's size
-  const span = (0.88 + R) * scale;
+  const span = (0.853 + R) * scale;
   return { rig, props, materials: M, lensMark, lamp, span };
 }
 
@@ -550,6 +571,14 @@ function aimLamp(lamp, target, k, dt) {
   if (dt == null) lamp.cur.copy(lamp.want);
   else lamp.cur.slerp(lamp.want, 1 - Math.exp(-dt * 9));
   h.quaternion.copy(lamp.cur);
+}
+
+/* The spotlights are off while the page sits at the top, and switch on (over a quarter
+   of a second) once the visitor starts to scroll. Back at the top they switch off. */
+function lightSwitch(cur, dt) {
+  const want = window.scrollY > 4 ? 1 : 0;
+  if (reduceMotion) return want;
+  return clamp(cur + (want ? dt : -dt) * 4, 0, 1);
 }
 
 /* How bright the lamps are: 0 off .. 1 full */
@@ -814,6 +843,8 @@ function makeScene(renderer) {
   const under = new THREE.DirectionalLight(0xffffff, 0.9);
   under.position.set(0, -6, 3);
   scene.add(key, rimL, rimR, fill, sweep, under);
+  // the drone from the 3D model is lit mostly by its surroundings, like a product photo
+  if (droneModel) [key, rimL, rimR, fill, sweep, under].forEach((l) => { l.intensity *= LOOK.light; });
   scene.userData.sweep = sweep;
   return scene;
 }
@@ -882,6 +913,7 @@ function spinProps(props, dt) {
 function initHome(root) {
   const heroAnchor = root.querySelector("[data-drone-hero]") || root;
   const whoAnchor = document.querySelector("[data-drone-anchor]");
+  const whoHead = document.querySelector(".who-head");
   const cover = document.querySelector("[data-drone-cover]");
 
   const canvas = document.createElement("canvas");
@@ -907,9 +939,22 @@ function initHome(root) {
   const beamTo = new THREE.Vector3();
 
   let vw = 0, vh = 0, wpp = 0;
+  // how far right the heading's words reach, so the drone can fly round them
+  let wordsR = 0;
+  function measureHead() {
+    wordsR = 0;
+    if (!whoHead) return;
+    const range = document.createRange();
+    whoHead.querySelectorAll("h2, p").forEach((el) => {
+      range.selectNodeContents(el);
+      for (const r of range.getClientRects()) wordsR = Math.max(wordsR, r.right);
+    });
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureHead);
   function resize() {
     vw = window.innerWidth;
     vh = window.innerHeight;
+    measureHead();
     renderer.setSize(vw, vh, false);
     camera.aspect = vw / vh;
     camera.updateProjectionMatrix();
@@ -918,7 +963,8 @@ function initHome(root) {
   resize();
   window.addEventListener("resize", resize);
 
-  const state = { x: 0, y: 0, size: 0, t: 0, ready: false };
+  const state = { x: 0, y: 0, size: 0, t: 0, dim: 0, ready: false };
+  let lightOn = 0; // the spotlights, off until the visitor scrolls
   let start = performance.now();
   let last = start;
 
@@ -926,7 +972,7 @@ function initHome(root) {
     const h = heroAnchor.getBoundingClientRect();
     const hx = h.left + h.width / 2;
     const hy = h.top + h.height / 2;
-    const hs = Math.min(h.width, h.height * 1.75) * (vw < 640 ? 0.8 : 0.95); // leave room for the props on phones
+    const hs = Math.min(h.width, h.height * 1.75, vh * 0.52) * (vw < 640 ? 0.8 : 0.95); // leave room for the props on phones
 
     if (!whoAnchor) return { x: hx, y: hy, size: hs, t: 0 };
 
@@ -945,7 +991,22 @@ function initHome(root) {
     const startY = hy + sy;               // hero centre as it was at the top of the page
     const endY = wy + sy - endScroll;     // where the anchor will be once it is centred
     const swoop = Math.sin(Math.PI * t) * Math.min(vw * 0.2, 300);
-    return { x: lerp(hx, wx, t) + swoop, y: lerp(startY, endY, t), size: lerp(hs, ws, t), t };
+    const to = { x: lerp(hx, wx, t) + swoop, y: lerp(startY, endY, t), size: lerp(hs, ws, t), t, dim: 0 };
+    // As the "Who we are" heading goes past, it flies round the right of the words. Where
+    // the screen is too narrow for that, it dims so the words over it stay easy to read.
+    if (whoHead && wordsR) {
+      const r = whoHead.getBoundingClientRect();
+      const half = to.size * 0.42;
+      const below = r.top - (to.y + half), above = to.y - half - r.bottom;
+      const pass = (1 - smooth(0, vh * 0.42, below)) * (1 - smooth(-half * 0.5, Math.min(vh * 0.14, 130), above));
+      const gap = vw - wordsR;
+      if (gap > 230) {
+        const fit = Math.min(to.size, gap * 0.92);
+        to.size = lerp(to.size, fit, pass);
+        to.x = lerp(to.x, wordsR + gap / 2, pass);
+      } else to.dim = pass * 0.72;
+    }
+    return to;
   }
 
   function frame(now) {
@@ -964,7 +1025,9 @@ function initHome(root) {
       state.y = lerp(state.y, tg.y, k);
       state.size = lerp(state.size, tg.size, k);
       state.t = lerp(state.t, tg.t, k);
+      state.dim = state.ready ? lerp(state.dim, tg.dim || 0, k) : tg.dim || 0;
       state.ready = true;
+      canvas.style.opacity = state.dim > 0.01 ? (1 - state.dim).toFixed(3) : "";
 
       pointer.sx = lerp(pointer.sx, pointer.x, 0.06);
       pointer.sy = lerp(pointer.sy, pointer.y, 0.06);
@@ -999,10 +1062,12 @@ function initHome(root) {
       hs.ok = true;
       rig.visible = handoff.update(now) <= 0;
 
-      // The spotlights: in the hero they shine out to the side and a little down, slowly
-      // sweeping like searchlights. It goes out once the drone heads down to "Who we are".
+      // The spotlights: off until the visitor scrolls, then they shine out to the side
+      // and a little down, slowly sweeping like searchlights. They go out as the drone
+      // settles over "Who we are".
       const hr = root.getBoundingClientRect();
-      const lit = intro * (1 - smooth(0, 0.3, state.t)) * (hr.bottom > 0 ? 1 : 0);
+      lightOn = lightSwitch(lightOn, dt);
+      const lit = intro * lightOn * (1 - smooth(0.25, 0.5, state.t)) * (hr.bottom > 0 ? 1 : 0);
       const strength = rig.visible ? lit * smooth(0.4, 1, intro) : 0;
       if (strength > 0.001) {
         rig.updateMatrixWorld(true);
@@ -1092,6 +1157,7 @@ function initInline(stage, i) {
   let visible = true;
   new IntersectionObserver((entries) => { visible = entries[0].isIntersecting; }).observe(stage);
 
+  let lightOn = 0; // the spotlights, off until the visitor scrolls
   let start = performance.now();
   let last = start;
   function frame(now) {
@@ -1139,8 +1205,10 @@ function initInline(stage, i) {
         terrain.mat.opacity = intro;
         rig.updateMatrixWorld(true);
         terrain.group.updateMatrixWorld(true);
-        const strength = rig.visible ? smooth(0.4, 1, intro) : 0;
-        // the spotlights shine down and out to one side, lighting up the ground there
+        // the spotlights: off until the visitor scrolls, then they shine down and out to
+        // one side, lighting up the ground there
+        lightOn = lightSwitch(lightOn, dt);
+        const strength = rig.visible ? smooth(0.4, 1, intro) * lightOn : 0;
         const s = rig.scale.x;
         const hit = aimBeam(beam, terrain, lamp, s * 0.3, strength, time, { x: -s * 0.7, z: s * 0.45 });
         terrain.update(reduceMotion ? 0 : time * 0.6, hit.fx, hit.fz, strength);
@@ -1186,6 +1254,20 @@ function initFlight() {
   if (!main || !head || !cover || (home && !anchor)) return;
   const footer = document.querySelector(".site-footer");
   const logo = footer && footer.querySelector(".footer-logo");
+  // the drone hub (home services): the drone settles over its middle and, once its
+  // spotlight is switched on, shines it where creative.js says (window.cdiHubAim)
+  const hubCore = document.querySelector("[data-hub-core]");
+  const hubStage = hubCore && hubCore.closest(".hub-stage");
+  const hubL = { hit: { x: 0, y: 0 }, aim: 0, beam: 0, ou: 0.3, r: 0 };
+  // sections it flies under the words of (data-drone-behind="text"): their background
+  // moves into a layer of its own, so it can be lit up with the rest but stay under it
+  document.querySelectorAll('[data-drone-behind="text"]').forEach((el) => {
+    if (el.querySelector(":scope > .drone-bg")) return;
+    const bg = document.createElement("div");
+    bg.className = "drone-bg";
+    bg.setAttribute("aria-hidden", "true");
+    el.prepend(bg);
+  });
 
   // soft light around the drone ("screen": shows on dark sections) and its shadow on
   // the page below ("multiply": shows on light sections)
@@ -1208,12 +1290,14 @@ function initFlight() {
   camera.position.set(0, 0, CAM_DIST);
   const { rig, props, materials, lamp, span } = buildDrone();
   scene.add(rig);
-  // its two spotlight beams, which meet on one spot of the section they light up
-  const beam = buildBeam(1);
-  scene.add(...beam.cones);
+  // its two spotlight beams, and the pool of light where they meet on the page
+  const beam = buildBeam(0);
+  const pool = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false }));
+  pool.visible = false;
+  scene.add(...beam.cones, pool);
   const hitW = new THREE.Vector3();
 
-  let vw = 0, vh = 0, size = 60, route = null, dirty = true;
+  let vw = 0, vh = 0, size = 60, spot = 60, route = null, dirty = true;
 
   // Point the camera as if its canvas were centred on (rx, ry) and sat eye px from the
   // screen. That way the drone looks exactly as it did in the canvas it came from.
@@ -1265,6 +1349,7 @@ function initFlight() {
     if (wrapEl) contentL = wrapEl.getBoundingClientRect().left + (parseFloat(getComputedStyle(wrapEl).paddingLeft) || 0);
     const small = vw < 761;
     size = small ? 72 : clamp(vw * 0.13, 150, 240);
+    spot = small ? 46 : clamp(size * 0.5, 70, 120); // the pool of light where its beam lands
     const m = Math.max(size * (span + 0.08), small ? 0 : Math.min(contentL * 0.5, 70)); // keeps the propellers on screen
     const W = document.documentElement.clientWidth;
     const side = (i) => (i % 2 === 0 ? W - m : m); // first section on the right, then alternating
@@ -1295,13 +1380,8 @@ function initFlight() {
     const trans = [];
     const reach = (h) => clamp(Math.min(vh * 0.24, h * 0.38), 30, 240);
     const glide = (h) => Math.min(vh * 0.45, h * 0.5);
-    // where its lights aim on a block: across the middle, a little way down from its top,
-    // and how wide their spot is there (px)
-    const hitOn = (r) => ({
-      x: r.left + r.width / 2,
-      y: r.top + clamp(r.height * 0.4, 40, vh * 0.25),
-      span: clamp(Math.min(r.height, vh) * 0.4, 50, 320),
-    });
+    // where its light lands on a block: across the middle, a little way down from its top
+    const hitOn = (r) => ({ x: r.left + r.width / 2, y: r.top + clamp(r.height * 0.3, 40, vh * 0.2) });
     let prev = S.y;
 
     // from the page drone out to the first side
@@ -1359,8 +1439,8 @@ function initFlight() {
       };
     });
     // where there's no margin for it to show in, it fades out while it's behind a section
-    const behind = vw < 1240 ? parts.find((P) => P.layers[0] !== P.el && P.open && P.close) : null;
-    trans.forEach((T) => { T.ig = -1; T.last = -9; T.fresh = true; });
+    // (not where only its words sit above it: it shows between them)
+    const behind = vw < 1240 ? parts.find((P) => P.layers[0] !== P.el && P.el.getAttribute("data-drone-behind") !== "text" && P.open && P.close) : null;
     route = { S, F, end, cross, trans, parts, behind };
     stops.forEach((el) => ro.observe(el));
   }
@@ -1398,46 +1478,25 @@ function initFlight() {
   }
 
   // Light the sections up and put them out. At each boundary, as the drone goes past:
-  // the light on the block above dies, the edges first; the drone turns its spotlights
-  // on the next block, they switch on and catch with a flicker, and the whole of that
-  // block lights up at once, brightest where the beams aim, until the light evens out
-  // over all of it.
+  // the block above goes dark into the corner the drone heads to, the drone turns its
+  // spotlight on the next block, and that block lights up in a soft circle that starts
+  // as the pool of light where the beam lands and spreads until the block is all there.
   const easeIO = (t) => t * t * (3 - 2 * t);
-  // a lamp catching (t: seconds since it was switched on): on, two dips, then steady.
-  // It only flickers once in a while, and never more than twice, so it never strobes.
-  const catchLight = (t) => {
-    if (t >= 0.5) return 1;
-    if (t < 0.06) return 0.85;
-    if (t < 0.14) return 0.3;
-    if (t < 0.25) return 1;
-    if (t < 0.32) return 0.55;
-    return lerp(0.55, 1, (t - 0.32) / 0.18);
-  };
   function phases(Y) {
-    const now = performance.now() / 1000;
     route.trans.forEach((T) => {
       const u = clamp((Y - T.ya) / Math.max(1, T.yb - T.ya), 0, 1);
       T.u = easeIO(u);
-      T.cu = easeIO(smooth(0, 0.42, u));                        // the light above dies
-      T.aim = smooth(0.04, 0.28, u) * (1 - smooth(0.88, 1, u)); // the lamps turn to the next block
-      // switched on as the lamps come round to it
-      if (u <= 0.2) T.ig = -1;
-      else if (T.ig < 0) {
-        T.ig = now - (T.fresh || now - T.last < 1.5 ? 1 : 0);
-        T.last = now;
-      }
-      T.fresh = false;
-      T.fl = T.ig < 0 || reduceMotion ? 1 : catchLight(now - T.ig);
-      const on = smooth(0.2, 0.3, u);
-      T.beam = on * (1 - smooth(0.72, 0.94, u));                // the beams are on
-      T.ou = u >= 1 ? 1 : on * T.fl;                            // how lit the next block is
-      T.even = u >= 1 ? 1 : smooth(0.42, 0.92, u);              // the light evens out over it
+      T.cu = easeIO(smooth(0, 0.45, u));                  // the block above goes dark
+      T.aim = smooth(0.04, 0.3, u) * (1 - smooth(0.88, 1, u)); // the lamp turns to the next block
+      T.beam = smooth(0.16, 0.36, u) * (1 - smooth(0.72, 0.94, u)); // the light is on
+      T.ou = u >= 1 ? 1 : clamp((u - 0.32) / 0.68, 0, 1); // the next block lights up
     });
   }
-  // the block as the spotlights light it: an oval of light round (x, y), a in the middle
-  // fading to b at its edge and beyond
-  const lit = (a, b, x, y, rx, ry) =>
-    `radial-gradient(${rx}px ${ry}px at ${x}px ${y}px, rgba(0,0,0,${a}) 0%, rgba(0,0,0,${(a - (a - b) * 0.3).toFixed(3)}) 45%, rgba(0,0,0,${b}) 100%)`;
+  // a circle of the section, soft at the edge like the edge of a pool of light
+  const soft = (R, x, y) => {
+    const F = clamp(R * 0.35, 10, 150);
+    return `radial-gradient(circle ${f1(R)}px at ${f1(x)}px ${f1(y)}px, #000 ${f1(Math.max(0, R - F))}px, transparent ${f1(R)}px)`;
+  };
   function paint(P, look) {
     const key = look ? look.join(" ") : "";
     if (key === P.clip) return;
@@ -1445,33 +1504,36 @@ function initFlight() {
     P.layers.forEach((l, i) => {
       let mask = "", clip = "";
       if (look && look[0] === 0) clip = "circle(0px at 0px 0px)";
-      else if (look) mask = lit(look[0], look[1], look[2] - P.offs[i][0], look[3] - P.offs[i][1], look[4], look[5]);
+      else if (look) mask = soft(look[0], look[1] - P.offs[i][0], look[2] - P.offs[i][1]);
       l.style.clipPath = clip;
       l.style.maskImage = mask;
       l.style.webkitMaskImage = mask;
     });
   }
-  const r2 = (v) => Math.round(clamp(v, 0, 1) * 100) / 100;
   function clipParts(Y, off) {
     const focused = document.activeElement;
     const keyFocus = focused && focused !== document.body && focused.matches(":focus-visible");
     phases(Y);
     route.parts.forEach((P) => {
-      const O = P.open, C = P.close;
+      const o = P.open ? P.open.ou : 1;
+      const c = P.close ? P.close.cu : 0;
       const w = P.rect.width, h = P.rect.height;
-      let look = null; // null: all showing; [0]: dark; [middle, edge, x, y, rx, ry]: lit
-      if (!off && !(keyFocus && P.el.contains(focused))) {
-        const o = O ? O.ou : 1, e = O ? O.even : 1, c = C ? C.cu : 0;
-        // how lit it is in the middle of the light and at its edges
-        let a = o, b = o * lerp(0.5, 1, e);
-        // and as its light dies, the edges go first
-        if (c > 0) { a *= 1 - c; b *= (1 - c) * (1 - c); }
-        let x = w / 2, y = clamp(Y - vh * 0.25 - P.rect.top, 0, h);
-        if (O && O.hit && e < 1) { x = O.hit.x - P.rect.left; y = O.hit.y - P.rect.top; }
-        const ry = Math.min(h, vh) * 0.75, rx = Math.max(w * 0.6, ry);
-        a = r2(a); b = r2(b);
-        if (a <= 0) look = [0];
-        else if (a < 1 || b < 1) look = [a, b, Math.round(x), Math.round(y), Math.round(rx), Math.round(ry)];
+      let look = null; // null: all showing; [0]: hidden; [radius, x, y]: a circle of it
+      if (off || (keyFocus && P.el.contains(focused))) {
+        look = null;
+      } else if (o <= 0 || c >= 1) {
+        look = [0];
+      } else if (o < 1) {
+        const H = P.open.hit;
+        const hx = H ? H.x - P.rect.left : P.open.fx - P.rect.left;
+        const hy = H ? H.y - P.rect.top : 0;
+        const far = Math.hypot(Math.max(hx, w - hx), Math.max(Math.min(hy, vh), Math.min(h - hy, vh * 1.1))) * 1.06;
+        const R = o < 0.22 ? spot * easeOut(o / 0.22) : lerp(spot, far, easeIO((o - 0.22) / 0.78));
+        look = [Math.round(R), Math.round(hx), Math.round(hy)];
+      } else if (c > 0) {
+        const cx = P.close.tx - P.rect.left;
+        const far = Math.hypot(Math.max(cx, w - cx), Math.min(h, vh * 1.2)) * 1.06;
+        look = [Math.round(far * (1 - c)), Math.round(cx), Math.round(h)];
       }
       paint(P, look);
     });
@@ -1505,6 +1567,76 @@ function initFlight() {
     if (document.documentElement.scrollHeight - vh - b < 240) return null;
     return [a, b];
   };
+
+  // Making room for the reader: once the page stops moving, it looks for the nearest spot
+  // on screen that is clear of words, buttons and pictures and glides over to it, flying
+  // a little higher (smaller) if it has to. As the page moves on it eases back to its route.
+  const room = { x: 0, y: 0, s: 1, vx: 0, vy: 0, tx: 0, ty: 0, ts: 1, sy: 0, next: 0, still: 0, was: 0 };
+  const inView = (r) => r.width > 2 && r.height > 2 && r.bottom > 60 && r.top < vh && r.right > 0 && r.left < vw;
+  function busySpots() {
+    const out = [];
+    const range = document.createRange();
+    [...main.children, footer].forEach((sec) => {
+      if (!sec || !inView(sec.getBoundingClientRect())) return;
+      const words = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT);
+      for (let n = words.nextNode(); n; n = words.nextNode()) {
+        if (!n.nodeValue.trim() || !inView(n.parentElement.getBoundingClientRect())) continue;
+        range.selectNodeContents(n);
+        for (const r of range.getClientRects()) if (inView(r)) out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom, w: 1 });
+      }
+      sec.querySelectorAll("a.btn, button, input, select, textarea, img, svg, .step-art").forEach((el) => {
+        const r = el.getBoundingClientRect();
+        // a step's number sits just under its picture and isn't text on the page
+        const under = el.classList.contains("step-art") ? 60 : 0;
+        if (inView(r) && r.width < vw * 0.9) out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom + under, w: el.tagName === "IMG" ? 0.25 : 0.8 });
+      });
+    });
+    return out;
+  }
+  function findRoom(bx, by) {
+    const busy = busySpots();
+    const W = document.documentElement.clientWidth;
+    const nowX = bx + room.x, nowY = by + room.y;
+    let best = null;
+    for (const s of [1, 0.8, 0.62]) {
+      const hw = size * span * s, hh = hw * 0.74; // half its width and height on screen
+      const x0 = hw * 0.92, x1 = W - hw * 0.92, y0 = 84 + hh * 0.8, y1 = vh - hh;
+      const cols = Math.max(2, Math.round((x1 - x0) / 60)), rows = Math.max(2, Math.round((y1 - y0) / 36));
+      for (let i = -1; i <= cols * (rows + 1) + rows; i++) {
+        // the first try is where it already is, so it stays put when that will do
+        const x = i < 0 ? clamp(nowX, x0, x1) : lerp(x0, x1, (i % (cols + 1)) / cols);
+        const y = i < 0 ? clamp(nowY, y0, y1) : lerp(y0, y1, Math.floor(i / (cols + 1)) / rows);
+        let over = 0;
+        for (const r of busy) {
+          const w = Math.min(x + hw, r.r) - Math.max(x - hw, r.l), h = Math.min(y + hh, r.b) - Math.max(y - hh, r.t);
+          if (w > 0 && h > 0) over += w * h * r.w;
+        }
+        const cost = (over / (4 * hw * hh)) * 14 + (Math.hypot(x - nowX, y - nowY) / vw) * 0.7 + (Math.hypot(x - bx, y - by) / vw) * 0.3 + (1 - s) * 0.9;
+        if (!best || cost < best.cost) best = { cost, x, y, s };
+      }
+    }
+    room.tx = best.x - bx;
+    room.ty = best.y - by;
+    room.ts = best.s;
+  }
+  function makeRoom(now, dt, bx, by, free) {
+    const sy = window.scrollY;
+    if (Math.abs(sy - room.was) > 0.5) { room.was = sy; room.still = now; }
+    if (free && now - room.still > 170 && Math.abs(st.vY) < 60 && now > room.next) {
+      room.next = now + 900; // looks again now and then: an answer may have opened
+      room.sy = sy;
+      findRoom(bx, by);
+    }
+    const keep = free ? 1 - smooth(vh * 0.05, vh * 0.55, Math.abs(sy - room.sy)) : 0;
+    const gx = room.tx * keep, gy = room.ty * keep, gs = lerp(1, room.ts, keep);
+    if (reduceMotion) { room.x = gx; room.y = gy; room.s = gs; return; }
+    const w = 2.8;
+    room.vx += (w * w * (gx - room.x) - 2 * w * room.vx) * dt;
+    room.vy += (w * w * (gy - room.y) - 2 * w * room.vy) * dt;
+    room.x += room.vx * dt;
+    room.y += room.vy * dt;
+    room.s = lerp(room.s, gs, 1 - Math.exp(-dt * 2.4));
+  }
 
   const st = {
     Y: 0, vY: 0, x: 0, lift: 0, heading: 0, roll: 0, pitch: 0,
@@ -1563,17 +1695,44 @@ function initFlight() {
     st.Y = clamp(st.Y, route.S.y, route.end.y);
     const pos = at(st.Y);
 
+    // The drone hub: as the hub's screen slides into place, the drone leaves its side
+    // and settles over the hub's middle, larger, and stays there while the hub is pinned.
+    let dockW = 0, hubX = 0, hubY = 0, hubSz = 0;
+    if (hubCore) {
+      const r = hubCore.getBoundingClientRect();
+      if (r.width > 0) {
+        hubX = r.left + r.width / 2;
+        const hy = r.top + r.height / 2;
+        hubY = hy + sy;
+        const off = hubStage ? Math.abs(hubStage.getBoundingClientRect().top) : Math.abs(hy - vh * 0.5);
+        dockW = 1 - smooth(vh * 0.04, vh * 0.45, off);
+        hubSz = Math.max(size, (r.width * 0.5) / span);
+      }
+    }
     // the sections go dark and light up as it goes
     clipParts(st.Y, reduceMotion);
-    // the block its spotlights are on, if any
+    const landing = route.trans[route.trans.length - 1].u;
+    makeRoom(now, dt, pos.x, st.Y - sy, h >= 1 && dockW < 0.02 && landing < 0.15);
+    const ex = lerp(pos.x + room.x * h, hubX, dockW), eY = lerp(st.Y + room.y * h, hubY, dockW);
+    // the block its spotlight is on, if any
     let L = null;
     if (!reduceMotion) for (const T of route.trans) if (T.hit && T.aim > 0.001 && (!L || T.aim > L.aim)) L = T;
+    // settled in the hub with its spotlight on, it shines where the hub's light is
+    // (a point on screen that creative.js moves round the ring of services)
+    const spotAt = window.cdiHubAim;
+    if (!reduceMotion && dockW > 0.3 && spotAt) {
+      hubL.hit.x = spotAt.x;
+      hubL.hit.y = spotAt.y + sy;
+      hubL.r = spotAt.r;
+      hubL.aim = hubL.beam = smooth(0.3, 0.9, dockW);
+      L = hubL;
+    }
 
     // how it's moving over the page, smoothed
     const k = 1 - Math.exp(-dt * 4);
-    st.vx = st.ready ? lerp(st.vx, (pos.x - st.x) / dt, k) : 0;
-    st.vy = st.ready ? lerp(st.vy, st.vY, k) : 0;
-    st.x = pos.x;
+    st.vx = st.ready ? lerp(st.vx, (ex - st.x) / dt, k) : 0;
+    st.vy = st.ready ? lerp(st.vy, (st.vY + room.vy) * (1 - dockW), k) : 0; // settled in the hub, the page moves, not the drone
+    st.x = ex;
     st.lift = st.ready ? lerp(st.lift, pos.lift, 1 - Math.exp(-dt * 3)) : pos.lift;
     st.speed = Math.hypot(st.vx, st.vy);
 
@@ -1585,7 +1744,7 @@ function initFlight() {
     if (L) {
       // shining on a block, it turns to face it
       const look = L.aim * 0.9;
-      const toward = Math.atan2((L.hit.x - pos.x) * TILT_SIN, L.hit.y - st.Y);
+      const toward = Math.atan2((L.hit.x - ex) * TILT_SIN, L.hit.y - eY);
       facing += angleDiff(toward, facing) * clamp(look / Math.max(0.001, look + moving * 0.35), 0, 1);
       pull = Math.max(moving, look);
     }
@@ -1604,7 +1763,6 @@ function initFlight() {
     st.ready = true;
 
     // landing on the logo: it settles, shrinks to the logo's drone and fades into it
-    const landing = route.trans[route.trans.length - 1].u;
     const dock = smooth(0.6, 1, landing);
     const B = route.behind;
     const hidden = B ? smooth(0.5, 1, B.open.ou) * (1 - smooth(0, 0.5, B.close.cu)) : 0;
@@ -1631,8 +1789,8 @@ function initFlight() {
       .multiply(qb.setFromAxisAngle(AX, st.pitch * (1 - dock)))
       .multiply(qc.setFromAxisAngle(AZ, st.roll * (1 - dock)));
 
-    const lx = pos.x + bobX, ly = st.Y - sy + bobY;
-    const lsz = lerp(size * depth, route.F.w * 0.45, dock);
+    const lx = ex + bobX * (1 - dockW * 0.6), ly = eY - sy + bobY * (1 - dockW * 0.6);
+    const lsz = lerp(lerp(size * depth * room.s, hubSz, dockW), route.F.w * 0.45, dock);
     const src = handoff.src;
     let x, y, sz, rx, ry, eye;
     if (h >= 1 || !src.ok) {
@@ -1663,16 +1821,25 @@ function initFlight() {
     shadow.style.height = f1(swid * 0.36) + "px";
     shadow.style.transform = `translate(${f1(x + sz * 0.3 * high)}px, ${f1(y + sz * 0.7 * high)}px) translate(-50%, -50%)`;
 
-    // The spotlights: the lamps swing round to the next block, catch with a flicker, and
-    // their two beams meet on one spot of it as the whole block lights up.
-    const on = L ? L.beam * L.fl * (1 - dock) : 0;
+    // The spotlights: the lamps swing round to the next block and their two beams reach out
+    // to one spot on it. Where they meet, a pool of light shows, and the block lights up
+    // from there.
+    const on = L ? L.beam * (1 - dock) : 0;
     if (L) hitW.set((L.hit.x - rx) * wpp, -(L.hit.y - sy - ry) * wpp, 0);
     aimLamp(lamp, L ? hitW : null, L ? L.aim * (1 - dock) : 0, dt);
     lampGlow(lamp, on);
     if (on > 0.001) {
       rig.updateMatrixWorld(true);
-      placeBeams(beam, lamp, hitW, L.hit.span * 0.34 * wpp, 0.19 * on, true);
-    } else hideBeams(beam);
+      placeBeams(beam, lamp, hitW, (L.r ? L.r * 0.4 : spot * 0.95) * wpp, (L.r ? 0.2 : 0.36) * on);
+      pool.position.copy(hitW);
+      pool.scale.setScalar((L.r ? L.r * 1.5 : spot * 3) * wpp);
+      // it fades as the block lights up, so it never washes over the words
+      pool.material.opacity = on * (1 - smooth(0.08, 0.4, L.ou));
+      pool.visible = true;
+    } else {
+      hideBeams(beam);
+      pool.visible = false;
+    }
 
     spinProps(props, dt);
     updateLights(materials, time);

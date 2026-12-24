@@ -71,7 +71,7 @@
     if (c.addons.length) {
       var flat = c.addons.filter(function (a) { return !a.tiers; });
       var tiered = c.addons.filter(function (a) { return a.tiers && c.sizes.length; });
-      out += '<div class="addons" id="add-ons"><h3>' + esc(c.title.replace(/ Media$/, "")) + ' Add Ons</h3><div class="addon-cols">';
+      out += '<div class="addons" id="' + (c.slug === "real-estate" ? "add-ons" : esc(c.slug) + "-add-ons") + '"><h3>' + esc(c.title.replace(/ Media$/, "")) + ' Add Ons</h3><div class="addon-cols">';
       if (flat.length) {
         out += '<ul class="rates">';
         flat.forEach(function (a) { out += rate(esc(a.name) + (a.note ? " <small>" + esc(a.note) + "</small>" : ""), a.price); });
@@ -97,8 +97,17 @@
     var panels = root.querySelector(".price-panels");
     var list = root.querySelector(".price-nav ul");
     if (!panels || !list) return;
+    // panels marked data-keep (web development) aren't in the booking system: keep them after the rest
+    var keep = Array.prototype.slice.call(root.querySelectorAll("[data-keep]"));
+    // extras that aren't prices (data-extra="category") go back under that category's packages
+    var extra = Array.prototype.slice.call(root.querySelectorAll("[data-extra]"));
     panels.innerHTML = cats.map(panel).join("");
+    extra.forEach(function (el) {
+      var home = document.getElementById(el.getAttribute("data-extra"));
+      if (home && home.querySelector(".price-grid")) home.querySelector(".price-grid").insertAdjacentElement("afterend", el);
+    });
     list.innerHTML = cats.map(function (c) { return '<li><a href="#' + esc(c.slug) + '">' + esc(c.title) + "</a></li>"; }).join("");
+    keep.forEach(function (el) { (el.tagName === "LI" ? list : panels).appendChild(el); });
   }
 
   // Wait at most 2.5 seconds; after that the prices already in the page stay.

@@ -28,7 +28,8 @@
   var progressItems = progress.querySelectorAll("li");
   var viewport = root.querySelector(".wizard-viewport");
   var stepEls = root.querySelectorAll(".wizard-step");
-  var tiles = Array.prototype.slice.call(root.querySelectorAll(".mission-btn"));
+  // shoots booked through the steps below; web development has its own request form
+  var tiles = Array.prototype.slice.call(root.querySelectorAll(".mission-btn:not([data-project])"));
   var missions = root.querySelector(".missions");
   var doneEl = wizard.querySelector("[data-done]");
   var unavailable = wizard.querySelector("[data-unavailable]");
@@ -163,7 +164,10 @@
   }
 
   /* ---------- the catalog ---------- */
-  var ready = api("catalog.php").then(function (data) {
+  // a dropped connection gets one more try before the page says booking is unavailable
+  var ready = api("catalog.php").catch(function () {
+    return new Promise(function (go) { setTimeout(go, 1200); }).then(function () { return api("catalog.php"); });
+  }).then(function (data) {
     catalog = data;
     // a service hidden in the admin can't be booked: hide its tile
     var live = data.services.map(function (x) { return x.slug; });
@@ -1227,9 +1231,110 @@
     doneEl.focus({ preventScroll: true });
   }
 
+  /* ---------- web development: a project request, not a booked shoot ----------
+     Websites aren't booked by time slot or paid up front. Its tile opens a short form:
+     a starting package, contact and project details. The request goes to the admin's
+     inquiries (api/contact.php), like a contact form message. */
+  var webTile = root.querySelector('[data-project="web"]');
+  var webBox = document.querySelector("[data-web]");
+  var webDone = document.querySelector("[data-web-done]");
+  var webForm = webBox && webBox.querySelector("[data-web-form]");
+  var webError = webBox && webBox.querySelector("[data-web-error]");
+  var webSend = webBox && webBox.querySelector("[data-web-send]");
+
+  function webShow(on) {
+    progress.hidden = on;
+    root.hidden = on;
+    webBox.hidden = !on;
+    webDone.hidden = true;
+    if (!on) {
+      webTile.setAttribute("aria-pressed", "false");
+      tiles.forEach(function (t) { t.setAttribute("aria-pressed", t.getAttribute("data-service") === state.service ? "true" : "false"); });
+      missions.classList.toggle("has-choice", !!state.service);
+    }
+    wizard.scrollIntoView({ behavior: behavior, block: "start" });
+    var h = (on ? webBox : stepEls[step]).querySelector("h2");
+    if (h) h.focus({ preventScroll: true });
+  }
+
+  function webChoose(delay) {
+    tiles.forEach(function (t) { t.setAttribute("aria-pressed", "false"); });
+    webTile.setAttribute("aria-pressed", "true");
+    missions.classList.add("has-choice");
+    // from the pricing page the package arrives as "Web development, Stand Out"
+    var want = wantPackage.replace(/^web development,\s*/, "");
+    each(webForm.querySelectorAll('input[name="package"]'), function (i) {
+      if (want && i.value.toLowerCase() === want) i.checked = true;
+    });
+    setTimeout(function () { webShow(true); }, delay || (reduceMotion ? 150 : 520));
+  }
+
+  if (webTile && webBox && webDone) {
+    webTile.addEventListener("click", function () { webChoose(); });
+    each(document.querySelectorAll("[data-web-change]"), function (b) {
+      b.addEventListener("click", function () { webShow(false); });
+    });
+    webForm.addEventListener("submit", function (e) { e.preventDefault(); });
+    webForm.addEventListener("change", function (e) {
+      if (e.target.name === "package") webError.hidden = true;
+    });
+    webForm.addEventListener("blur", function (e) {
+      if (e.target.getAttribute && e.target.getAttribute("aria-invalid")) validateField(e.target);
+    }, true);
+
+    webSend.addEventListener("click", function () {
+      var pick = webForm.querySelector('input[name="package"]:checked');
+      var firstBad = null;
+      each(webForm.querySelectorAll("[required]"), function (input) {
+        if (!validateField(input) && !firstBad) firstBad = input;
+      });
+      webError.hidden = true;
+      if (!pick) {
+        webError.textContent = "Choose a starting package.";
+        webError.hidden = false;
+        webForm.querySelector('input[name="package"]').focus();
+        return;
+      }
+      if (firstBad) { firstBad.focus(); return; }
+
+      var f = webForm.elements;
+      var val = function (name) { return f[name].value.trim(); };
+      var lines = ["Package: " + pick.value + " (starting at " + pick.getAttribute("data-price") + ")"];
+      if (val("company")) lines.push("Business: " + val("company"));
+      if (val("site")) lines.push("Current website: " + val("site"));
+      lines.push("", "Project details:", val("details") || "Not given");
+      var data = new FormData();
+      data.append("name", val("name"));
+      data.append("email", val("email"));
+      data.append("phone", val("phone"));
+      data.append("service", "Web development");
+      data.append("message", lines.join("\n"));
+      data.append("website", f.website.value);
+
+      var label = webSend.innerHTML;
+      webSend.disabled = true;
+      webSend.textContent = "Sending";
+      api("contact.php", { method: "POST", body: data, headers: { Accept: "application/json" } })
+        .then(function () {
+          webBox.hidden = true;
+          webDone.querySelector("[data-web-done-lede]").textContent = "Thanks, " + val("name").split(/\s+/)[0] +
+            ". We got your request for the " + pick.value + " package and will email you within one business day to set up a call about your website.";
+          webDone.hidden = false;
+          wizard.scrollIntoView({ behavior: behavior, block: "start" });
+          webDone.focus({ preventScroll: true });
+        })
+        .catch(function (err) {
+          webError.textContent = err.message + " You can also email media@completedroneimagery.com.";
+          webError.hidden = false;
+        })
+        .then(function () { webSend.disabled = false; webSend.innerHTML = label; });
+    });
+  }
+
   /* ---------- arriving with a service, a package or a booking ---------- */
   function fromHash() {
     var slug = window.location.hash.replace("#", "").replace(/[^a-z-]/g, "");
+    if (slug === "web-development" && webTile && webBox) { webChoose(1); return; }
     var tile = tiles.filter(function (t) { return t.getAttribute("data-service") === slug; })[0];
     if (tile) choose(tile, 1);
   }

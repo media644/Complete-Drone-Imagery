@@ -24,7 +24,7 @@
     // home
     ".who-head", ".stat", ".statement-title", ".statement-intro", ".brings > li",
     ".statement-body", ".statement-close", ".services-head", ".stack-text", ".stack-media",
-    ".work-head", ".compare-head", ".vs-card", ".section-head", ".steps > li",
+    ".walk-side", ".walk-main", ".work-head", ".compare-head", ".vs-card", ".section-head", ".steps > li",
     ".faq-side", ".faq-list details", ".takeoff .wrap > *",
     // services, about, resources, contact, order, portfolio
     ".svc-detail > *", ".band", ".facts > div", ".approach > *", ".value",
@@ -143,7 +143,7 @@
     ".price-card", ".addons", ".price-custom"
   ].join(",");
   var TEXT = "h1, h2, h3, p, dd, .chips li, .ticks li";
-  var SMALL = "a:not(.work-card), button, summary, label, input, textarea, select";
+  var SMALL = "a:not(.work-card):not(.svc-media):not(.stack-media), button, summary, label, input, textarea, select";
 
   var glow = document.createElement("div");
   var shade = document.createElement("div");
@@ -160,13 +160,15 @@
   var cur = { x: px, y: py, hx: 180, hy: 180, g: 0, s: 0 };
   var want = { x: px, y: py, hx: 180, hy: 180, g: 0, s: 0 };
   var awake = false, last = 0, repick = false;
+  var quiet = false; // over the home drone hub, where the drone's own spotlight is the light
 
   function pick() {
     target = null;
     kind = "";
     if (!inside) return;
     var el = document.elementFromPoint(px, py);
-    if (!el || el.closest(".nav-shell, dialog")) return;
+    quiet = !!(el && el.closest(".hub-stage"));
+    if (!el || quiet || el.closest(".nav-shell, dialog")) return;
     var small = el.closest(SMALL);
     var card = el.closest(CARDS);
     var text = el.closest(TEXT);
@@ -180,7 +182,7 @@
   }
 
   function aim() {
-    if (!inside) { want.g = 0; want.s = 0; return; }
+    if (!inside || quiet) { want.g = 0; want.s = 0; return; }
     if (target && target.isConnected) {
       var r = target.getBoundingClientRect();
       var cx = r.left + r.width / 2, cy = r.top + r.height / 2;

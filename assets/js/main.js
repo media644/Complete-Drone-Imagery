@@ -64,8 +64,12 @@
     var vh = window.innerHeight;
     stackCards.forEach(function (card, i) {
       var next = stackCards[i + 1];
-      if (!next) { card.style.transform = ""; return; }
       var top = parseFloat(getComputedStyle(card).top) || 0;
+      // the photo settles as the card rises into place: 0 below the fold, 1 once it has
+      // reached its spot, like a camera finding its framing
+      var own = card.getBoundingClientRect().top;
+      card.style.setProperty("--arrive", clamp((vh - own) / Math.max(1, vh - top), 0, 1).toFixed(3));
+      if (!next) { card.style.transform = ""; return; }
       var nt = next.getBoundingClientRect().top;
       // 0 while the next card is below the fold, 1 once it has fully covered this one
       var p = clamp((vh - nt) / (vh - top), 0, 1);
@@ -270,4 +274,16 @@
       say("Your email app should open with the message ready to send. If it doesn't, email us at " + to + ".");
     });
   }
+})();
+
+/* Contact form: a link such as contact.html?service=Web%20development picks that
+   service in the form. */
+(function () {
+  "use strict";
+  var sel = document.getElementById("f-service");
+  var want = sel && new URLSearchParams(location.search).get("service");
+  if (!want) return;
+  Array.prototype.forEach.call(sel.options, function (o) {
+    if (o.text.toLowerCase() === want.toLowerCase()) sel.value = o.value || o.text;
+  });
 })();

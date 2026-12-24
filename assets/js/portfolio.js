@@ -18,10 +18,33 @@
     { id: "events", label: "Events", alt: "Event photo" },
     { id: "sports", label: "Sports", alt: "Sports action photo" },
     { id: "food", label: "Food", alt: "Food photo" },
-    { id: "headshots", label: "Headshots", alt: "Professional headshot" }
+    { id: "headshots", label: "Headshots", alt: "Professional headshot" },
+    { id: "websites", label: "Websites", alt: "Website we built" }
+  ];
+
+  // Website screenshots are single files in assets/img/web (path starts with "web/"),
+  // not the three photo sizes: [path, width, height]
+  var WEB = [
+    ["web/showcase/restaurant-02.webp", 1280, 960, "Restaurant website with a dinner table photo and menu sections"],
+    ["web/showcase/store-06.webp", 1280, 960, "Online jewelry store website with earrings and rings"],
+    ["web/showcase/business-05.webp", 1280, 960, "Home builder website with a modern house"],
+    ["web/showcase/agency-01.jpg", 1280, 960, "Video editing agency website, home page and website development page"],
+    ["web/showcase/restaurant-03.webp", 1280, 960, "Noodle bar website with bold food photos"],
+    ["web/showcase/store-03.webp", 1280, 960, "Sunglasses store website"],
+    ["web/showcase/business-01.webp", 1280, 960, "Business consulting website"],
+    ["web/showcase/restaurant-04.webp", 1280, 960, "Restaurant website with a menu and opening hours"],
+    ["web/showcase/store-04.webp", 1280, 960, "Skincare store website"],
+    ["web/showcase/business-04.webp", 1280, 960, "Real estate developer website"],
+    ["web/showcase/restaurant-06.webp", 1280, 868, "Fine dining restaurant website"],
+    ["web/showcase/store-05.webp", 1280, 960, "Handbag store website"],
+    ["web/showcase/business-02.webp", 1280, 960, "Software company website"],
+    ["web/showcase/restaurant-01.webp", 1280, 960, "Burger restaurant website"],
+    ["web/showcase/business-03.webp", 1280, 960, "Furniture and interiors website"],
+    ["web/showcase/restaurant-05.webp", 1280, 960, "Cafe website with a photo menu"]
   ];
 
   var DATA = {
+    "websites": WEB.map(function (w) { return w[0]; }),
     "residential": [
       "2026/06/1-1.jpg",
       "2026/06/7.jpg",
@@ -372,6 +395,10 @@
     SHAPES[k].forEach(function (p) { shapeOf[p] = Number(k); });
   });
 
+  var webAlt = {}, webW = {};
+  WEB.forEach(function (w) { shapeOf[w[0]] = w[1] / w[2]; webW[w[0]] = w[1]; webAlt[w[0]] = w[3]; });
+  function isWeb(path) { return path.indexOf("web/") === 0; }
+
   var catById = {};
   CATS.forEach(function (c) { catById[c.id] = c; });
 
@@ -381,14 +408,17 @@
     return SIZES.filter(function (w) { return w < top; }).concat(top);
   }
   function srcset(path) {
+    if (isWeb(path)) return "assets/img/" + path + " " + webW[path] + "w";
     return widths(path).map(function (w) { return stem(path) + "-" + w + ".webp " + w + "w"; }).join(", ");
   }
   function src(path) {
+    if (isWeb(path)) return "assets/img/" + path;
     var ws = widths(path);
     return stem(path) + "-" + (ws.indexOf(1080) >= 0 ? 1080 : ws[ws.length - 1]) + ".webp";
   }
 
   function describe(cat, path) {
+    if (webAlt[path]) return webAlt[path];
     var name = path.split("/").pop().replace(/\.[a-z]+$/i, "");
     if (cat === "food" && !/^CDI/.test(name)) {
       return "Food photo: " + name.replace(/^\d+\.-/, "").replace(/-Angled$/, "")
