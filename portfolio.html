@@ -6,6 +6,7 @@
   <title>Drone &amp; Real Estate Photography Portfolio | Complete Drone Imagery</title>
   <meta name="description" content="Browse recent drone, real estate, event, sports, food and headshot photography by Complete Drone Imagery, serving Northeast Florida.">
   <link rel="canonical" href="https://completedroneimagery.com/portfolio.html">
+  <meta name="cdi-api" content="https://complete-drone-imagery-admin.vercel.app/"><!-- booking system address; empty when it is on this same site -->
   <meta property="og:type" content="website">
   <meta property="og:locale" content="en_US">
   <meta property="og:site_name" content="Complete Drone Imagery">
@@ -29,7 +30,9 @@
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js" crossorigin>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js" crossorigin>
   <script type="module" src="assets/js/drone3d.js"></script>
+  <script src="assets/js/content.js" defer></script>
   <script src="assets/js/main.js" defer></script>
+  <script src="assets/js/creative.js" defer></script>
   <script src="assets/js/analytics.js" defer></script>
   <script src="assets/js/motion.js" defer></script>
   <script src="assets/js/depth.js" defer></script>
@@ -68,8 +71,8 @@
     <section class="page-head" aria-labelledby="page-title">
       <div class="wrap page-head-grid">
         <div>
-          <h1 id="page-title">Portfolio</h1>
-          <p class="lede">Recent work across every service. Choose a category to filter, then select any photo to see it full size.</p>
+          <h1 id="page-title" data-edit="portfolio.page.heading1">Portfolio</h1>
+          <p class="lede" data-edit="portfolio.page.text1">Recent work across every service. Choose a category to filter, then select any photo to see it full size.</p>
         </div>
         <div class="drone-stage" data-drone="inline"><img class="drone-fallback" src="assets/img/logo.png" alt="" width="900" height="599"></div>
       </div>
@@ -111,10 +114,10 @@
     </dialog>
 
     <section class="takeoff dark" aria-labelledby="takeoff-title">
-      <div class="takeoff-bg" data-parallax><img src="assets/photos/2026/06/Drone-4-1080.webp" srcset="assets/photos/2026/06/Drone-4-640.webp 640w, assets/photos/2026/06/Drone-4-1080.webp 1080w, assets/photos/2026/06/Drone-4-1920.webp 1920w" sizes="100vw" width="1920" height="1438" alt="" loading="lazy" decoding="async"></div>
+      <div class="takeoff-bg is-bright" data-parallax><img src="assets/photos/2026/06/Drone-4-1080.webp" srcset="assets/photos/2026/06/Drone-4-640.webp 640w, assets/photos/2026/06/Drone-4-1080.webp 1080w, assets/photos/2026/06/Drone-4-1920.webp 1920w" sizes="100vw" width="1920" height="1438" alt="" loading="lazy" decoding="async"></div>
       <div class="wrap">
-        <h2 id="takeoff-title">Ready for takeoff?</h2>
-        <p>Choose your services and book a time online, or email us to plan your project together.</p>
+        <h2 id="takeoff-title" data-edit="portfolio.takeoff.heading1">Ready for takeoff?</h2>
+        <p data-edit="portfolio.takeoff.text1">Choose your services and book a time online, or email us to plan your project together.</p>
         <div class="btn-row">
           <a class="btn btn-white" href="order.html">Place an order</a>
           <a class="btn btn-line" href="mailto:media@completedroneimagery.com">Email us</a>
@@ -157,7 +160,6 @@
           <ul class="footer-links">
             <li><a href="pricing.html">Pricing</a></li>
             <li><a href="order.html">Place an order</a></li>
-            <li><a href="https://media.completedroneimagery.com/portal">Customer portal</a></li>
             <li><a href="contact.html">Discovery call</a></li>
           </ul>
         </nav>
@@ -172,6 +174,7 @@
             <li><a href="services.html#business">Business promo</a></li>
             <li><a href="services.html#food">Food photography</a></li>
             <li><a href="services.html#headshots">Professional headshots</a></li>
+            <li><a href="services.html#web-development">Web development</a></li>
           </ul>
         </nav>
       </div>

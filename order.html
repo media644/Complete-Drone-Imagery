@@ -30,7 +30,9 @@
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js" crossorigin>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js" crossorigin>
   <script type="module" src="assets/js/drone3d.js"></script>
+  <script src="assets/js/content.js" defer></script>
   <script src="assets/js/main.js" defer></script>
+  <script src="assets/js/creative.js" defer></script>
   <script src="assets/js/analytics.js" defer></script>
   <script src="assets/js/motion.js" defer></script>
   <script src="assets/js/depth.js" defer></script>
@@ -69,8 +71,8 @@
     <section class="page-head" aria-labelledby="page-title">
       <div class="wrap page-head-grid">
         <div>
-          <h1 id="page-title">Place an order</h1>
-          <p class="lede">Choose a service and package, pick an open date and time, then pay online or by invoice. It all happens on this page.</p>
+          <h1 id="page-title" data-edit="order.page.heading1">Place an order</h1>
+          <p class="lede" data-edit="order.page.text1">Choose a service and package, pick an open date and time, then pay online or by invoice. It all happens on this page.</p>
         </div>
         <div class="drone-stage" data-drone="inline"><img class="drone-fallback" src="assets/img/logo.png" alt="" width="900" height="599"></div>
       </div>
@@ -106,7 +108,7 @@
                   <span class="mission-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> Selected</span>
                   <span class="mission-text">
                     <span class="mission-name">Residential real estate</span>
-                    <span class="mission-desc">Interiors, exteriors, aerials and twilight shots that help listings stand out.</span>
+                    <span class="mission-desc">Photos, aerials, twilight shots, virtual tours and floor plans that help listings stand out.</span>
                     <span class="mission-go" aria-hidden="true">Choose this service <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
                   </span>
                 </button>
@@ -191,6 +193,18 @@
                   <span class="mission-text">
                     <span class="mission-name">Professional headshots</span>
                     <span class="mission-desc">Clean, consistent headshots for professionals, teams and company sites.</span>
+                    <span class="mission-go" aria-hidden="true">Choose this service <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+                  </span>
+                </button>
+              </li>
+              <li class="mission full">
+                <button type="button" class="mission-btn" data-project="web" data-name="Web development" aria-pressed="false">
+                  <img src="assets/img/web/showcase/store-06.webp" width="1280" height="960" alt="" loading="lazy" decoding="async">
+                  <span class="vf" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                  <span class="mission-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> Selected</span>
+                  <span class="mission-text">
+                    <span class="mission-name">Web development</span>
+                    <span class="mission-desc">Custom websites, online stores and web apps. Send a request and we'll plan it with you.</span>
                     <span class="mission-go" aria-hidden="true">Choose this service <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
                   </span>
                 </button>
@@ -326,6 +340,55 @@
             </div>
           </div>
 
+          <section class="order-card web-request" data-web aria-labelledby="web-title" hidden>
+            <div class="step-head">
+              <h2 id="web-title" tabindex="-1">Your website project</h2>
+              <div class="picked">
+                <img src="assets/img/web/showcase/store-06.webp" alt="" width="48" height="48">
+                <span class="picked-text"><span class="picked-label">Service</span><strong>Web development</strong></span>
+                <button type="button" class="picked-change" data-web-change>Change</button>
+              </div>
+            </div>
+            <p class="step-hint web-hint">Websites aren't booked by time slot. Choose a starting package and tell us about the project. We'll call you to plan it, then send a fixed quote. Nothing is charged now.</p>
+            <form class="book-form" data-web-form novalidate>
+              <fieldset class="group pack-group">
+                <legend>Starting package</legend>
+                <div class="pack-grid cols-3" role="radiogroup" aria-label="Starting package">
+                    <label class="pack-card"><input type="radio" name="package" value="Stand Out" data-price="$3,000"><span class="pack-body"><span class="pack-top"><span class="pack-title">Stand Out</span><span class="pack-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></span><span class="pack-price"><span class="pack-from">Starting at</span> $3,000</span><span class="pack-list"><span>5 to 10 pages</span><span>Custom responsive design</span><span>Contact form, basic SEO and a simple CMS</span><span>Timeline: 3 to 6 weeks</span><span>Optional maintenance from $100 a month</span></span></span></label>
+                    <label class="pack-card"><input type="radio" name="package" value="Blow Them Away" data-price="$8,000"><span class="pack-body"><span class="pack-top"><span class="pack-title">Blow Them Away</span><span class="pack-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></span><span class="pack-price"><span class="pack-from">Starting at</span> $8,000</span><span class="pack-list"><span>11 to 20 pages with custom layouts</span><span>Blog and full CMS</span><span>CRM, email, payment and booking integrations</span><span>Timeline: 2 to 4 months</span><span>Optional maintenance from $250 a month</span></span></span></label>
+                    <label class="pack-card"><input type="radio" name="package" value="Out of This World" data-price="$15,000"><span class="pack-body"><span class="pack-top"><span class="pack-title">Out of This World</span><span class="pack-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></span><span class="pack-price"><span class="pack-from">Starting at</span> $15,000</span><span class="pack-list"><span>Web app features: accounts, dashboards, portals</span><span>Ecommerce with custom checkout</span><span>Custom backend, 3D and advanced animation</span><span>Timeline: 4 to 6 months or more</span><span>Optional maintenance from $500 a month</span></span></span></label>
+                </div>
+              </fieldset>
+              <fieldset class="group">
+                <legend>Contact</legend>
+                <div class="field-grid">
+                  <div class="field span-3"><label for="w-name">Full name</label><input id="w-name" name="name" autocomplete="name" required data-msg="Enter your name."></div>
+                  <div class="field span-3"><label for="w-company">Business name <span class="opt">(optional)</span></label><input id="w-company" name="company" autocomplete="organization"></div>
+                  <div class="field span-3"><label for="w-email">Email</label><input id="w-email" name="email" type="email" autocomplete="email" required data-msg="Enter a valid email address."></div>
+                  <div class="field span-3"><label for="w-phone">Phone</label><input id="w-phone" name="phone" type="tel" autocomplete="tel" required data-msg="Enter a phone number we can reach you on."></div>
+                </div>
+              </fieldset>
+              <fieldset class="group">
+                <legend>Your project</legend>
+                <div class="field"><label for="w-site">Current website <span class="opt">(optional)</span></label><input id="w-site" name="site" type="url" inputmode="url" autocomplete="url" placeholder="https://"></div>
+                <div class="field"><label for="w-details">What do you need? <span class="opt">(optional)</span></label><textarea id="w-details" name="details" maxlength="3000" placeholder="Pages, features, an online store, bookings, a date you'd like to launch, anything we should know."></textarea></div>
+              </fieldset>
+              <div class="hp" aria-hidden="true"><label for="w-website">Leave this empty</label><input id="w-website" name="website" tabindex="-1" autocomplete="off"></div>
+            </form>
+            <p class="group-error" data-web-error role="alert" hidden></p>
+            <div class="step-actions">
+              <button type="button" class="btn btn-line" data-web-change><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> Back</button>
+              <button type="button" class="btn btn-white" data-web-send>Send request <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            </div>
+          </section>
+
+          <section class="order-card booking-done" data-web-done aria-labelledby="web-done-title" tabindex="-1" hidden>
+            <div class="done-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+            <h2 id="web-done-title">Request sent</h2>
+            <p class="done-lede" data-web-done-lede>Thanks. We'll email you within one business day to set up a call about your website.</p>
+            <div class="done-actions"><a class="btn btn-white" href="portfolio.html#websites">See websites we've built</a><a class="btn btn-line" href="index.html">Back to home</a></div>
+          </section>
+
           <section class="order-card booking-done" data-done aria-labelledby="done-title" tabindex="-1" hidden>
             <div class="done-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
             <h2 id="done-title" data-done-title>Loading your booking</h2>
@@ -338,14 +401,14 @@
 
         <div class="order-help">
           <div class="help-light">
-            <h2>Not sure which to choose?</h2>
-            <p>Tell us about your project and we'll set up a discovery call to plan it together.</p>
+            <h2 data-edit="order.need-a-custom-quote.heading1">Need a custom quote?</h2>
+            <p data-edit="order.need-a-custom-quote.text1">Tell us about your project and we'll set up a discovery call to plan it together.</p>
             <a class="btn btn-black" href="contact.html">Book a discovery call</a>
           </div>
           <div>
-            <h2>Already a client?</h2>
-            <p>Log in to the customer portal to keep track of your orders.</p>
-            <a class="btn btn-line" href="https://media.completedroneimagery.com/portal">Customer portal login</a>
+            <h2 data-edit="order.need-a-custom-quote.heading2">Getting ready for your shoot?</h2>
+            <p data-edit="order.need-a-custom-quote.text2">Our client resources help you prepare the property and see what's included.</p>
+            <a class="btn btn-line" href="resources.html">Client resources</a>
           </div>
         </div>
       </div>
@@ -386,7 +449,6 @@
           <ul class="footer-links">
             <li><a href="pricing.html">Pricing</a></li>
             <li><a href="order.html">Place an order</a></li>
-            <li><a href="https://media.completedroneimagery.com/portal">Customer portal</a></li>
             <li><a href="contact.html">Discovery call</a></li>
           </ul>
         </nav>
@@ -401,6 +463,7 @@
             <li><a href="services.html#business">Business promo</a></li>
             <li><a href="services.html#food">Food photography</a></li>
             <li><a href="services.html#headshots">Professional headshots</a></li>
+            <li><a href="services.html#web-development">Web development</a></li>
           </ul>
         </nav>
       </div>

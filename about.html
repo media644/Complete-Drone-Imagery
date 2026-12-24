@@ -6,6 +6,7 @@
   <title>About Us | Veteran Owned Photography in Northeast Florida</title>
   <meta name="description" content="Complete Drone Imagery was founded in 2024 by Fadi, a retired Navy veteran who has photographed 26 countries. Retired disabled veteran owned, serving Northeast Florida.">
   <link rel="canonical" href="https://completedroneimagery.com/about.html">
+  <meta name="cdi-api" content="https://complete-drone-imagery-admin.vercel.app/"><!-- booking system address; empty when it is on this same site -->
   <meta property="og:type" content="website">
   <meta property="og:locale" content="en_US">
   <meta property="og:site_name" content="Complete Drone Imagery">
@@ -29,7 +30,9 @@
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js" crossorigin>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js" crossorigin>
   <script type="module" src="assets/js/drone3d.js"></script>
+  <script src="assets/js/content.js" defer></script>
   <script src="assets/js/main.js" defer></script>
+  <script src="assets/js/creative.js" defer></script>
   <script src="assets/js/analytics.js" defer></script>
   <script src="assets/js/motion.js" defer></script>
   <script src="assets/js/depth.js" defer></script>
@@ -67,8 +70,8 @@
     <section class="page-head" aria-labelledby="page-title">
       <div class="wrap page-head-grid">
         <div>
-          <h1 id="page-title">Our story</h1>
-          <p class="lede">Founded by a retired Navy veteran with a lifelong passion for visual storytelling.</p>
+          <h1 id="page-title" data-edit="about.page.heading1">Our story</h1>
+          <p class="lede" data-edit="about.page.text1">Founded by a retired Navy veteran with a lifelong passion for visual storytelling.</p>
         </div>
         <div class="drone-stage" data-drone="inline"><img class="drone-fallback" src="assets/img/logo.png" alt="" width="900" height="599"></div>
       </div>
@@ -77,53 +80,176 @@
     <section class="section light" aria-labelledby="story-title">
       <div class="wrap story">
         <div>
-          <h2 class="h-lg" id="story-title">26 countries, one lens</h2>
+          <h2 class="h-lg" id="story-title" data-edit="about.story.heading1">26 countries, one lens</h2>
           <div class="prose">
-            <p>Driven by a lifelong passion for visual storytelling cultivated through extensive global travel, Complete Drone Imagery, LLC was founded by Fadi, a retired Navy veteran. His experiences across 26 countries gave him a deep appreciation for diverse cultures and perspectives, which he consistently documented through his lens.</p>
-            <p>After transitioning from military service in 2024, Fadi established the company to pursue his dedication to capturing exceptional imagery professionally. Today Complete Drone Imagery offers a full range of services and works with clients across many industries.</p>
-            <p>We're committed to our craft, and we take pride in producing and delivering high quality visual assets that exceed our clients' expectations.</p>
+            <p data-edit="about.story.text1">Driven by a lifelong passion for visual storytelling cultivated through extensive global travel, Complete Drone Imagery, LLC was founded by Fadi, a retired Navy veteran. His experiences across 26 countries gave him a deep appreciation for diverse cultures and perspectives, which he consistently documented through his lens.</p>
+            <p data-edit="about.story.text2">After transitioning from military service in 2024, Fadi established the company to pursue his dedication to capturing exceptional imagery professionally. Today Complete Drone Imagery offers a full range of services and works with clients across many industries.</p>
+            <p data-edit="about.story.text3">We're committed to our craft, and we take pride in producing and delivering high quality visual assets that exceed our clients' expectations.</p>
           </div>
         </div>
         <dl class="facts">
-          <div><dt>Founded</dt><dd>2024</dd></div>
-          <div><dt>Founder</dt><dd>Fadi, retired U.S. Navy</dd></div>
-          <div><dt>Ownership</dt><dd>Retired disabled veteran owned and operated</dd></div>
-          <div><dt>Photographed in</dt><dd>26 countries</dd></div>
+          <div><dt data-edit="about.story.heading2">Founded</dt><dd>2024</dd></div>
+          <div><dt data-edit="about.story.heading3">Founder</dt><dd data-edit="about.story.heading4">Fadi, retired U.S. Navy</dd></div>
+          <div><dt data-edit="about.story.heading5">Ownership</dt><dd data-edit="about.story.heading6">Retired disabled veteran owned and operated</dd></div>
+          <div><dt data-edit="about.story.heading7">Photographed in</dt><dd data-edit="about.story.heading8">26 countries</dd></div>
+          <div><dt data-edit="about.story.heading9">Based in</dt><dd data-edit="about.story.heading10">Northeast Florida</dd></div>
         </dl>
+      </div>
+    </section>
+
+    <section class="section white" aria-labelledby="journey-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="h-lg" id="journey-title" data-edit="about.journey.heading1">From the Navy to your next shoot</h2>
+          <p class="muted" data-edit="about.journey.text1">The eye that documented 26 countries now works for homes, businesses, teams and events across Northeast Florida.</p>
+        </div>
+        <ol class="journey">
+          <li>
+            <span class="journey-when" data-edit="about.journey.label1">Navy</span>
+            <h3 data-edit="about.journey.heading2">26 countries through one lens</h3>
+            <p data-edit="about.journey.text2">Fadi's Navy career took him across 26 countries, and he documented them through his lens, with a deep appreciation for the cultures and perspectives he met.</p>
+          </li>
+          <li>
+            <span class="journey-when">2024</span>
+            <h3 data-edit="about.journey.heading3">Complete Drone Imagery begins</h3>
+            <p data-edit="about.journey.text3">After retiring from the U.S. Navy, Fadi founded Complete Drone Imagery, LLC to pursue capturing exceptional imagery professionally.</p>
+          </li>
+          <li>
+            <span class="journey-when" data-edit="about.journey.label2">Today</span>
+            <h3 data-edit="about.journey.heading4">One team for every project</h3>
+            <p data-edit="about.journey.text4">A retired disabled veteran owned and operated company for drone, photo, video and web development, all ordered from one page.</p>
+          </li>
+        </ol>
       </div>
     </section>
 
     <section class="section dark" aria-labelledby="values-title">
       <div class="wrap">
         <div class="approach">
-          <h2 class="h-lg" id="values-title">Our approach</h2>
+          <h2 class="h-lg" id="values-title" data-edit="about.values.heading1">Our approach</h2>
           <div class="approach-text">
-            <p class="approach-lede">We believe great results start with great relationships. We're easy to work with, passionate about what we do, and committed to capturing and delivering high end media that both our clients and our team can be proud of.</p>
-            <p>Building trust, maintaining open communication, and creating a positive working relationship are at the heart of everything we do.</p>
-            <p>Your vision matters to us, and we make sure every project represents your business authentically and professionally.</p>
+            <p class="approach-lede" data-edit="about.values.text1">We believe great results start with great relationships. We're easy to work with, passionate about what we do, and committed to capturing and delivering high end media that both our clients and our team can be proud of.</p>
+            <p data-edit="about.values.text2">Building trust, maintaining open communication, and creating a positive working relationship are at the heart of everything we do.</p>
+            <p data-edit="about.values.text3">Your vision matters to us, and we make sure every project represents your business authentically and professionally.</p>
           </div>
         </div>
         <div class="values">
           <div class="value">
             <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 4l13 5v9c0 8.5-5.6 15-13 18-7.4-3-13-9.5-13-18V9z"/><path d="M14 20l4 4 8-9"/></svg>
-            <h3>Respect and integrity</h3>
-            <p>We believe in treating everyone with respect and integrity, from the first email to final delivery.</p>
+            <h3 data-edit="about.values.heading2">Respect and integrity</h3>
+            <p data-edit="about.values.text4">We believe in treating everyone with respect and integrity, from the first email to final delivery.</p>
           </div>
           <div class="value">
             <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="20" cy="20" r="15"/><circle cx="20" cy="20" r="8"/><circle cx="20" cy="20" r="1.8" fill="currentColor"/><path d="M20 1v6M20 33v6M1 20h6M33 20h6"/></svg>
-            <h3>Attention to detail</h3>
-            <p>We pay close attention to the small things and go above and beyond so you get exactly what you need, every time.</p>
+            <h3 data-edit="about.values.heading3">Attention to detail</h3>
+            <p data-edit="about.values.text5">We pay close attention to the small things and go above and beyond so you get exactly what you need, every time.</p>
           </div>
           <div class="value">
             <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="6"/><circle cx="31" cy="9" r="6"/><circle cx="9" cy="31" r="6"/><circle cx="31" cy="31" r="6"/><path d="M13.5 13.5l4 4M26.5 13.5l-4 4M13.5 26.5l4-4M26.5 26.5l-4-4"/><rect x="16" y="16" width="8" height="8" rx="2" fill="currentColor"/></svg>
-            <h3>One company for all of it</h3>
-            <p>Real estate, events, sports, food, headshots and brand content from one team, so you don't have to juggle vendors.</p>
+            <h3 data-edit="about.values.heading4">One company for all of it</h3>
+            <p data-edit="about.values.text6">Real estate, events, sports, food, headshots, brand content and websites from one team, so you don't have to juggle vendors.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section white" aria-label="Selected photos">
+    <section class="section light" aria-labelledby="what-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="h-lg" id="what-title" data-edit="about.what.heading1">What we create</h2>
+          <a class="btn btn-black" href="services.html">See all services</a>
+        </div>
+        <ul class="svc-index">
+          <li>
+            <a href="services.html#residential">
+              <img src="assets/photos/2026/06/28-640.webp" width="640" height="426" alt="" loading="lazy" decoding="async">
+              <span class="svc-index-text"><strong>Residential real estate</strong><span>Photos, aerials, virtual tours and floor plans that show a home at its best.</span></span>
+            </a>
+          </li>
+          <li>
+            <a href="services.html#commercial">
+              <img src="assets/photos/2026/11/Drone-2-640.webp" width="640" height="480" alt="" loading="lazy" decoding="async">
+              <span class="svc-index-text"><strong>Commercial real estate</strong><span>A property from the street, from the air and inside the finished space.</span></span>
+            </a>
+          </li>
+          <li>
+            <a href="services.html#construction">
+              <img src="assets/photos/2026/06/Birchmeier-Day-1-1-640.webp" width="640" height="480" alt="" loading="lazy" decoding="async">
+              <span class="svc-index-text"><strong>Construction progress</strong><span>Matching aerials that record progress without a site visit.</span></span>
+            </a>
+          </li>
+          <li>
+            <a href="services.html#events">
+              <img src="assets/photos/2026/11/Foam-7-640.webp" width="640" height="427" alt="" loading="lazy" decoding="async">
+              <span class="svc-index-text"><strong>Events</strong><span>Candid moments, crowds, vendors and the view from above.</span></span>
+            </a>
+          </li>
+          <li>
+            <a href="services.html#sports">
+              <img src="assets/photos/2026/11/CDI01076-640.webp" width="640" height="457" alt="" loading="lazy" decoding="async">
+              <span class="svc-index-text"><strong>Sports</strong><span>Fast, sharp action from youth flag football to Friday night lights.</span></span>
+            </a>
+          </li>
+          <li>
+            <a href="services.html#business">
+              <img src="assets/photos/2026/06/ZMX03321-640.webp" width="640" height="427" alt="" loading="lazy" decoding="async">
+              <span class="svc-index-text"><strong>Business promo</strong><span>Fresh imagery that shows what it&#x27;s like to walk through your door.</span></span>
+            </a>
+          </li>
+          <li>
+            <a href="services.html#food">
+              <img src="assets/photos/2026/11/8.-Drunken-Nonna-Angled-640.webp" width="640" height="426" alt="" loading="lazy" decoding="async">
+              <span class="svc-index-text"><strong>Food photography</strong><span>Appetizing photos for menus, delivery apps and social posts.</span></span>
+            </a>
+          </li>
+          <li>
+            <a href="services.html#headshots">
+              <img src="assets/photos/2026/11/CDI07695-640.webp" width="640" height="800" alt="" style="object-position: 50% 28%" loading="lazy" decoding="async">
+              <span class="svc-index-text"><strong>Professional headshots</strong><span>Polished portraits that look consistent across your whole team.</span></span>
+            </a>
+          </li>
+          <li>
+            <a href="services.html#web-development">
+              <img src="assets/img/web/showcase/store-06.webp" width="1280" height="960" alt="" style="object-position: 38% 40%" loading="lazy" decoding="async">
+              <span class="svc-index-text"><strong>Web development</strong><span>Fast, custom websites that turn visitors into customers.</span></span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section white" aria-labelledby="with-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="h-lg" id="with-title" data-edit="about.with.heading1">Working with us</h2>
+          <p class="muted" data-edit="about.with.text1">We don't just show up with a camera. We come to you with a strategy, clear goals, real numbers and monthly performance reports.</p>
+        </div>
+        <ol class="steps steps-4">
+          <li>
+            <div class="step-art sa-talk" aria-hidden="true"><span class="sa-say"><i class="sa-bar"></i><i class="sa-bar"></i></span><span class="sa-say is-us"><i class="sa-bar"></i></span><span class="sa-say sa-typing"><b></b><b></b><b></b></span></div>
+            <h3 data-edit="about.with.heading2">Talk it through</h3>
+            <p data-edit="about.with.text2">Not sure what you need yet? <a href="mailto:media@completedroneimagery.com">Email us</a> the details of your project and we'll set up a discovery call.</p>
+          </li>
+          <li>
+            <div class="step-art sa-order" aria-hidden="true"><span class="sa-row"><img src="assets/photos/2026/11/CDI01076-640.webp" alt="" width="34" height="34" loading="lazy" decoding="async"><i class="sa-bar"></i><svg class="sa-tick" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.4l3.4 3.4L15 6.8"/></svg></span><span class="sa-row is-pick"><img src="assets/photos/2026/06/28-640.webp" alt="" width="34" height="34" loading="lazy" decoding="async"><i class="sa-bar"></i><svg class="sa-tick" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.4l3.4 3.4L15 6.8"/></svg></span><span class="sa-row"><img src="assets/photos/2026/11/8.-Drunken-Nonna-Angled-640.webp" alt="" width="34" height="34" loading="lazy" decoding="async"><i class="sa-bar"></i><svg class="sa-tick" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.4l3.4 3.4L15 6.8"/></svg></span></div>
+            <h3 data-edit="about.with.heading3">Order online</h3>
+            <p data-edit="about.with.text3">Pick a service on our <a href="order.html">order page</a>, add the property or event address and choose what you need.</p>
+          </li>
+          <li>
+            <div class="step-art sa-days" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="is-day"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <h3 data-edit="about.with.heading4">Schedule your shoot</h3>
+            <p data-edit="about.with.text4">Choose a date and time in the same order form. We confirm the details with you and arrive ready to work.</p>
+          </li>
+          <li>
+            <div class="step-art sa-media" aria-hidden="true"><img src="assets/photos/2025/07/47-640.webp" alt="" width="150" height="100" loading="lazy" decoding="async"><img src="assets/photos/2026/11/CDI02280-640.webp" alt="" width="150" height="100" loading="lazy" decoding="async"><img src="assets/photos/2026/11/20.-Chicken-Parm-Angled-640.webp" alt="" width="150" height="100" loading="lazy" decoding="async"><span class="sa-get"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v9M6 9.4l4 4 4-4"/></svg></span></div>
+            <h3 data-edit="about.with.heading5">Get your media</h3>
+            <p data-edit="about.with.text5">We email you when your edited media is ready to download and share.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section dark" aria-label="Selected photos">
       <div class="wrap photo-strip">
         <img src="assets/photos/2025/07/47-1080.webp" srcset="assets/photos/2025/07/47-640.webp 640w, assets/photos/2025/07/47-1080.webp 1080w, assets/photos/2025/07/47-1920.webp 1920w" sizes="(max-width: 700px) 100vw, 43vw" width="1920" height="1279" alt="Screened pool and patio of a residential home" loading="lazy" decoding="async">
         <img src="assets/photos/2026/11/CDI02280-1080.webp" srcset="assets/photos/2026/11/CDI02280-640.webp 640w, assets/photos/2026/11/CDI02280-1080.webp 1080w, assets/photos/2026/11/CDI02280-1920.webp 1920w" sizes="(max-width: 700px) 50vw, 28vw" width="1920" height="1280" alt="American flag hanging from a fire truck ladder over a charity walk" loading="lazy" decoding="async">
@@ -131,11 +257,43 @@
       </div>
     </section>
 
+    <section class="section light" aria-labelledby="where-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="h-lg" id="where-title" data-edit="about.where.heading1">Where and when we work</h2>
+          <a class="btn btn-black" href="contact.html">Contact us</a>
+        </div>
+        <ul class="reach">
+          <li>
+            <span class="reach-label" data-edit="about.where.label1">Based in</span>
+            <strong data-edit="about.where.label2">Northeast Florida</strong>
+            <p data-edit="about.where.text1">Shoots here are priced as listed on our <a href="pricing.html">pricing page</a>.</p>
+          </li>
+          <li>
+            <span class="reach-label" data-edit="about.where.label3">Also serving</span>
+            <strong data-edit="about.where.label4">South Georgia and Palm Coast</strong>
+            <p data-edit="about.where.text2">And other locations farther out, for an added travel fee.</p>
+          </li>
+          <li>
+            <span class="reach-label" data-edit="about.where.label5">Hours</span>
+            <strong data-edit="about.where.label6">Monday to Saturday</strong>
+            <p data-edit="about.where.text3">9:00 AM to 5:00 PM.</p>
+          </li>
+          <li class="reach-dark">
+            <span class="reach-label" data-edit="about.where.label7">Get in touch</span>
+            <strong><a href="tel:+19046749984">904 674 9984</a></strong>
+            <p><a href="mailto:media@completedroneimagery.com">media@<wbr>completedroneimagery.com</a></p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+
     <section class="takeoff dark" aria-labelledby="takeoff-title">
       <div class="takeoff-bg" data-parallax><img src="assets/photos/2026/11/PV-Blvd-2-1080.webp" srcset="assets/photos/2026/11/PV-Blvd-2-640.webp 640w, assets/photos/2026/11/PV-Blvd-2-1080.webp 1080w, assets/photos/2026/11/PV-Blvd-2-1920.webp 1920w, assets/photos/2026/11/PV-Blvd-2-2560.webp 2560w" sizes="100vw" width="2560" height="1911" alt="" loading="lazy" decoding="async"></div>
       <div class="wrap">
-        <h2 id="takeoff-title">Ready for takeoff?</h2>
-        <p>Choose your services and book a time online, or email us to plan your project together.</p>
+        <h2 id="takeoff-title" data-edit="about.takeoff.heading1">Ready for takeoff?</h2>
+        <p data-edit="about.takeoff.text1">Choose your services and book a time online, or email us to plan your project together.</p>
         <div class="btn-row">
           <a class="btn btn-white" href="order.html">Place an order</a>
           <a class="btn btn-line" href="mailto:media@completedroneimagery.com">Email us</a>
@@ -178,7 +336,6 @@
           <ul class="footer-links">
             <li><a href="pricing.html">Pricing</a></li>
             <li><a href="order.html">Place an order</a></li>
-            <li><a href="https://media.completedroneimagery.com/portal">Customer portal</a></li>
             <li><a href="contact.html">Discovery call</a></li>
           </ul>
         </nav>
@@ -193,6 +350,7 @@
             <li><a href="services.html#business">Business promo</a></li>
             <li><a href="services.html#food">Food photography</a></li>
             <li><a href="services.html#headshots">Professional headshots</a></li>
+            <li><a href="services.html#web-development">Web development</a></li>
           </ul>
         </nav>
       </div>

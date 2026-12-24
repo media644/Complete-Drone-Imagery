@@ -81,12 +81,12 @@
     },
     {
       "source": "/wp-content/uploads/2026/08/Media-Services-Agreement-1.pdf",
-      "destination": "/assets/docs/Media-Services-Agreement.pdf",
+      "destination": "/resources.html",
       "permanent": true
     },
     {
       "source": "/wp-content/uploads/2025/06/Residential-Pre-Shoot-Checklist.pdf",
-      "destination": "/assets/docs/Residential-Pre-Shoot-Checklist.pdf",
+      "destination": "/resources.html",
       "permanent": true
     },
     {

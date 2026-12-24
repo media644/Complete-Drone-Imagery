@@ -6,6 +6,7 @@
   <title>Client Resources | Complete Drone Imagery</title>
   <meta name="description" content="Download the Complete Drone Imagery media services agreement and residential pre shoot checklist to get ready for your shoot.">
   <link rel="canonical" href="https://completedroneimagery.com/resources.html">
+  <meta name="cdi-api" content="https://complete-drone-imagery-admin.vercel.app/"><!-- booking system address; empty when it is on this same site -->
   <meta property="og:type" content="website">
   <meta property="og:locale" content="en_US">
   <meta property="og:site_name" content="Complete Drone Imagery">
@@ -29,7 +30,9 @@
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js" crossorigin>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js" crossorigin>
   <script type="module" src="assets/js/drone3d.js"></script>
+  <script src="assets/js/content.js" defer></script>
   <script src="assets/js/main.js" defer></script>
+  <script src="assets/js/creative.js" defer></script>
   <script src="assets/js/analytics.js" defer></script>
   <script src="assets/js/motion.js" defer></script>
   <script src="assets/js/depth.js" defer></script>
@@ -67,41 +70,51 @@
     <section class="page-head" aria-labelledby="page-title">
       <div class="wrap page-head-grid">
         <div>
-          <h1 id="page-title">Client resources</h1>
-          <p class="lede">Documents to help you prepare for a shoot, understand what's included and share the details with your team.</p>
+          <h1 id="page-title" data-edit="resources.page.heading1">Client resources</h1>
+          <p class="lede" data-edit="resources.page.text1">Documents to help you prepare for a shoot, understand what's included and share the details with your team.</p>
         </div>
         <div class="drone-stage" data-drone="inline"><img class="drone-fallback" src="assets/img/logo.png" alt="" width="900" height="599"></div>
       </div>
     </section>
 
-    <section class="section light">
-      <div class="wrap resources-layout">
-        <div>
-          <p class="notice" role="note">Looking for prices? They're on our <a class="text-link" href="pricing.html">pricing page</a>. A creative process guide is coming soon.</p>
-          <ul class="docs">
-            <li class="doc">
-              <span class="doc-icon" aria-hidden="true">PDF</span>
-              <div>
+    <section class="section light" aria-label="Documents">
+      <div class="wrap">
+          <!-- The documents. The admin's Documents page replaces, adds and hides them
+               (content.js redraws this list); this list shows when it can't be reached.
+               Only documents that have a file are listed. -->
+          <ul class="docs" data-docs>
+            <li class="doc" data-doc="media-services-agreement">
+              <div class="doc-desk" aria-hidden="true"><span class="doc-under"></span><span class="doc-sheet"><img src="assets/docs/preview/Media-Services-Agreement.jpg" width="773" height="1000" alt="" loading="lazy" decoding="async"></span></div>
+              <div class="doc-body">
                 <h2>Media services agreement</h2>
                 <p>Sets out the scope of work so we're both clear on what's included. It protects you and us in the unlikely event of a dispute.</p>
+                <div class="btn-row">
+                  <a class="btn btn-black" href="assets/docs/Media-Services-Agreement.pdf" download>Download agreement</a>
+                  <a class="btn btn-line" href="assets/docs/Media-Services-Agreement.pdf" target="_blank" rel="noopener">Open<span class="visually-hidden"> media services agreement in a new tab</span></a>
+                </div>
               </div>
-              <a class="btn btn-black" href="assets/docs/Media-Services-Agreement.pdf" download>Download agreement</a>
             </li>
-            <li class="doc">
-              <span class="doc-icon" aria-hidden="true">PDF</span>
-              <div>
+            <li class="doc" data-doc="residential-pre-shoot-checklist">
+              <div class="doc-desk" aria-hidden="true"><span class="doc-under"></span><span class="doc-sheet"><img src="assets/docs/preview/Residential-Pre-Shoot-Checklist.jpg" width="773" height="1000" alt="" loading="lazy" decoding="async"></span></div>
+              <div class="doc-body">
                 <h2>Residential pre shoot checklist</h2>
                 <p>A handy checklist to help homeowners get their home ready for a real estate shoot.</p>
+                <div class="btn-row">
+                  <a class="btn btn-black" href="assets/docs/Residential-Pre-Shoot-Checklist.pdf" download>Download checklist</a>
+                  <a class="btn btn-line" href="assets/docs/Residential-Pre-Shoot-Checklist.pdf" target="_blank" rel="noopener">Open<span class="visually-hidden"> residential pre shoot checklist in a new tab</span></a>
+                </div>
               </div>
-              <a class="btn btn-black" href="assets/docs/Residential-Pre-Shoot-Checklist.pdf" download>Download checklist</a>
             </li>
           </ul>
-        </div>
         <aside class="aside-card" aria-labelledby="aside-title">
-          <h2 id="aside-title">Ready to order?</h2>
-          <p>Choose your services and pick a time. Our prices are on the <a class="text-link" href="pricing.html">pricing page</a>.</p>
-          <a class="btn btn-white" href="order.html">Place an order</a>
-          <p>Questions about a document? Email <a class="text-link" href="mailto:media@completedroneimagery.com">media@completedroneimagery.com</a>.</p>
+          <div>
+            <h2 id="aside-title" data-edit="resources.ready-to-order.heading1">Ready to order?</h2>
+            <p data-edit="resources.ready-to-order.text1">Choose your services and pick a time. Questions about a document? Email <a class="text-link" href="mailto:media@completedroneimagery.com">media@completedroneimagery.com</a>.</p>
+          </div>
+          <div class="btn-row">
+            <a class="btn btn-white" href="order.html">Place an order</a>
+            <a class="btn btn-line" href="pricing.html">See pricing</a>
+          </div>
         </aside>
       </div>
     </section>
@@ -141,7 +154,6 @@
           <ul class="footer-links">
             <li><a href="pricing.html">Pricing</a></li>
             <li><a href="order.html">Place an order</a></li>
-            <li><a href="https://media.completedroneimagery.com/portal">Customer portal</a></li>
             <li><a href="contact.html">Discovery call</a></li>
           </ul>
         </nav>
@@ -156,6 +168,7 @@
             <li><a href="services.html#business">Business promo</a></li>
             <li><a href="services.html#food">Food photography</a></li>
             <li><a href="services.html#headshots">Professional headshots</a></li>
+            <li><a href="services.html#web-development">Web development</a></li>
           </ul>
         </nav>
       </div>

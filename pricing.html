@@ -30,7 +30,9 @@
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js" crossorigin>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js" crossorigin>
   <script type="module" src="assets/js/drone3d.js"></script>
+  <script src="assets/js/content.js" defer></script>
   <script src="assets/js/main.js" defer></script>
+  <script src="assets/js/creative.js" defer></script>
   <script src="assets/js/analytics.js" defer></script>
   <script src="assets/js/motion.js" defer></script>
   <script src="assets/js/depth.js" defer></script>
@@ -70,17 +72,16 @@
     <section class="page-head" aria-labelledby="page-title">
       <div class="wrap page-head-grid">
         <div>
-          <h1 id="page-title">Pricing</h1>
-          <p class="lede">What every package costs and what comes with it. Choose a service to see its prices. All prices are in US dollars, and shoots outside Northeast Florida include a travel fee.</p>
+          <h1 id="page-title" data-edit="pricing.page.heading1">Pricing</h1>
+          <p class="lede" data-edit="pricing.page.text1">What every package costs and what comes with it. Choose a service to see its prices. All prices are in US dollars, and shoots outside Northeast Florida include a travel fee.</p>
         </div>
         <div class="drone-stage" data-drone="inline"><img class="drone-fallback" src="assets/img/logo.png" alt="" width="900" height="599"></div>
       </div>
     </section>
 
     <!-- Prices. Each category below is one .price-panel, and the list in .price-nav links to
-         them. pricing.js turns the list into tabs; without it, every category shows in turn.
-         data-drone-behind: the drone flies behind this section's cards (see drone3d.js). -->
-    <section class="pricing" data-pricing data-drone-behind aria-label="Prices by service">
+         them. pricing.js turns the list into tabs; without it, every category shows in turn. -->
+    <section class="pricing" data-pricing aria-label="Prices by service">
       <div class="pricing-bg"></div>
       <div class="pricing-layer">
         <svg width="0" height="0" class="pricing-icons" aria-hidden="true"><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></symbol></svg>
@@ -97,6 +98,7 @@
               <li><a href="#event-videography">Event Videography</a></li>
               <li><a href="#event-photo-video">Event Photo &amp; Video Coverage</a></li>
               <li><a href="#food">Food Photography</a></li>
+              <li data-keep><a href="#web-development">Web Development</a></li>
             </ul>
           </nav>
 
@@ -104,7 +106,7 @@
           <section class="price-panel" id="real-estate" aria-labelledby="real-estate-title">
             <div class="price-head">
               <h2 class="h-lg" id="real-estate-title">Real Estate Media</h2>
-              <p>Complete listing packages, priced by the size of the property.</p>
+              <p>Complete listing packages, priced by the size of the property. Homes over 7,500 SQ FT get a custom quote.</p>
             </div>
             <fieldset class="size-pick" data-size-pick hidden>
               <legend>Property size</legend>
@@ -112,7 +114,7 @@
                 <label><input type="radio" name="property-size" value="0" checked><span>Up to 2,000 SQ FT</span></label>
                 <label><input type="radio" name="property-size" value="1"><span>2,001 to 3,500 SQ FT</span></label>
                 <label><input type="radio" name="property-size" value="2"><span>3,501 to 5,000 SQ FT</span></label>
-                <label><input type="radio" name="property-size" value="3"><span>Over 5,000 SQ FT</span></label>
+                <label><input type="radio" name="property-size" value="3"><span>5,001 to 7,500 SQ FT</span></label>
               </div>
             </fieldset>
             <div class="price-grid cols-2">
@@ -125,14 +127,15 @@
                 <ul class="price-list">
                   <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Unlimited HDR Photos</span></li>
                   <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Drone Photos</span></li>
-                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Zillow Virtual Tour &amp; Floor Plan</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Zillow Virtual Tour</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Floor Plan</span></li>
                   <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>1 Virtual Twilight Photo</span></li>
                 </ul>
                 <ul class="rates" aria-label="Essentials Package prices by property size">
                   <li data-size="0" class="is-on"><span class="rate-name">Up to 2,000 SQ FT</span> <span class="rate-amt"><span>$350</span> <small>USD</small></span></li>
                   <li data-size="1"><span class="rate-name">2,001 to 3,500 SQ FT</span> <span class="rate-amt"><span>$450</span> <small>USD</small></span></li>
                   <li data-size="2"><span class="rate-name">3,501 to 5,000 SQ FT</span> <span class="rate-amt"><span>$600</span> <small>USD</small></span></li>
-                  <li data-size="3"><span class="rate-name">Over 5,000 SQ FT</span> <span class="rate-amt"><span>$850</span> <small>USD</small></span></li>
+                  <li data-size="3"><span class="rate-name">5,001 to 7,500 SQ FT</span> <span class="rate-amt"><span>$850</span> <small>USD</small></span></li>
                 </ul>
                 <a class="btn btn-black" href="order.html#residential">Order now<span class="visually-hidden">: Essentials Package</span></a>
               </article>
@@ -145,7 +148,8 @@
                 <ul class="price-list">
                   <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Unlimited HDR Photos</span></li>
                   <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Drone Photos</span></li>
-                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Zillow Virtual Tour &amp; Floor Plan</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Zillow Virtual Tour</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Floor Plan</span></li>
                   <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>2 Virtual Twilight Photos</span></li>
                   <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>1 4K Listing Video (Horizontal or Vertical)</span></li>
                   <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>1 AI Generated Video Using Best HDR Photos</span></li>
@@ -153,11 +157,23 @@
                 <ul class="rates" aria-label="Premium Package prices by property size">
                   <li data-size="0" class="is-on"><span class="rate-name">Up to 2,000 SQ FT</span> <span class="rate-amt"><span>$600</span> <small>USD</small></span></li>
                   <li data-size="1"><span class="rate-name">2,001 to 3,500 SQ FT</span> <span class="rate-amt"><span>$750</span> <small>USD</small></span></li>
-                  <li data-size="2"><span class="rate-name">3,501 to 5,000 SQ FT</span> <span class="rate-amt"><span>$850</span> <small>USD</small></span></li>
-                  <li data-size="3"><span class="rate-name">Over 5,000 SQ FT</span> <span class="rate-amt"><span>$1,100</span> <small>USD</small></span></li>
+                  <li data-size="2"><span class="rate-name">3,501 to 5,000 SQ FT</span> <span class="rate-amt"><span>$900</span> <small>USD</small></span></li>
+                  <li data-size="3"><span class="rate-name">5,001 to 7,500 SQ FT</span> <span class="rate-amt"><span>$1,100</span> <small>USD</small></span></li>
                 </ul>
                 <a class="btn btn-white" href="order.html#residential">Order now<span class="visually-hidden">: Premium Package</span></a>
               </article>
+            </div>
+            <div class="tour-strip" data-extra="real-estate">
+              <div class="tour-strip-art"><svg class="plan-art" viewBox="0 0 600 432" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="square" aria-hidden="true"><path class="plan-deck" d="M150 110V22H470V110"/><path class="plan-furn" pathLength="1" d="M58 122h142v24H58zM100 186h72v30h-72z"/><path class="plan-furn" pathLength="1" d="M262 176h96v22h-96zM262 176v76h22v-54M302 216h42v30h-42z"/><path class="plan-furn" pathLength="1" d="M472 124h72v84h-72zM480 130h26v18h-26zM512 130h26v18h-26z"/><path class="plan-furn" pathLength="1" d="M508 296h38v66h-38zM514 304h26v50h-26zM408 392h70v12h-70z"/><path class="plan-furn" pathLength="1" d="M64 296h24v64H64zM110 312h36v36h-36zM172 296h24v24h-24z"/><path class="plan-furn" pathLength="1" d="M190 44h170a22 22 0 0 1 0 44H190a22 22 0 0 1 0 -44zM398 44h40v14h-40zM398 72h40v14h-40z"/><path class="plan-door" pathLength="1" d="M305 410v-38a38 38 0 0 1 38 38"/><path class="plan-door" pathLength="1" d="M395 240h-38a42 42 0 0 1 38 -45"/><path class="plan-door" pathLength="1" d="M445 280v38a42 42 0 0 0 45 -38"/><path class="plan-door" pathLength="1" d="M265 113h40M305 107h40"/><path class="plan-wall" pathLength="1" d="M305 410H40V110H265"/><path class="plan-wall" pathLength="1" d="M345 110H560V410H345"/><path class="plan-wall" pathLength="1" d="M215 110V155M215 225V270"/><path class="plan-wall" pathLength="1" d="M40 270H250V330M250 380V410"/><path class="plan-wall" pathLength="1" d="M250 320H285M360 320H395"/><path class="plan-wall" pathLength="1" d="M395 110V195M395 240V410"/><path class="plan-wall" pathLength="1" d="M395 280H445M490 280H560"/></svg></div>
+              <div class="tour-strip-text">
+                <h3>Virtual tour and floor plan included</h3>
+                <p>Every Essentials and Premium package comes with a Zillow virtual tour and a floor plan, so buyers can walk the home and see its layout online.</p>
+                <a class="btn btn-line" href="index.html#walkthrough">Try a sample walkthrough</a>
+              </div>
+            </div>
+            <div class="price-custom">
+              <div><h3>Over 7,500 SQ FT</h3><p>Contact for custom quote.</p></div>
+              <a class="btn btn-line" href="contact.html">Contact us</a>
             </div>
             <div class="addons" id="add-ons">
               <h3>Real Estate Add Ons</h3>
@@ -166,29 +182,31 @@
                 <li><span class="rate-name">Amenity Photos</span> <span class="rate-amt"><span>$75</span> <small>USD</small></span></li>
                 <li><span class="rate-name">AI Generated Video</span> <span class="rate-amt"><span>$50</span> <small>USD</small></span></li>
                 <li><span class="rate-name">Agent on Camera <small>Added to any 4K Listing Video</small></span> <span class="rate-amt"><span>$50</span> <small>USD</small></span></li>
+                <li><span class="rate-name">Virtual Staging <small>Per photo</small></span> <span class="rate-amt"><span>$30</span> <small>USD</small></span></li>
+                <li><span class="rate-name">Object Removal, small <small>Per object</small></span> <span class="rate-amt"><span>$20</span> <small>USD</small></span></li>
+                <li><span class="rate-name">Object Removal, large <small>Per object</small></span> <span class="rate-amt"><span>$30</span> <small>USD</small></span></li>
                 </ul>
                 <ul class="rates">
                 <li data-size="0" class="is-on"><span class="rate-name">4K Listing Video <small>Up to 2,000 SQ FT</small></span> <span class="rate-amt"><span>$200</span> <small>USD</small></span></li>
                 <li data-size="1"><span class="rate-name">4K Listing Video <small>2,001 to 3,500 SQ FT</small></span> <span class="rate-amt"><span>$275</span> <small>USD</small></span></li>
                 <li data-size="2"><span class="rate-name">4K Listing Video <small>3,501 to 5,000 SQ FT</small></span> <span class="rate-amt"><span>$400</span> <small>USD</small></span></li>
-                <li data-size="3"><span class="rate-name">4K Listing Video <small>Over 5,000 SQ FT</small></span> <span class="rate-amt"><span>$600</span> <small>USD</small></span></li>
+                <li data-size="3"><span class="rate-name">4K Listing Video <small>5,001 to 7,500 SQ FT</small></span> <span class="rate-amt"><span>$600</span> <small>USD</small></span></li>
                 </ul>
               </div>
             </div>
           </section>
-
           <section class="price-panel" id="sports" aria-labelledby="sports-title">
             <div class="price-head">
               <h2 class="h-lg" id="sports-title">Sports Media Coverage</h2>
-              <p>Highlight reels and media packages for athletes and teams.</p>
+              <p>Coverage of 1 game, up to 3 hours. Highlight videos up to 2 minutes.</p>
             </div>
             <div class="price-grid cols-2">
               <article class="price-card" data-package="Individual Athlete Highlight Reel">
                 <h3>Individual Athlete Highlight Reel</h3>
                 <p class="price"><span class="price-amt">$300</span> <span class="price-cur">USD</span></p>
                 <ul class="price-list">
-                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>1 day shoot</span></li>
-                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Up to 90 second final video</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>1 game, up to 3 hours</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Highlight video up to 2 minutes</span></li>
                 </ul>
                 <a class="btn btn-black" href="order.html#sports">Order now<span class="visually-hidden">: Individual Athlete Highlight Reel</span></a>
               </article>
@@ -196,8 +214,8 @@
                 <h3>Individual Athlete Highlight Media Package</h3>
                 <p class="price"><span class="price-amt">$600</span> <span class="price-cur">USD</span></p>
                 <ul class="price-list">
-                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>1 day shoot</span></li>
-                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Up to 2 minute final video</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>1 game, up to 3 hours</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Highlight video up to 2 minutes</span></li>
                   <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Up to 10 edited photos</span></li>
                 </ul>
                 <a class="btn btn-white" href="order.html#sports">Order now<span class="visually-hidden">: Individual Athlete Highlight Media Package</span></a>
@@ -206,8 +224,8 @@
                 <h3>Team Highlight Reel</h3>
                 <p class="price"><span class="price-amt">$500</span> <span class="price-cur">USD</span></p>
                 <ul class="price-list">
-                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>1 day shoot</span></li>
-                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Up to 2 minute final video</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>1 game, up to 3 hours</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Highlight video up to 2 minutes</span></li>
                 </ul>
                 <a class="btn btn-black" href="order.html#sports">Order now<span class="visually-hidden">: Team Highlight Reel</span></a>
               </article>
@@ -215,8 +233,8 @@
                 <h3>Team Highlight Media Package</h3>
                 <p class="price"><span class="price-amt">$900</span> <span class="price-cur">USD</span></p>
                 <ul class="price-list">
-                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>1 day shoot</span></li>
-                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Up to 2 minute final video</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>1 game, up to 3 hours</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Highlight video up to 2 minutes</span></li>
                   <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Up to 40 edited photos</span></li>
                 </ul>
                 <a class="btn btn-white" href="order.html#sports">Order now<span class="visually-hidden">: Team Highlight Media Package</span></a>
@@ -227,18 +245,17 @@
               <a class="btn btn-line" href="contact.html">Contact us</a>
             </div>
           </section>
-
           <section class="price-panel" id="headshots" aria-labelledby="headshots-title">
             <div class="price-head">
               <h2 class="h-lg" id="headshots-title">Professional Headshots</h2>
-              <p>Edited headshots for individuals and groups.</p>
+              <p>Edited headshots for LinkedIn, websites, bios and marketing.</p>
             </div>
-            <div class="price-grid cols-3">
+            <div class="price-grid cols-2">
               <article class="price-card" data-package="Individual Session">
                 <h3>Individual Session</h3>
                 <p class="price"><span class="price-amt">$250</span> <span class="price-cur">USD</span></p>
                 <ul class="price-list">
-                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Up to 3 edited photos</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>3 edited photos</span></li>
                 </ul>
                 <a class="btn btn-black" href="order.html#headshots">Order now<span class="visually-hidden">: Individual Session</span></a>
               </article>
@@ -250,6 +267,15 @@
                   <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>20 edited photos</span></li>
                 </ul>
                 <a class="btn btn-black" href="order.html#headshots">Order now<span class="visually-hidden">: Small Group Session</span></a>
+              </article>
+              <article class="price-card" data-package="Medium Group Session">
+                <h3>Medium Group Session</h3>
+                <p class="price"><span class="price-amt">$1,400</span> <span class="price-cur">USD</span></p>
+                <ul class="price-list">
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Up to 20 people</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>40 edited photos</span></li>
+                </ul>
+                <a class="btn btn-black" href="order.html#headshots">Order now<span class="visually-hidden">: Medium Group Session</span></a>
               </article>
               <article class="price-card is-dark" data-package="Large Group Session">
                 <h3>Large Group Session</h3>
@@ -266,19 +292,18 @@
               <a class="btn btn-line" href="contact.html">Contact us</a>
             </div>
           </section>
-
           <section class="price-panel" id="commercial" aria-labelledby="commercial-title">
             <div class="price-head">
               <h2 class="h-lg" id="commercial-title">Commercial Real Estate</h2>
-              <p>Photography packages, priced by the size of the space. Video options available.</p>
+              <p>Interior and exterior ground photos for listings, leasing and marketing, delivered in an online gallery. Video available on request.</p>
             </div>
-            <div class="price-grid cols-3">
+            <div class="price-grid cols-2">
               <article class="price-card" data-package="Small Space, up to 3,000 SQ FT">
                 <h3>Small Space</h3>
                 <p class="price"><span class="price-amt">$500</span> <span class="price-cur">USD</span></p>
                 <ul class="price-list">
-                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Photo only</span></li>
                   <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Up to 3,000 SQ FT</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>50 photos</span></li>
                 </ul>
                 <a class="btn btn-black" href="order.html#commercial">Order now<span class="visually-hidden">: Small Space, up to 3,000 SQ FT</span></a>
               </article>
@@ -286,37 +311,54 @@
                 <h3>Medium Space</h3>
                 <p class="price"><span class="price-amt">$750</span> <span class="price-cur">USD</span></p>
                 <ul class="price-list">
-                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Photo only</span></li>
                   <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>3,001 to 5,000 SQ FT</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>60 photos</span></li>
                 </ul>
                 <a class="btn btn-black" href="order.html#commercial">Order now<span class="visually-hidden">: Medium Space, 3,001 to 5,000 SQ FT</span></a>
               </article>
-              <article class="price-card is-dark" data-package="Large Space, 5,001 to 10,000 SQ FT">
+              <article class="price-card" data-package="Medium Large Space, 5,001 to 7,500 SQ FT">
+                <h3>Medium Large Space</h3>
+                <p class="price"><span class="price-amt">$1,100</span> <span class="price-cur">USD</span></p>
+                <ul class="price-list">
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>5,001 to 7,500 SQ FT</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>75 photos</span></li>
+                </ul>
+                <a class="btn btn-black" href="order.html#commercial">Order now<span class="visually-hidden">: Medium Large Space, 5,001 to 7,500 SQ FT</span></a>
+              </article>
+              <article class="price-card is-dark" data-package="Large Space, 7,501 to 10,000 SQ FT">
                 <h3>Large Space</h3>
                 <p class="price"><span class="price-amt">$1,500</span> <span class="price-cur">USD</span></p>
                 <ul class="price-list">
-                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Photo only</span></li>
-                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>5,001 to 10,000 SQ FT</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>7,501 to 10,000 SQ FT</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>100 photos</span></li>
                 </ul>
-                <a class="btn btn-white" href="order.html#commercial">Order now<span class="visually-hidden">: Large Space, 5,001 to 10,000 SQ FT</span></a>
+                <a class="btn btn-white" href="order.html#commercial">Order now<span class="visually-hidden">: Large Space, 7,501 to 10,000 SQ FT</span></a>
               </article>
             </div>
             <div class="price-custom">
               <div><h3>Above 10,000 SQ FT</h3><p>Contact for custom quote.</p></div>
               <a class="btn btn-line" href="contact.html">Contact us</a>
             </div>
+            <div class="addons" id="commercial-add-ons">
+              <h3>Commercial Real Estate Add Ons</h3>
+              <div class="addon-cols">
+                <ul class="rates">
+                <li><span class="rate-name">Exterior Drone Photos</span> <span class="rate-amt"><span>$200</span> <small>USD</small></span></li>
+                </ul>
+              </div>
+            </div>
           </section>
-
           <section class="price-panel" id="business" aria-labelledby="business-title">
             <div class="price-head">
               <h2 class="h-lg" id="business-title">Business Promotional Content</h2>
-              <p>Edited photos and videos from a single visit. Includes drone if airspace allows.</p>
+              <p>Photos and video of your business for your website, social media and ads. Includes aerial video.</p>
             </div>
             <div class="price-grid cols-2">
               <article class="price-card" data-package="Half Day Visit">
                 <h3>Half Day Visit</h3>
                 <p class="price"><span class="price-amt">$1,200</span> <span class="price-cur">USD</span></p>
                 <ul class="price-list">
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Up to 4 hours</span></li>
                   <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Up to 25 edited photos</span></li>
                   <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>3 edited videos, up to 1 minute each</span></li>
                 </ul>
@@ -326,6 +368,7 @@
                 <h3>Full Day Visit</h3>
                 <p class="price"><span class="price-amt">$2,000</span> <span class="price-cur">USD</span></p>
                 <ul class="price-list">
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>4 to 8 hours</span></li>
                   <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Up to 40 edited photos</span></li>
                   <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>6 edited videos, up to 1 minute each</span></li>
                 </ul>
@@ -333,11 +376,10 @@
               </article>
             </div>
           </section>
-
           <section class="price-panel" id="construction" aria-labelledby="construction-title">
             <div class="price-head">
               <h2 class="h-lg" id="construction-title">Construction Site Progress Media</h2>
-              <p>A visual record of your project across 12 site visits.</p>
+              <p>12 site visits timed to each visible phase of construction, start to finish. Includes aerial media.</p>
             </div>
             <div class="price-grid cols-2">
               <article class="price-card" data-package="Photography Package">
@@ -362,7 +404,6 @@
               </article>
             </div>
           </section>
-
           <section class="price-panel" id="event-photography" aria-labelledby="event-photography-title">
             <div class="price-head">
               <h2 class="h-lg" id="event-photography-title">Event Photography</h2>
@@ -395,12 +436,11 @@
               </article>
             </div>
           </section>
-
           <section class="price-panel" id="event-videography" aria-labelledby="event-videography-title">
             <div class="price-head">
               <h2 class="h-lg" id="event-videography-title">Event Videography</h2>
-              <p>Video only. Includes drone if airspace allows.</p>
-              <p>All packages include up to a 3 minute final edited video.</p>
+              <p>Video only, with aerial footage.</p>
+              <p>All packages include up to a 3 minute final edited video set to music.</p>
             </div>
             <div class="price-grid cols-2">
               <article class="price-card" data-package="Event Videography, up to 4 hours">
@@ -421,18 +461,18 @@
               </article>
             </div>
           </section>
-
           <section class="price-panel" id="event-photo-video" aria-labelledby="event-photo-video-title">
             <div class="price-head">
               <h2 class="h-lg" id="event-photo-video-title">Event Photo &amp; Video Coverage</h2>
-              <p>Photo and video together. Includes drone if airspace allows.</p>
+              <p>Photo and video together, with aerial footage and a 3 minute edited video set to music.</p>
             </div>
             <div class="price-grid cols-2">
               <article class="price-card" data-package="Event Photo and Video Coverage, up to 4 hours">
                 <h3>Up to 4 hours</h3>
                 <p class="price"><span class="price-amt">$1,500</span> <span class="price-cur">USD</span></p>
                 <ul class="price-list">
-                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Photo and video coverage</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Up to 75 edited photos</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>3 minute edited video</span></li>
                   <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Drone if airspace allows</span></li>
                 </ul>
                 <a class="btn btn-black" href="order.html#events">Order now<span class="visually-hidden">: Event Photo and Video Coverage, up to 4 hours</span></a>
@@ -441,7 +481,8 @@
                 <h3>4 to 8 hours</h3>
                 <p class="price"><span class="price-amt">$2,500</span> <span class="price-cur">USD</span></p>
                 <ul class="price-list">
-                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Photo and video coverage</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Up to 150 edited photos</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>3 minute edited video</span></li>
                   <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Drone if airspace allows</span></li>
                 </ul>
                 <a class="btn btn-white" href="order.html#events">Order now<span class="visually-hidden">: Event Photo and Video Coverage, 4 to 8 hours</span></a>
@@ -451,28 +492,96 @@
           <section class="price-panel" id="food" aria-labelledby="food-title">
             <div class="price-head">
               <h2 class="h-lg" id="food-title">Food Photography</h2>
-              <p>Appetizing photos for menus, delivery apps, websites and social posts, shot on location at your restaurant.</p>
+              <p>Edited, high resolution dish photos for menus, websites, delivery apps and social media, shot on location at your restaurant.</p>
             </div>
-            <div class="price-grid cols-2">
-              <article class="price-card" data-package="Food Photography">
-                <h3>Food Photography</h3>
-                <p class="price"><span class="price-soon">Prices coming soon</span></p>
+            <div class="price-grid cols-3">
+              <article class="price-card" data-package="Food Photography, 10 menu items">
+                <h3>10 Menu Items</h3>
+                <p class="price"><span class="price-amt">$400</span> <span class="price-cur">USD</span></p>
                 <ul class="price-list">
-                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Plated and overhead dish photography</span></li>
-                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Full menu shoots</span></li>
-                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Images sized for menus, delivery apps and social media</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>10 dishes photographed</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Edited, high resolution photos</span></li>
                 </ul>
-                <a class="btn btn-black" href="order.html#food">Book online<span class="visually-hidden">: Food Photography</span></a>
+                <a class="btn btn-black" href="order.html#food">Order now<span class="visually-hidden">: Food Photography, 10 menu items</span></a>
               </article>
-              <article class="price-card is-dark" data-package="Food Photography quote">
-                <h3>Need a quote first?</h3>
-                <p class="price"><span class="price-soon">Free quote</span></p>
+              <article class="price-card" data-package="Food Photography, 20 menu items">
+                <h3>20 Menu Items</h3>
+                <p class="price"><span class="price-amt">$600</span> <span class="price-cur">USD</span></p>
                 <ul class="price-list">
-                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Tell us about your menu and location</span></li>
-                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>We reply by email, Monday to Saturday</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>20 dishes photographed</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Edited, high resolution photos</span></li>
                 </ul>
-                <a class="btn btn-white" href="contact.html">Ask for a quote<span class="visually-hidden">: Food Photography</span></a>
+                <a class="btn btn-black" href="order.html#food">Order now<span class="visually-hidden">: Food Photography, 20 menu items</span></a>
               </article>
+              <article class="price-card is-dark" data-package="Food Photography, 40 menu items">
+                <h3>40 Menu Items</h3>
+                <p class="price"><span class="price-amt">$1,000</span> <span class="price-cur">USD</span></p>
+                <ul class="price-list">
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>40 dishes photographed</span></li>
+                  <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Edited, high resolution photos</span></li>
+                </ul>
+                <a class="btn btn-white" href="order.html#food">Order now<span class="visually-hidden">: Food Photography, 40 menu items</span></a>
+              </article>
+            </div>
+          </section>
+          <section class="price-panel" id="web-development" data-keep aria-labelledby="web-development-title">
+            <div class="price-head">
+              <h2 class="h-lg" id="web-development-title">Web Development</h2>
+              <p>Custom websites, online stores and web apps, from a five page site to a full web app. Each package has optional monthly maintenance once your site is live.</p>
+            </div>
+            <div class="price-grid cols-3">
+              <article class="price-card" data-package="Web development, Stand Out">
+                <h3>Stand Out</h3>
+                <div class="price-block">
+                  <p class="price"><span class="price-from">Starting at</span> <span class="price-amt">$3,000</span> <span class="price-cur">USD</span></p>
+                  <p class="price-for">Optional monthly maintenance from $100</p>
+                </div>
+                <ul class="price-list">
+                    <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>5 to 10 pages: home, about, services, contact and more</span></li>
+                    <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Custom responsive design, mobile friendly</span></li>
+                    <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Contact form and basic SEO setup</span></li>
+                    <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Simple CMS for editing text and images</span></li>
+                    <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Timeline: 3 to 6 weeks</span></li>
+                </ul>
+                <a class="btn btn-black" href="order.html?package=Stand%20Out#web-development">Start a project<span class="visually-hidden">: Stand Out</span></a>
+              </article>
+              <article class="price-card is-dark" data-package="Web development, Blow Them Away">
+                <h3>Blow Them Away</h3>
+                <div class="price-block">
+                  <p class="price"><span class="price-from">Starting at</span> <span class="price-amt">$8,000</span> <span class="price-cur">USD</span></p>
+                  <p class="price-for">Optional monthly maintenance from $250</p>
+                </div>
+                <ul class="price-list">
+                    <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>11 to 20 pages with custom layouts</span></li>
+                    <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Blog or resource section, full CMS</span></li>
+                    <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Integrations: CRM, email marketing, payments, booking</span></li>
+                    <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Animations, advanced SEO and analytics setup</span></li>
+                    <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Performance and accessibility optimization</span></li>
+                    <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Timeline: 2 to 4 months</span></li>
+                </ul>
+                <a class="btn btn-white" href="order.html?package=Blow%20Them%20Away#web-development">Start a project<span class="visually-hidden">: Blow Them Away</span></a>
+              </article>
+              <article class="price-card" data-package="Web development, Out of This World">
+                <h3>Out of This World</h3>
+                <div class="price-block">
+                  <p class="price"><span class="price-from">Starting at</span> <span class="price-amt">$15,000</span> <span class="price-cur">USD</span></p>
+                  <p class="price-for">Optional monthly maintenance from $500</p>
+                </div>
+                <ul class="price-list">
+                    <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Custom web app features: user accounts, dashboards, portals</span></li>
+                    <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Ecommerce with custom checkout or inventory logic</span></li>
+                    <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Complex API integrations and a custom backend</span></li>
+                    <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Advanced animations, 3D and interactive elements</span></li>
+                    <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Multi language, security hardening and load testing</span></li>
+                    <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Ongoing support and maintenance plan</span></li>
+                    <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Timeline: 4 to 6 months or more</span></li>
+                </ul>
+                <a class="btn btn-black" href="order.html?package=Out%20of%20This%20World#web-development">Start a project<span class="visually-hidden">: Out of This World</span></a>
+              </article>
+            </div>
+            <div class="price-custom">
+              <div><h3>See our web work</h3><p>Restaurants, online stores and business websites we have designed and built.</p></div>
+              <a class="btn btn-line" href="portfolio.html#websites">View websites</a>
             </div>
           </section>
           </div>
@@ -483,8 +592,8 @@
     <section class="takeoff takeoff-custom dark" aria-labelledby="custom-title">
       <div class="takeoff-bg" data-parallax><img src="assets/photos/2026/11/PV-Blvd-2-1080.webp" srcset="assets/photos/2026/11/PV-Blvd-2-640.webp 640w, assets/photos/2026/11/PV-Blvd-2-1080.webp 1080w, assets/photos/2026/11/PV-Blvd-2-1920.webp 1920w, assets/photos/2026/11/PV-Blvd-2-2560.webp 2560w" sizes="100vw" width="2560" height="1911" alt="" loading="lazy" decoding="async"></div>
       <div class="wrap">
-        <h2 id="custom-title">Looking for Something Custom?</h2>
-        <p>Every project is unique. Contact us to discuss your requirements and get a custom media package.</p>
+        <h2 id="custom-title" data-edit="pricing.custom.heading1">Need a custom quote?</h2>
+        <p data-edit="pricing.custom.text1">Every project is unique. Contact us to discuss your requirements and get a custom media package.</p>
         <div class="btn-row">
           <a class="btn btn-white" href="contact.html">Contact Us</a>
         </div>
@@ -526,7 +635,6 @@
           <ul class="footer-links">
             <li><a href="pricing.html">Pricing</a></li>
             <li><a href="order.html">Place an order</a></li>
-            <li><a href="https://media.completedroneimagery.com/portal">Customer portal</a></li>
             <li><a href="contact.html">Discovery call</a></li>
           </ul>
         </nav>
@@ -541,6 +649,7 @@
             <li><a href="services.html#business">Business promo</a></li>
             <li><a href="services.html#food">Food photography</a></li>
             <li><a href="services.html#headshots">Professional headshots</a></li>
+            <li><a href="services.html#web-development">Web development</a></li>
           </ul>
         </nav>
       </div>

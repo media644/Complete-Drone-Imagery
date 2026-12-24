@@ -14,7 +14,7 @@ The previous navy version is kept next to this folder in `Website Code v1 (navy)
 | `order.html` | Book a shoot in five steps: service, package (and size and add ons), an open date and time, details and address, then review and pay by card or invoice |
 | `portfolio.html` | Filterable gallery of 227 photos with a full-screen viewer |
 | `about.html` | Fadi's story, key facts, our approach and how the company works |
-| `resources.html` | Media services agreement and residential pre shoot checklist, with a note that a creative process guide is coming |
+| `resources.html` | Media services agreement and residential pre shoot checklist. Creative process, privacy policy and terms of service have places ready in the admin and appear here once a file is uploaded |
 | `contact.html` | Email, phone, social links and a contact form |
 
 Shared files live in `assets/`:
@@ -58,6 +58,8 @@ Then open http://localhost:4173. That shows the pages only. To try booking and t
 - **Sections open and close with the flight:** each section opens out as a growing circle from the side the drone comes from, and closes as a shrinking circle into the side it heads to. One section shows at a time: the one above has closed by the time the next has opened. Scroll back up and it all plays in reverse. On the services page each service counts as its own section. The script works this out from the page itself, so it adjusts when sections change size (an FAQ answer opening, the portfolio loading). Visitors who turn on reduced motion see every section open all the time. Links to a section (such as `services.html#food`) land it a little below the top, where it is open.
 - **Lighting:** a light slowly circles the drone so highlights move across its glossy shell, the front navigation lights glow and the rear lights double-flash like a real drone's strobes.
 
+**Keeping clear of the words.** When the page stops moving, the drone looks for the nearest spot free of text, buttons and pictures and glides over to it (`findRoom` in `drone3d.js`). On the home page it flies round the right of the "Who we are" heading; on narrow screens it dims there instead.
+
 ## Motion and spotlight
 
 `assets/js/motion.js` runs on every page.
@@ -94,13 +96,22 @@ Then open http://localhost:4173. That shows the pages only. To try booking and t
 1. **Contact form.** Messages go to `api/contact.php`, which saves them under Inquiries in the admin and emails the company. A hidden `website` field catches spam robots.
 2. **Photos and PDFs.** All photos and both PDFs live in `assets/` with the site, so nothing loads from the old WordPress site any more and it can be switched off safely. The social share picture (`og:image`) points at `https://completedroneimagery.com/assets/img/share.jpg`, which starts working once the domain points at this site.
 3. **Three.js.** The 3D library loads from `cdn.jsdelivr.net`. To host it yourself, download `three.module.js` and the `examples/jsm` folder for version 0.160.0 and point the import map at your copies.
-4. **Copy to confirm with the client.** The service descriptions, the "Why one company beats three" comparison, the FAQ answers and the ordering steps were written from the existing website and the service sheet. Check that they match what's actually offered. The ordering steps assume edited media is delivered through the customer portal.
+4. **Copy to confirm with the client.** The service descriptions, the "Why one company beats three" comparison, the FAQ answers and the ordering steps were written from the existing website and the service sheet. Check that they match what's actually offered. The ordering steps say clients get an email when their media is ready to download, which is how the Media Services Agreement describes it. No portal is named, because the client no longer uses Aryeo.
 5. **Booking.** Follow "Hosting and setup" in the Admin-Dashboard README, then place a test booking by card (Stripe test mode) and one by invoice.
-6. **Product Promo in the portal.** The site doesn't offer Product Promo, but the Aryeo portal's picker page (`media.completedroneimagery.com/order`) still lists it. Hide that order form in Aryeo so visitors who go to the portal directly don't see it.
+6. **No customer portal.** The client asked for every Aryeo portal link to be removed. Don't link to `media.completedroneimagery.com` again.
+
+## Text and documents the client can change
+
+The client changes words and documents in the admin (Website text, Documents), with no code. `assets/js/content.js` runs on every page and puts the changes in place; if the admin can't be reached, the page shows its own text.
+
+- Every editable piece of text has a `data-edit="page.section.name"` key. After adding or changing text in the HTML, run `python3 tools/content-fields.py` from this folder: it gives new text a key (existing keys never change) and rewrites `app/content-fields.json` in the Admin Dashboard folder. Push both repos.
+- The Resources page's list in `resources.html` is the fallback. The admin's Documents page redraws it.
+- Prices are changed in the admin under Services and prices. The pricing, order and Services pages all follow it.
+- Photos aren't editable in the admin.
 
 ## Booking and payments
 
-Booking runs on the site itself, through the booking system and admin dashboard kept in the separate repo `media644/Admin-Dashboard` (the `Admin Dashboard` folder next to this one). Its README explains how booking works, the admin, and the hosting setup. Aryeo stays for the customer portal and photo delivery (the order page links to the portal login).
+Booking runs on the site itself, through the booking system and admin dashboard kept in the separate repo `media644/Admin-Dashboard` (the `Admin Dashboard` folder next to this one). Its README explains how booking works, the admin, and the hosting setup.
 
 - **Pages that use it:** `order.html` (booking in five steps), `pricing.html` (prices saved in the admin, through `prices-live.js`) and `contact.html` (messages go to `api/contact.php`).
 - **Where it is:** the `cdi-api` tag near the top of those three pages holds the booking system's address (on Vercel, its own project, such as `https://complete-drone-imagery-admin.vercel.app/`). Leave it empty when both are on the same site.
@@ -125,7 +136,7 @@ The home page's "Recent work" carousel is a fixed list of 10 photos in `index.ht
 
 ## Design notes
 
-- **Colors:** strictly black and white, matching the logo and the previous WordPress site. Black `#000`, white `#fff`, light grey sections `#f1f1f1` and the logo's grey `#a7a7a7` for secondary text. Photos used as section backgrounds are shown in black and white; the home hero photo also has a soft, see-through black shadow along its four edges (`.hero::after` in `styles.css`), which turns fully black only at the bottom edge so the photo runs smoothly into the next section; portfolio photos stay in full color.
+- **Colors:** strictly black and white, matching the logo and the previous WordPress site. Black `#000`, white `#fff`, light grey sections `#f1f1f1` and the logo's grey `#a7a7a7` for secondary text. Photos are always in their own colors, including the ones behind text, which are only darkened enough for the words to read. The home hero photo has a soft, see-through black shadow along its four edges (`.hero::after` in `styles.css`), which turns fully black at the bottom so the photo runs smoothly into the next section. The big closing photos (`.takeoff::after`) dissolve the same way at the sides, top and bottom; set how bright one is with `--photo-light`.
 - **Type:** Michroma (wide and technical, like the logo lettering) for headings, Archivo for body text. Both are from Google Fonts.
 - **Layout:** a floating pill-shaped menu, sticky service cards that stack as you scroll, a 3D carousel for recent work, and a footer with the logo centred on its own row above four columns of links.
 
@@ -156,7 +167,7 @@ Prices are changed in the admin (Services and prices). The pricing page draws it
 - **Real estate add ons** are in the block with `id="add-ons"`.
 - **Links:** each category has its own address, such as `pricing.html#sports` or `pricing.html#event-videography`.
 - **Order now** opens the booking page on that service with the package (and property size) already picked.
-- **Food Photography** has no prices yet: it says "Prices coming soon" with links to book online or ask for a quote. Add the prices in the admin when the price sheet arrives.
+- **Food Photography** has its prices from the December 2026 price sheet. Change them in the admin under Services and prices.
 - **Custom quote boxes** (such as "Over 40 people") are set for each price group in the admin.
 - **Prices count up from $0** as you scroll down to them and when a category is opened; picking a property size runs them from the old price to the new one. For visitors who have reduced motion turned on, they just show. The speed is `LENGTH` in `pricing.js` (milliseconds).
 - **The drone** flies behind the cards on this page (`data-drone-behind`), so it never covers a price. Below 1240px wide there's no margin for it, so it fades out while the prices fill the screen and comes back after them.
