@@ -59,11 +59,18 @@
   var pinned = window.matchMedia("(min-width: 761px) and (prefers-reduced-motion: no-preference)");
   var ticking = false;
 
-  var oneColumn = window.matchMedia("(max-width: 860px)"); // same as the CSS
+  // On phones and small tablets a card can be taller than the screen. The CSS holds each one
+  // when its last button is on screen, and it needs the height of the cards for that.
+  var stack = document.querySelector(".stack");
+  function measureStack() {
+    if (!stack || !stackCards.length) return;
+    stack.classList.toggle("is-stacking", !reduceMotion);
+    stack.style.setProperty("--card-h", stackCards[0].offsetHeight + "px"); // all the same height
+    requestTick();
+  }
   function updateStack() {
     if (reduceMotion) return;
     var vh = window.innerHeight;
-    var stacked = !oneColumn.matches; // on phones the cards follow each other, nothing covers them
     stackCards.forEach(function (card, i) {
       var next = stackCards[i + 1];
       var top = parseFloat(getComputedStyle(card).top) || 0;
@@ -71,7 +78,7 @@
       // reached its spot, like a camera finding its framing
       var own = card.getBoundingClientRect().top;
       card.style.setProperty("--arrive", clamp((vh - own) / Math.max(1, vh - top), 0, 1).toFixed(3));
-      if (!next || !stacked) { card.style.transform = card.style.filter = ""; return; }
+      if (!next) { card.style.transform = card.style.filter = ""; return; }
       var nt = next.getBoundingClientRect().top;
       // 0 while the next card is below the fold, 1 once it has fully covered this one
       var p = clamp((vh - nt) / (vh - top), 0, 1);
@@ -132,6 +139,11 @@
   window.addEventListener("scroll", requestTick, { passive: true });
   window.addEventListener("resize", requestTick);
   if (workStage) workStage.addEventListener("scroll", requestTick, { passive: true });
+  if (stack) {
+    measureStack();
+    if ("ResizeObserver" in window) new ResizeObserver(measureStack).observe(stack);
+    else window.addEventListener("resize", measureStack);
+  }
 
   // Tabbing to a card in the pinned strip scrolls the page to the point where it's centred
   if (workTrack) workTrack.addEventListener("focusin", function (e) {
@@ -178,24 +190,6 @@
       slide(e.deltaX);
     }, { passive: false });
   }
-
-  // "Swipe Left" hints: only while there is something further along to swipe to
-  document.querySelectorAll("[data-swipe-hint]").forEach(function (hint) {
-    var box = document.querySelector(hint.getAttribute("data-swipe-hint"));
-    if (!box) return;
-    var check = function () {
-      var held = box === workStage && pinned.matches;
-      var more = box.scrollWidth - box.clientWidth;
-      hint.hidden = !held && more < 12;
-      hint.classList.toggle("is-done", !held && box.scrollLeft > more - 12);
-    };
-    box.addEventListener("scroll", check, { passive: true });
-    window.addEventListener("resize", check);
-    window.addEventListener("load", check);
-    if ("ResizeObserver" in window) new ResizeObserver(check).observe(box);
-    if ("MutationObserver" in window) new MutationObserver(check).observe(box, { childList: true });
-    check();
-  });
 
   // The coverflow cards sit off to the side, where native lazy loading waits too long.
   // Start loading all of them once the section is about a screen away.

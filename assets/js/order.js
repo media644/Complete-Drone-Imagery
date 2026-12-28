@@ -678,7 +678,13 @@
      PayPal), then the other ways to pay. Right: the order summary. Amounts come from the
      server (quote.php), with sales tax for the address, and an order is only taken at the
      total shown here. Card numbers and bank logins go into Stripe's own fields.
-     A way to pay that isn't connected yet says "Opens soon" and can't be chosen. */
+
+     Every order shows every way to pay:
+     - While part of the price isn't final, nothing can be charged. The customer picks how
+       they'd like to pay, and gets the link for it with the final price.
+     - Before Stripe or PayPal is connected, the online ways say "Opens soon" and can't be
+       used. On your own computer, or with ?preview=1 in the address, they show as they will
+       look, for trying out: that preview sends nothing and takes no payment. */
   var reviewEl = $("[data-review]");
   var payMain = $("[data-pay-main]");
   var planGroup = $("[data-plan-group]");
@@ -687,6 +693,8 @@
   var expressEl = $("[data-express]");
   var walletsEl = $("[data-wallets]");
   var paypalBtn = $("[data-paypal]");
+  var soonBtns = root.querySelectorAll("[data-soon-pay]");
+  var expressNote = $("[data-express-note]");
   var payGroup = $("[data-pay-group]");
   var payLegend = $("[data-pay-legend]");
   var payEl = $("[data-pay]");
@@ -765,6 +773,12 @@
     var p = catalog.payments;
     return p.card || p.ach || p.transfer || p.paypal;
   }
+  // the preview before anything is connected: on a computer of your own, or with ?preview=1
+  var here = /^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(window.location.hostname);
+  var previewOn = params.has("preview") ? params.get("preview") !== "0" : here;
+  function preview() { return previewOn && !online(); }
+  // opened with ?preview=1, also on the live site: nothing at all is sent, not even an order to pay later
+  function lookOnly() { return preview() && params.get("preview") === "1"; }
 
   function loadQuote() {
     var body = orderBody();
@@ -789,6 +803,9 @@
 
   function drawPayment() {
     if (!cardName.value) cardName.value = val("name");
+    if (!bankName.value) bankName.value = val("name");
+    $("[data-preview]").hidden = !preview();
+    if (lookOnly()) $("[data-preview-note]").textContent = "Try every way to pay. No payment is taken here and no order is placed.";
     var company = $("#f-inv-company");
     if (!company.value) company.value = val("company");
     if (!laterCompany.value) laterCompany.value = val("company");
@@ -808,6 +825,17 @@
     }).join(docs.length > 2 ? ", " : " and ") + " before you order." : "";
   }
 
+  // on phones and tablets the summary comes first, so its details stay folded until asked for
+  var sumOpen = false;
+  reviewEl.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-sum-toggle]");
+    if (!btn) return;
+    sumOpen = !sumOpen;
+    reviewEl.classList.toggle("is-open", sumOpen);
+    btn.setAttribute("aria-expanded", String(sumOpen));
+    btn.textContent = sumOpen ? "Hide details" : "Show details";
+  });
+
   function drawSummary() {
     var found = state.pkg ? findPackage(state.pkg) : null;
     var address = [val("street") + (val("unit") ? ", " + val("unit") : ""), val("city"), val("state") + " " + val("zip")].join(", ");
@@ -816,22 +844,27 @@
       ["Address", address, 3],
       ["Contact", [val("name"), val("company"), val("email"), val("phone")].filter(Boolean).join("\n"), 3]
     ];
-    var html = '<h3>Order summary</h3><div class="sum-plan"><div><p class="sum-service">' + esc(state.name) + '</p><p class="sum-package">' +
+    var html = '<div class="sum-head"><h3>Order summary</h3><button type="button" class="review-edit sum-toggle" data-sum-toggle aria-expanded="' + sumOpen + '" aria-controls="sum-more">' + (sumOpen ? "Hide details" : "Show details") + '</button></div><div class="sum-plan"><div><p class="sum-service">' + esc(state.name) + '</p><p class="sum-package">' +
       esc(found ? found.pkg.name + (found.cat.sizes.length && state.size != null ? ", " + found.cat.sizes[state.size] : "") : "Price confirmed after booking") +
-      '</p></div><button type="button" class="review-edit" data-step-to="1">Change<span class="visually-hidden"> package</span></button></div><dl class="sum-facts">';
+      '</p></div><button type="button" class="review-edit" data-step-to="1">Change<span class="visually-hidden"> package</span></button></div><div class="sum-more" id="sum-more"><dl class="sum-facts">';
     rows.forEach(function (r) {
       html += "<div><dt>" + r[0] + "</dt><dd>" + esc(r[1]) + '</dd><button type="button" class="review-edit" data-step-to="' + r[2] + '">Edit<span class="visually-hidden"> ' + r[0].toLowerCase() + "</span></button></div>";
     });
     html += '</dl><dl class="review-price">';
-    (quote ? quote.lines : priceLines()).forEach(function (l) {
+    var lines = quote ? quote.lines : priceLines(), sure = 0;
+    lines.forEach(function (l) {
+      sure += l.cents || 0;
       html += "<div><dt>" + esc(l.label) + "</dt><dd>" + (l.cents == null ? '<span class="tbc">To be confirmed</span>' : money(l.cents)) + "</dd></div>";
     });
     if (quote && quote.tax > 0) html += "<div><dt>Sales tax</dt><dd>" + money(quote.tax) + "</dd></div>";
-    html += '<div class="review-total"><dt>Current total</dt><dd>' + (quote ? (quote.total == null ? "Confirmed after booking" : money(quote.total)) : quoteError ? "Not loaded" : '<span class="tbc">Adding it up</span>') + "</dd></div></dl>";
+    html += '</dl></div><dl class="review-price sum-total">';
+    if (quote && quote.total == null && sure) html += "<div><dt>Confirmed so far</dt><dd>" + money(sure) + "</dd></div>";
+    html += '<div class="review-total' + (quote && quote.total == null ? " is-unsure" : "") + '"><dt>Current total</dt><dd>' + (quote ? (quote.total == null ? "To be confirmed" : money(quote.total)) : quoteError ? "Not loaded" : '<span class="tbc">Adding it up</span>') + "</dd></div></dl>";
     html += '<div class="sum-due" data-sum-due hidden></div>';
     if (quoteError) html += '<p class="review-note" role="alert">' + esc(quoteError) + ' <button type="button" class="review-edit" data-requote>Try again</button></p>';
     if (quote && quote.total == null) html += '<p class="review-note">Part of this price needs our confirmation. We hold your time, then email you the final price and an invoice.</p>';
     reviewEl.innerHTML = html;
+    reviewEl.classList.toggle("is-open", sumOpen);
     bindStepLinks(reviewEl);
     var again = reviewEl.querySelector("[data-requote]");
     if (again) again.addEventListener("click", loadQuote);
@@ -840,24 +873,26 @@
   function drawDue() {
     var due = $("[data-sum-due]");
     if (!due) return; // the summary isn't drawn yet
-    var now = dueNow();
+    var wait = !!quote && !priced();
+    var now = wait ? 0 : dueNow();
     due.hidden = now == null;
     if (now != null) {
-      var rest = state.payment === "paylater" ? money(quote.total) + " on your invoice, due by " + laterDay()
+      var rest = wait ? "We email you the final price before you pay anything"
+        : state.payment === "paylater" ? money(quote.total) + " on your invoice, due by " + laterDay()
         : state.payment === "invoice" ? money(quote.total) + " on your invoice" + (terms() === "net30" ? "" : ", due in " + catalog.payments.invoice_days + " days")
         : state.plan === "deposit" ? money(quote.total - quote.deposit) + " before we deliver your media"
         : state.payment === "transfer" ? "Send it within " + catalog.payments.transfer_days + " business days" : "";
       due.innerHTML = "<p><span>Due today</span><strong>" + money(state.payment === "transfer" ? 0 : now) + "</strong></p>" +
-        (state.payment === "transfer" ? "<p><span>" + (state.plan === "deposit" ? "Deposit by transfer" : "By transfer") + "</span><strong>" + money(now) + "</strong></p>" : "") +
+        (state.payment === "transfer" && !wait ? "<p><span>" + (state.plan === "deposit" ? "Deposit by transfer" : "By transfer") + "</span><strong>" + money(now) + "</strong></p>" : "") +
         (rest ? "<small>" + rest + "</small>" : "");
     }
-    barLabel.textContent = state.payment === "transfer" ? "To transfer" : "Due today";
-    barTotal.textContent = now == null ? (quote ? "Price to confirm" : "") : money(now);
+    barLabel.textContent = state.payment === "transfer" && !wait ? "To transfer" : "Due today";
+    barTotal.textContent = now == null ? "" : money(now);
   }
 
   /* ---- the full amount or a deposit ---- */
   function drawPlan() {
-    var show = priced() && quote.deposit > 0 && online();
+    var show = priced() && quote.deposit > 0 && (online() || preview());
     planGroup.hidden = !show;
     if (!show) { if (quote) state.plan = "full"; return; }
     var pct = quote.deposit_percent;
@@ -895,26 +930,34 @@
   function ways() {
     var p = catalog.payments;
     var out = [];
-    if (priced()) {
-      // with nothing connected yet they can still be opened and read
-      var soon = !online();
-      var add = function (id, on, sub, still) { if (on || soon) out.push({ id: id, sub: soon ? "Opens soon" : sub, soon: soon ? still : "" }); };
-      add("card", p.card, "Credit or debit", "Card payments aren't open yet.");
-      add("ach", p.ach, "ACH, paid online", "Bank account payments aren't open yet.");
-      add("transfer", p.transfer, "You send it from your bank", "Bank and wire transfers aren't open yet.");
-      // PayPal is a button above; with nothing else connected it's a choice like the others
-      if (p.paypal && !p.card && !p.ach && !p.transfer) add("paypal", true, "Pay on PayPal's page");
+    if (!quote) return out;
+    var none = !online();   // nothing is connected yet
+    var wait = !priced();   // nothing can be charged yet
+    var add = function (id, on, sub, tag, still) {
+      if (!on && !none) return;
+      var soon = none && !preview();
+      out.push({ id: id, sub: sub, tag: soon ? "Opens soon" : tag, soon: soon ? still : "" });
+    };
+    add("card", p.card, "Visa, Mastercard, American Express, Discover", "Instant", "Card payments aren't open yet.");
+    add("ach", p.ach, "Connect your US bank account", "No card needed", "Bank account payments aren't open yet.");
+    if (!wait || none) {
+      add("scan", p.scan, "Scan it and pay on your phone", "On your phone", "QR code payments aren't open yet.");
+      add("transfer", p.transfer, "You send it from your bank", "1 to 3 days", "Bank and wire transfers aren't open yet.");
     }
-    if (quote && laterOn() && state.plan !== "deposit") {
-      out.push({ id: "paylater", sub: priced() ? "Invoice due in " + p.paylater_days + " days" : "After we confirm the price, with " + p.paylater_days + " days to pay" });
+    // PayPal is a button above; with nothing else connected, or nothing to pay yet, it's a choice like the others
+    if (p.paypal && (wait || (!p.card && !p.ach && !p.transfer))) add("paypal", true, "Pay on PayPal's page", "Instant");
+    if (laterOn() && state.plan !== "deposit") {
+      out.push({ id: "paylater", sub: wait ? "After we confirm the price, with " + p.paylater_days + " days to pay" : "Invoice due in " + p.paylater_days + " days", tag: p.paylater_days + " days" });
     }
-    if (quote && (!priced() || (p.invoice && state.plan !== "deposit"))) {
-      out.push({ id: "invoice", sub: priced() ? "Due in " + p.invoice_days + " days" : "After we confirm the price" });
+    if (wait || (p.invoice && state.plan !== "deposit")) {
+      out.push({ id: "invoice", sub: "For companies, schools and government", tag: "Pay later" });
     }
     return out;
   }
   function wayName(id) { return $('[data-way="' + id + '"] .pay-way-name').textContent; }
   function readyWay() { return ways().filter(function (o) { return !o.soon; })[0]; }
+  // still a look at how it will be: these ways can be tried, and send nothing
+  function trying(id) { return preview() && /^(card|ach|scan|transfer)$/.test(id); }
   function soonNote(id) { // why the chosen way can't be used yet, or ""
     var o = ways().filter(function (w) { return w.id === id; })[0];
     return (o && o.soon) || "";
@@ -923,6 +966,11 @@
   function drawWays() {
     var opts = ways();
     payGroup.hidden = !opts.length;
+    var wait = $("[data-pay-wait]");
+    wait.hidden = !quote || priced();
+    wait.textContent = "Part of your price still needs our confirmation, so nothing is charged today. " + (online() || preview()
+      ? "Choose how you'd like to pay, and we email you a secure link as soon as the price is final."
+      : "We email you the final price first, with your invoice.");
     if (opts.length && !opts.some(function (o) { return o.id === state.payment; })) {
       var first = readyWay();
       state.payment = first ? first.id : null;
@@ -932,13 +980,18 @@
       var id = el.getAttribute("data-way");
       var o = opts.filter(function (w) { return w.id === id; })[0];
       el.hidden = !o;
-      if (o) el.querySelector("[data-way-sub]").textContent = o.sub;
+      if (o) {
+        el.querySelector("[data-way-sub]").textContent = o.sub;
+        el.querySelector("[data-way-tag]").textContent = o.tag;
+        el.classList.toggle("is-soon", !!o.soon);
+      }
       var note = el.querySelector("[data-way-soon]");
       if (!note) return;
       var soon = !!(o && o.soon), other = soon && readyWay();
       note.hidden = !soon;
       note.innerHTML = soon ? esc(o.soon) + (other ? ' To order today, <button type="button" class="way-switch" data-switch="' + other.id + '">choose ' + esc(wayName(other.id)) + "</button>." : "") : "";
-      each(el.querySelectorAll("[data-when-open]"), function (f) { f.hidden = soon; });
+      var shut = soon || (!priced() && !preview()); // nothing to fill in until there is something to pay
+      each(el.querySelectorAll("[data-when-open]"), function (f) { f.hidden = shut; });
     });
     drawExpress();
     drawPanels();
@@ -949,10 +1002,12 @@
     state.payment = id;
     openWay = id;
     showError(4, "");
+    told("");
     keepInView($('[data-way="' + id + '"]'), before);
     drawPanels();
   }
   payEl.addEventListener("change", function (e) { if (e.target.name === "payment") chooseWay(e.target.value); });
+  payEl.addEventListener("input", function () { told(""); });
   // the chosen one again: closes its details, or opens them
   payEl.addEventListener("click", function (e) {
     var other = e.target.closest("[data-switch]");
@@ -975,16 +1030,21 @@
 
   function drawExpress() {
     var p = catalog.payments;
-    var paypal = priced() && p.paypal && (p.card || p.ach || p.transfer);
+    var none = !!quote && !online(); // stand-ins until Stripe and PayPal draw or take over their buttons
+    var paypal = none || (priced() && p.paypal && (p.card || p.ach || p.transfer));
     var wallets = priced() && p.wallets;
     if (wallets) mountWallets();
     var any = wallets && groups.wallet && groups.wallet.any;
+    each(soonBtns, function (b) { b.hidden = !none; });
     paypalBtn.hidden = !paypal;
     walletsEl.classList.toggle("is-empty", !any);
     // until the browser says which wallets it has, their holder is there but takes no room
     expressEl.hidden = !(paypal || wallets);
     expressEl.classList.toggle("is-empty", !(paypal || any));
-    payLegend.textContent = paypal || any ? "Or pay another way" : "How would you like to pay?";
+    expressEl.classList.toggle("is-soon", none && !preview());
+    expressNote.hidden = !(none && !preview());
+    expressNote.textContent = "Apple Pay, Google Pay and PayPal open soon.";
+    payLegend.textContent = paypal || any ? "Or choose another way to pay" : "How would you like to pay?";
   }
 
   function drawPanels() {
@@ -999,20 +1059,25 @@
       drawFacts(id, el.querySelector("[data-way-facts]"));
     });
     var onPage = !!p.publishable_key;
-    var soon = soonNote(state.payment);
-    if ((state.payment === "card" || state.payment === "ach") && !soon) {
-      var panel = $('[data-pay-panel="' + state.payment + '"]');
+    var open = priced() && online();
+    if (open && state.payment === "card") {
+      var panel = $('[data-pay-panel="card"]');
       var holder = panel.querySelector("[data-fields]");
       each(panel.querySelectorAll("[data-on-page]"), function (el) { el.hidden = !onPage; });
-      if (onPage) mountFields(state.payment, holder);
+      if (onPage) mountFields("card", holder);
       else holder.innerHTML = '<p class="card-handoff">You pay on Stripe\'s secure page next, then come back here.</p>';
-      var test = panel.querySelector("[data-test]");
-      test.hidden = !p.test_mode;
-      test.textContent = state.payment === "card"
+    }
+    $("[data-card-sample]").hidden = !preview();
+    if (open && state.payment === "ach" && onPage) getStripe().catch(function () {}); // so the bank window opens at once
+    each(root.querySelectorAll("[data-test]"), function (el) {
+      el.hidden = !(open && p.test_mode);
+      el.textContent = el.closest("[data-pay-panel]").getAttribute("data-pay-panel") === "card"
         ? "Test mode: no real payment is taken. Use the card 4242 4242 4242 4242 with any future date and any security code."
         : "Test mode: no real payment is taken. Choose a test bank in Stripe's window.";
-    }
-    if (priced()) drawTransfer();
+    });
+    drawBank();
+    drawScan();
+    if (quote) { drawTransfer(); drawTransferSample(); }
     if (quote) { drawInvoice(); drawLaterNote(); }
     drawDue();
     updateSubmit();
@@ -1026,10 +1091,13 @@
     if (priced()) {
       if (id === "card") rows = [["You pay", money(charge())], ["When", "Today, with your order"]];
       if (id === "ach") rows = [["You pay", money(charge())], ["When", "Today, with your order"], ["Bank takes", "Up to 4 business days"]];
+      if (id === "scan") rows = [["You pay", money(charge())], ["When", "Today, on your phone"]];
+      if (id === "paypal") rows = [["You pay", money(charge())], ["When", "Today, with your order"]];
       if (id === "transfer") rows = [["You send", money(charge())], ["When", "Within " + p.transfer_days + " business days"]];
       if (id === "paylater") rows = [["Due today", money(0)], ["Your invoice", money(quote.total)], ["Due by", laterDay()]];
       if (id === "invoice") rows = [["Due today", money(0)], ["Your invoice", money(quote.total)], ["Due", terms() === "net30" ? "In 30 days, once approved" : "By " + invoiceDay()]];
     }
+    if (quote && !priced() && !/^(paylater|invoice)$/.test(id)) rows = [["Due today", money(0)], ["You pay", "Once the price is final"]];
     box.hidden = !rows.length;
     box.innerHTML = rows.map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + esc(r[1]) + "</dd></div>"; }).join("");
   }
@@ -1038,9 +1106,282 @@
     var p = catalog.payments;
     $("[data-transfer-steps]").innerHTML = [
       "Place your order. Your time is held and you get the bank details and a payment reference right away, here and by email.",
-      "Send " + money(charge()) + " from your bank by ACH or wire within " + p.transfer_days + " business days, with that reference.",
+      "Send " + (priced() ? money(charge()) : "the final amount") + " from your bank by ACH or wire within " + p.transfer_days + " business days, with that reference.",
       "We email you when it arrives. ACH can take 1 to 3 business days, and a wire usually arrives the same day."
     ].map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("");
+  }
+
+  // the preview shows where the bank details will be, with numbers that can't be mistaken for real ones
+  function drawTransferSample() {
+    var box = $("[data-transfer-sample]");
+    box.hidden = !preview();
+    if (!box.hidden && !box.innerHTML) {
+      box.innerHTML = '<h3 class="panel-title">Where to send it</h3>' + detailRows([["Account name", "Complete Drone Imagery LLC"], ["Routing number", "000000000 (sample)"],
+        ["Account number", "0000 0000 0000 (sample)"], ["Payment reference", "Your order number"]]);
+    }
+  }
+
+  /* ---- pay by bank ----
+     The list only finds the bank's name. Signing in happens in Stripe's own window
+     (Financial Connections), which knows every bank it can reach; the payment is then
+     confirmed here, under the words that allow the debit. */
+  var BANKS = ("Chase|Bank of America|Wells Fargo|Citibank|Capital One|U.S. Bank|PNC Bank|Truist|TD Bank|" + // these nine show first
+    "Achieva Credit Union|Addition Financial Credit Union|Alliant Credit Union|Ally Bank|America First Credit Union|American Express|Ameris Bank|Arvest Bank|Associated Bank|Axos Bank|" +
+    "BankUnited|Bank OZK|BECU|BMO|Charles Schwab Bank|Chime|Citizens Bank|City National Bank|Community First Credit Union|Discover|EverBank|Fairwinds Credit Union|Fidelity|" +
+    "Fifth Third Bank|First Citizens Bank|First Federal Bank|First Horizon Bank|First Tech Federal Credit Union|Florida Credit Union|Frost Bank|Golden 1 Credit Union|GTE Financial|" +
+    "Hancock Whitney|Huntington Bank|JAX Federal Credit Union|KeyBank|M&T Bank|Marcus by Goldman Sachs|Mercury|MIDFLORIDA Credit Union|Morgan Stanley|Mountain America Credit Union|" +
+    "Navy Federal Credit Union|Old National Bank|PenFed Credit Union|Regions Bank|Santander Bank|SchoolsFirst Federal Credit Union|Seacoast Bank|SoFi|SouthState Bank|" +
+    "Space Coast Credit Union|State Employees' Credit Union|Suncoast Credit Union|Synchrony Bank|USAA|Valley Bank|VyStar Credit Union|Webster Bank|Zions Bank").split("|");
+  var OTHER_BANK = "Another bank";
+  var bank = "";          // the name chosen
+  var bankAll = false;    // every bank on the list, or the first nine
+  var linked = null;      // the account chosen in Stripe's window: {ref, name, last4}
+  var bankName = $("#f-bank-name");
+  var bankSearch = $("#f-bank-search");
+  var banksEl = $("[data-banks]");
+  var linkedEl = $("[data-bank-linked]");
+  function isLinked() { return !!(linked && pending && pending.ref === linked.ref); }
+  function initials(name) {
+    if (name === OTHER_BANK) return "+";
+    if (/^[A-Z&.]{2,4}\b/.test(name)) return name.split(" ")[0].replace(/\./g, "").replace(/[^A-Z&]/g, "").slice(0, 4);
+    var w = name.replace(/\b(of|by|and)\b/g, "").split(/\s+/).filter(Boolean);
+    if (w.length > 1 && /^(Bank|Credit)$/.test(w[1])) w.length = 1;
+    return (w.length > 1 ? w[0][0] + w[1][0] : name.slice(0, 2)).toUpperCase();
+  }
+  // other names people type for the same bank
+  var ALSO = { "Chase": "jp morgan chase", "Bank of America": "bofa boa", "Citibank": "citigroup", "Truist": "bbt suntrust", "U.S. Bank": "usbank", "BMO": "harris bank of the west", "Charles Schwab Bank": "td ameritrade", "First Citizens Bank": "silicon valley svb", "PenFed Credit Union": "pentagon", "M&T Bank": "mt peoples united" };
+  function plain(t) { return t.toLowerCase().replace(/[^a-z0-9]/g, ""); }
+  function drawBanks() {
+    var q = plain(bankSearch.value);
+    var list = q ? BANKS.filter(function (b) { return plain(b).indexOf(q) > -1 || plain(ALSO[b] || "").indexOf(q) > -1; }) : bankAll ? BANKS.slice() : BANKS.slice(0, 9);
+    if (!q && bank && bank !== OTHER_BANK && list.indexOf(bank) < 0) list.unshift(bank);
+    list.push(OTHER_BANK);
+    banksEl.innerHTML = list.map(function (b) {
+      return '<label class="bank-tile"><input type="radio" name="bank" value="' + esc(b) + '"' + (b === bank ? " checked" : "") + '><span><i aria-hidden="true">' + esc(initials(b)) + "</i><b>" + esc(b) +
+        (b === OTHER_BANK ? "<small>" + (q && list.length === 1 ? "Not on this short list? Find it in the secure window" : "Find yours in the secure window") + "</small>" : "") + "</b></span></label>";
+    }).join("");
+    banksEl.classList.toggle("is-all", bankAll && !q);
+    var all = $("[data-bank-all]");
+    all.hidden = !!q;
+    all.textContent = bankAll ? "Show fewer" : "Show all banks";
+    all.setAttribute("aria-expanded", String(bankAll));
+    if (q) say(list.length === 1 ? "No bank with that name on the list" : (list.length - 1) + " found");
+  }
+  function drawBank() {
+    if (!banksEl.innerHTML) drawBanks();
+    var on = isLinked();
+    $("[data-bank-pick]").hidden = on || !(preview() || (priced() && catalog.payments.ach && catalog.payments.publishable_key));
+    $("[data-bank-transfer]").hidden = !ways().some(function (w) { return w.id === "transfer"; });
+    linkedEl.hidden = !on;
+    if (on) {
+      var pay = money(charge());
+      linkedEl.innerHTML = '<div class="bank-account"><i aria-hidden="true">' + esc(initials(linked.name)) + "</i><p><b>" + esc(linked.name) + "</b>" + (linked.last4 ? "<span>Account ending in " + esc(linked.last4) + "</span>" : "") +
+        '</p><button type="button" class="way-switch" data-bank-change>Change</button></div><p class="bank-mandate">By clicking Pay ' + pay + ", you authorize Complete Drone Imagery LLC to debit the bank account specified above for any amount owed for charges arising from your use of Complete Drone Imagery LLC's services and/or purchase of products from Complete Drone Imagery LLC, pursuant to Complete Drone Imagery LLC's website and terms, until this authorization is revoked. You may amend or cancel this authorization at any time by providing notice to Complete Drone Imagery LLC with 30 (thirty) days notice.</p>";
+    }
+  }
+  bankSearch.addEventListener("input", drawBanks);
+  banksEl.addEventListener("change", function (e) { bank = e.target.value; showError(4, ""); updateSubmit(); });
+  $("[data-bank-all]").addEventListener("click", function () { bankAll = !bankAll; drawBanks(); });
+  bankName.addEventListener("input", function () { if (bankName.getAttribute("aria-invalid")) checkBankName(); });
+  linkedEl.addEventListener("click", function (e) {
+    if (!e.target.closest("[data-bank-change]")) return;
+    linked = null;
+    dropPending().catch(function () {});
+    drawPanels();
+    bankSearch.focus();
+  });
+  function checkBankName() { // a bank debit needs a first and a last name
+    var ok = /\S{2,}\s+(.*\s)?\S{2,}/.test(bankName.value.trim());
+    fieldError(bankName, ok ? "" : bankName.getAttribute("data-msg"));
+    return ok;
+  }
+  function checkBank() {
+    if (isLinked()) return true;
+    if (!bank) {
+      showError(4, "Choose your bank first.");
+      banksEl.querySelector("input").focus();
+      return false;
+    }
+    if (checkBankName()) return true;
+    bankName.focus();
+    return false;
+  }
+
+  function payByBank() {
+    var p = null;
+    busy("Connecting your bank");
+    getStripe().then(function () { return placeOrder("ach", true); }).then(function (placed) {
+      p = placed;
+      if (!p) return false;
+      if (p.amount !== charge()) throw changedPrice();
+      if (isLinked()) return true;
+      busy("Opening your bank");
+      return stripe.collectBankAccountForPayment({
+        clientSecret: p.secret,
+        params: { payment_method_type: "us_bank_account", payment_method_data: { billing_details: { name: bankName.value.trim(), email: val("email") } } },
+        expand: ["payment_method"]
+      }).then(function (r) {
+        if (r.error) throw r.error;
+        if (r.paymentIntent.status === "requires_payment_method") throw new Error("The bank window was closed before you finished. Nothing was charged. Try again, or choose another way to pay.");
+        var us = (r.paymentIntent.payment_method && r.paymentIntent.payment_method.us_bank_account) || {};
+        linked = { ref: p.ref, name: us.bank_name || (bank === OTHER_BANK ? "Your bank account" : bank), last4: us.last4 || "" };
+        busy("");
+        drawPanels();
+        linkedEl.focus({ preventScroll: true });
+        say("Your bank account is connected. Check it, then pay.");
+        return false; // they see the account and the words that allow the debit, then pay
+      });
+    }).then(function (go) {
+      if (!go) return null;
+      busy("Paying " + money(p.amount));
+      return stripe.confirmUsBankAccountPayment(p.secret).then(function (r) {
+        if (r.error) throw r.error;
+        if (/^(processing|succeeded)$/.test(r.paymentIntent.status)) return finish(p.ref, p.token, p.pi);
+        throw new Error("Your bank didn't accept this payment, and nothing was charged. Try another account, or choose another way to pay.");
+      });
+    }).catch(function (err) {
+      if (err.payment_intent && /^(succeeded|processing)$/.test(err.payment_intent.status)) return finish(p.ref, p.token, p.pi);
+      if (isLinked()) { linked = null; }
+      failed(timedOut(err));
+      drawPanels();
+    });
+  }
+
+  /* ---- a QR code: the order is held, and the code opens it on a phone to pay there ---- */
+  var SCAN_FOR = 40 * 60000; // as long as the server holds the time
+  var scanTimer = 0;
+  function scanning() { return !!(pending && pending.link); }
+  function drawScan() {
+    var on = scanning(), code = $("[data-scan-code]"), wait = $("[data-scan-wait]");
+    var text = on ? pending.link : preview() ? "https://completedroneimagery.com" : "";
+    if (code.getAttribute("data-of") !== text) {
+      code.setAttribute("data-of", text);
+      code.innerHTML = text ? window.cdiQr(text) + (on ? "" : '<span class="scan-sample">Sample</span>') : '<p>Your code appears here</p>';
+    }
+    code.classList.toggle("is-empty", !text);
+    wait.hidden = !(on || preview());
+    if (on) wait.innerHTML = '<span class="spin" aria-hidden="true"></span> <span>Waiting for your payment of <strong>' + money(pending.amount) + "</strong>. We hold your time until " + esc(pending.until) + ".</span>";
+    else wait.textContent = "This is a sample code. Yours is made for each order once the Stripe account is connected.";
+    $("[data-scan-actions]").hidden = !on;
+  }
+  function startScan() {
+    busy("Making your QR code");
+    placeOrder("card", false, true).then(function (p) {
+      if (!p) return;
+      busy("");
+      drawPanels();
+      say("Your QR code is ready. Scan it with your phone to pay.");
+      watchScan();
+    }).catch(failed);
+  }
+  // asks now and then whether the phone has paid
+  function watchScan() {
+    clearTimeout(scanTimer);
+    if (!scanning()) return;
+    var p = pending;
+    scanTimer = setTimeout(function () {
+      if (pending !== p) return;
+      api("booking.php?ref=" + encodeURIComponent(p.ref) + "&t=" + encodeURIComponent(p.token)).then(function (d) {
+        if (pending !== p || working) return watchScan();
+        if (d.booking.status === "cancelled") {
+          pending = null;
+          keep(null);
+          lastKey = "";
+          drawPanels();
+          return showError(4, "This QR code ran out, and nothing was charged. Make a new one, or choose another way to pay.");
+        }
+        if (!d.booking.can_pay) return finish(p.ref, p.token, "");
+        watchScan();
+      }, watchScan);
+    }, document.hidden ? 15000 : 6000);
+  }
+  $("[data-scan-copy]").addEventListener("click", function (e) {
+    if (!scanning()) return;
+    var btn = e.currentTarget, link = pending.link;
+    if (!navigator.clipboard) return window.prompt("Copy this:", link);
+    navigator.clipboard.writeText(link).then(function () {
+      btn.textContent = "Link copied";
+      say("Link copied");
+      setTimeout(function () { btn.textContent = "Copy the payment link"; }, 1800);
+    }, function () { window.prompt("Copy this:", link); });
+  });
+  $("[data-scan-stop]").addEventListener("click", function () {
+    dropPending().then(function (paid) {
+      if (paid) return;
+      drawPanels();
+      $('input[name="payment"]:checked').focus({ preventScroll: true });
+    }).catch(failed);
+  });
+
+  /* ---- the preview: the card form checks what is typed, like the real one, and sends nothing ---- */
+  var sCard = $("#s-card"), sExp = $("#s-exp"), sCvc = $("#s-cvc"), sZip = $("#s-zip"), sCountry = $("#s-country"), brandEl = $("[data-card-brand]");
+  var CARDS = [["American Express", /^3[47]/, [15], 4], ["Visa", /^4/, [13, 16, 19], 3], ["Mastercard", /^(5[1-5]|2[2-7])/, [16], 3], ["Discover", /^(6011|64[4-9]|65)/, [16, 19], 3]];
+  function digits(el) { return el.value.replace(/\D/g, ""); }
+  function cardKind() { var n = digits(sCard); return CARDS.filter(function (c) { return c[1].test(n); })[0] || null; }
+  // puts the spaces in while typing, and leaves the cursor after the same digit
+  function reshape(el, shape) {
+    var before = el.value.slice(0, el.selectionStart).replace(/\D/g, "").length;
+    var v = shape(digits(el)), at = 0;
+    if (v === el.value) return;
+    el.value = v;
+    for (var seen = 0; at < v.length && seen < before; at++) if (/\d/.test(v[at])) seen++;
+    el.setSelectionRange(at === v.length || seen < before ? v.length : at, at === v.length || seen < before ? v.length : at);
+  }
+  sCard.addEventListener("input", function () {
+    var kind = cardKind(), amex = kind && kind[0] === "American Express";
+    reshape(sCard, function (n) { return amex ? n.slice(0, 15).replace(/^(\d{4})(\d{1,6})?(\d{1,5})?$/, function (m, a, b, c) { return [a, b, c].filter(Boolean).join(" "); }) : n.slice(0, 19).replace(/(\d{4})(?=\d)/g, "$1 "); });
+    brandEl.textContent = kind ? kind[0] : "";
+    if (sCard.getAttribute("aria-invalid")) fieldError(sCard, "");
+  });
+  sExp.addEventListener("input", function (e) {
+    var gone = /^delete/.test(e.inputType || "");
+    reshape(sExp, function (n) {
+      if (/^[2-9]/.test(n)) n = "0" + n;
+      n = n.slice(0, 4);
+      return n.length > 2 ? n.slice(0, 2) + " / " + n.slice(2) : n.length === 2 && !gone ? n + " / " : n;
+    });
+    if (!gone && digits(sExp).length <= 2) sExp.setSelectionRange(sExp.value.length, sExp.value.length);
+    if (sExp.getAttribute("aria-invalid")) fieldError(sExp, "");
+  });
+  sCvc.addEventListener("input", function () { reshape(sCvc, function (n) { return n.slice(0, 4); }); fieldError(sCvc, ""); });
+  sZip.addEventListener("input", function () { fieldError(sZip, ""); });
+  sCountry.addEventListener("change", function () {
+    var us = sCountry.selectedIndex === 0;
+    $("[data-zip-label]").textContent = us ? "ZIP code" : "Postal code";
+    sZip.placeholder = us ? "Billing ZIP" : "Billing postal code";
+    fieldError(sZip, "");
+  });
+  function checkSample() {
+    var n = digits(sCard), kind = cardKind(), sum = 0;
+    for (var i = 0; i < n.length; i++) { var d = +n[n.length - 1 - i] * (i % 2 ? 2 : 1); sum += d > 9 ? d - 9 : d; }
+    var e = digits(sExp), month = +e.slice(0, 2), today = new Date();
+    var late = (2000 + +e.slice(2)) * 12 + month < today.getFullYear() * 12 + today.getMonth() + 1;
+    var bad = [
+      [cardName, cardName.value.trim() ? "" : cardName.getAttribute("data-msg")],
+      [sCard, !n ? "Enter your card number." : !kind || kind[2].indexOf(n.length) < 0 ? "Your card number is incomplete." : sum % 10 ? "Your card number isn't right. Check it and try again." : ""],
+      [sExp, e.length < 4 ? "Enter the month and year on the card." : month < 1 || month > 12 ? "The month is 01 to 12." : late ? "This card has expired." : ""],
+      [sCvc, digits(sCvc).length < (kind ? kind[3] : 3) ? "Enter the " + (kind ? kind[3] : 3) + " digit code on the card." : ""],
+      [sZip, sCountry.selectedIndex === 0 ? (/^\d{5}(-\d{4})?$/.test(sZip.value.trim()) ? "" : "Enter a 5 digit ZIP code.") : (sZip.value.trim() ? "" : "Enter your postal code.")]
+    ].filter(function (f) { fieldError(f[0], f[1]); return f[1]; });
+    if (bad.length) bad[0][0].focus();
+    return !bad.length;
+  }
+  var tellEl = $("[data-told]");
+  function told(msg) { tellEl.hidden = !msg; tellEl.textContent = msg; }
+  function tryOut(way) {
+    if (way === "card" && !checkSample()) return;
+    if (way === "ach" && !checkBank()) return;
+    var name = bank && bank !== OTHER_BANK ? bank : "your bank";
+    told({
+      card: "The card form is filled in correctly.",
+      ach: "Stripe's secure window opens here to sign in to " + name + ".",
+      scan: "Your order's own QR code appears here, and this page waits for the payment.",
+      transfer: "The order is placed here, and the bank details appear with a payment reference.",
+      paypal: "PayPal's secure page opens here.",
+      paylater: "Your time is booked here, and your invoice is emailed with " + catalog.payments.paylater_days + " days to pay.",
+      invoice: "Your time is booked here, and your invoice is emailed."
+    }[way] || way + " opens here on phones and browsers that have it.");
+    tellEl.textContent += " This is a preview: no payment was taken and no order was placed.";
   }
 
   /* ---- book now, pay later: an invoice in the brokerage's name ---- */
@@ -1083,29 +1424,31 @@
     $("[data-invoice-note]").textContent = net
       ? "We look at each Net 30 request ourselves. Your time is held meanwhile. Once we approve it, we email your invoice, due in 30 days."
       : priced()
-        ? "We email your invoice right away as a PDF, with a secure link to pay it online. It's due by " + day + ", and always before we deliver your finished media."
-        : "We confirm the final price first, then email your invoice as a PDF with a secure link to pay it online.";
+        ? "We email your invoice right away as a PDF. It's due by " + day + ", and always before we deliver your finished media."
+        : "We confirm the final price first, then email your invoice as a PDF.";
   }
   each(root.querySelectorAll('input[name="terms"]'), function (el) {
     el.addEventListener("change", function () { fieldError($("#f-inv-company"), ""); drawPanels(); });
   });
-  each(root.querySelectorAll('[data-pay-panel="invoice"] input[type="text"]'), function (el) {
+  each(root.querySelectorAll('[data-pay-panel="invoice"] .field input'), function (el) {
     el.addEventListener("blur", function () { if (el.getAttribute("aria-invalid")) checkInvoice(true); });
   });
   function checkInvoice(quiet) {
-    var company = $("#f-inv-company"), ein = $("#f-inv-ein");
+    var company = $("#f-inv-company"), ein = $("#f-inv-ein"), mail = $("#f-inv-email");
     var noCompany = terms() === "net30" && !company.value.trim();
     var badEin = ein.value.trim() && !/^\d{2}-?\d{7}$/.test(ein.value.trim());
     fieldError(company, noCompany ? company.getAttribute("data-msg") : "");
+    var badMail = mail.value.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail.value.trim());
     fieldError(ein, badEin ? ein.getAttribute("data-msg") : "");
-    if (!quiet && (noCompany || badEin)) (noCompany ? company : ein).focus();
-    return !noCompany && !badEin;
+    fieldError(mail, badMail ? mail.getAttribute("data-msg") : "");
+    if (!quiet && (noCompany || badEin || badMail)) (noCompany ? company : badEin ? ein : mail).focus();
+    return !noCompany && !badEin && !badMail;
   }
 
   /* ---- Stripe's own fields, styled like the rest of the form ---- */
   var stripeJs = null;
   var stripe = null;
-  var groups = {}; // card, ach and wallet: {els, amount, ready, any}
+  var groups = {}; // card and wallet: {els, amount, ready, any}
   function loadStripe() {
     if (stripeJs) return stripeJs;
     stripeJs = new Promise(function (resolve, reject) {
@@ -1120,6 +1463,10 @@
       throw new Error("The secure payment form didn't load. Check your connection and try again, or choose another way to pay.");
     });
     return stripeJs;
+  }
+
+  function getStripe() {
+    return loadStripe().then(function (Stripe) { return stripe || (stripe = Stripe(catalog.payments.publishable_key)); });
   }
 
   var appearance = {
@@ -1156,14 +1503,12 @@
       return;
     }
     g = groups[kind] = { els: null, amount: amount, ready: false, any: false };
-    loadStripe().then(function (Stripe) {
-      if (!stripe) stripe = Stripe(catalog.payments.publishable_key);
+    getStripe().then(function () {
       g.amount = charge() || amount;
       var o = {
-        mode: "payment", amount: g.amount, currency: "usd", paymentMethodTypes: [kind === "ach" ? "us_bank_account" : "card"], appearance: appearance,
+        mode: "payment", amount: g.amount, currency: "usd", paymentMethodTypes: ["card"], appearance: appearance,
         fonts: [{ cssSrc: "https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" }]
       };
-      if (kind === "ach") o.paymentMethodOptions = { us_bank_account: { verification_method: "instant" } };
       g.els = stripe.elements(o);
       make(g);
     }).catch(function (err) { delete groups[kind]; broken(err.message); });
@@ -1178,13 +1523,13 @@
     };
     if (!groups[kind] && charge()) {
       holder.setAttribute("aria-busy", "true");
-      holder.innerHTML = '<p class="card-loading">Loading the secure ' + (kind === "ach" ? "bank" : "card") + " form</p>";
+      holder.innerHTML = '<p class="card-loading">Loading the secure card form</p>';
     }
     stripeGroup(kind, function (g) {
       var el = g.els.create("payment", {
         layout: "tabs",
         wallets: { applePay: "never", googlePay: "never", link: "never" }, // they have their own buttons above
-        defaultValues: { billingDetails: { name: (kind === "card" ? cardName.value.trim() : "") || val("name"), email: val("email"), address: { country: "US" } } }
+        defaultValues: { billingDetails: { name: cardName.value.trim() || val("name"), email: val("email"), address: { country: "US" } } }
       });
       var box = document.createElement("div");
       holder.appendChild(box);
@@ -1200,7 +1545,8 @@
     }, broken);
   }
 
-  // Apple Pay and Google Pay: Stripe shows a button only where the customer has one set up
+  // Apple Pay and Google Pay, drawn by Stripe in every browser that can use them, also
+  // when the customer still has to sign in to theirs
   function mountWallets() {
     stripeGroup("wallet", function (g) {
       var el = g.els.create("expressCheckout", {
@@ -1208,7 +1554,7 @@
         buttonTheme: { applePay: "white", googlePay: "white" },
         buttonType: { applePay: "plain", googlePay: "plain" },
         layout: { maxColumns: 2, maxRows: 2 },
-        paymentMethods: { link: "never", amazonPay: "never", paypal: "never" }
+        paymentMethods: { applePay: "always", googlePay: "always", link: "never", amazonPay: "never", paypal: "never" }
       });
       el.on("ready", function (e) {
         var m = e.availablePaymentMethods;
@@ -1233,15 +1579,20 @@
     var onPage = !!catalog.payments.publishable_key;
     submitBtn.disabled = !quote || !way;
     var words = "Place order";
+    var bankPay = way === "ach" && priced() && !soonNote(way) && (onPage || preview());
     if (!quote && !quoteError) words = "Adding up your total";
-    else if (soonNote(way)) words = "Place order";
-    else if ((way === "card" || way === "ach") && !onPage) words = "Continue to secure payment";
-    else if (way === "card" || way === "ach") words = "Pay " + money(now) + (state.plan === "deposit" ? " deposit" : "");
+    else if (soonNote(way) || !priced()) words = "Place order";
+    else if (way === "scan") words = scanning() ? "Waiting for your payment" : "Show my QR code";
+    else if (bankPay) words = isLinked() ? "Pay " + money(now) : "Continue with " + (bank && bank !== OTHER_BANK ? bank : "your bank");
+    else if ((way === "card" || way === "ach") && !onPage && !preview()) words = "Continue to secure payment";
+    else if (way === "card") words = "Pay " + money(now) + (state.plan === "deposit" ? " deposit" : "");
     else if (way === "paypal") words = "Pay " + money(now) + " with PayPal";
     else if (way === "transfer") words = "Get the bank details";
     else if (way === "invoice" && terms() === "net30") words = "Ask for Net 30";
+    else if (way === "invoice") words = "Email my invoice";
     else if (way === "paylater") words = "Book now, pay later";
-    submitBtn.innerHTML = ((way === "card" || way === "ach") && onPage && quote && !soonNote(way) ? lockSvg + " " + words : words + " " + arrowSvg);
+    if (way === "scan" && scanning()) submitBtn.disabled = true;
+    submitBtn.innerHTML = /^Pay /.test(words) && way !== "paypal" ? lockSvg + " " + words : esc(words) + " " + arrowSvg;
   }
 
   function busy(label) {
@@ -1265,6 +1616,8 @@
 
   function finish(ref, token, paid) {
     pending = null;
+    linked = null;
+    clearTimeout(scanTimer);
     keep(null);
     working = false;
     history.replaceState(null, "", "order.html?booking=" + encodeURIComponent(ref) + "&t=" + encodeURIComponent(token) + (paid ? "&paid=" + encodeURIComponent(paid) : ""));
@@ -1272,9 +1625,26 @@
     showDone(ref, token);
   }
 
+  function changedPrice() { // never charge an amount that isn't on the screen
+    var err = new Error("The amount to pay changed. Check it, then pay again.");
+    err.code = "price_changed";
+    return err;
+  }
+  // its hold ran out before it was paid: the next try places the order again
+  function timedOut(err) {
+    if (err.code !== "payment_intent_unexpected_state") return err;
+    pending = null;
+    keep(null);
+    lastKey = "";
+    return new Error("This payment timed out before it was finished. Nothing was charged. Please try again.");
+  }
+
   function failed(err) {
     busy("");
-    showError(4, err.message || "Something went wrong. Please try again.");
+    var text = err.message || "Something went wrong. Please try again.";
+    // the bank said no: Stripe gives the reason, this adds what to do next
+    if (err.type === "card_error") text += " Nothing was charged. Try another card, or choose another way to pay.";
+    showError(4, text);
     if (err.code === "price_changed") {
       // look at the new prices first
       quote = null;
@@ -1308,27 +1678,30 @@
 
   // Saves the order. The same order sent twice (a double click, a lost connection) carries
   // the same request_id, so it's made once.
-  function placeOrder(way, inPage) {
+  function placeOrder(way, inPage, scan) {
     var body = orderBody();
     body.payment = way;
     body.plan = way === "invoice" || way === "paylater" ? "full" : state.plan;
     body.agree = true;
     body.expect = quote.total;
     body.in_page = inPage;
+    if (scan) body.scan = true;
     if (way === "invoice") {
       body.company = $("#f-inv-company").value.trim() || body.company;
       body.ein = $("#f-inv-ein").value.trim();
       body.po = $("#f-inv-po").value.trim();
+      body.bill_email = $("#f-inv-email").value.trim();
+      body.bill_address = $("#f-inv-address").value.trim();
       body.terms = terms();
     }
     if (way === "paylater") body.company = laterCompany.value.trim();
     var key = JSON.stringify(body);
-    if (pending && pending.key === key && pending.secret) return Promise.resolve(pending);
+    if (pending && pending.key === key && (pending.secret || pending.link)) return Promise.resolve(pending);
     return dropPending().then(function (paid) {
       if (paid) return null;
       if (key !== lastKey) { lastKey = key; requestId = uuid(); }
       body.request_id = requestId;
-      busy(way === "invoice" || way === "paylater" || way === "transfer" ? "Placing your order" : "Holding your time");
+      busy(scan ? "Making your QR code" : way === "invoice" || way === "paylater" || way === "transfer" || !priced() ? "Placing your order" : "Holding your time");
       return post("book.php", body).then(function (res) {
         var p = { ref: res.ref, token: res.token, secret: res.client_secret, pi: res.client_secret ? res.client_secret.split("_secret_")[0] : "", amount: res.amount, key: key };
         if (res.redirect) {
@@ -1338,7 +1711,12 @@
           window.location.href = res.redirect;
           return null;
         }
-        if (!res.client_secret) { finish(p.ref, p.token, ""); return null; }
+        if (!res.client_secret && !res.link) { finish(p.ref, p.token, ""); return null; }
+        if (res.link) {
+          p.link = res.link;
+          p.amount = charge();
+          p.until = new Date(Date.now() + SCAN_FOR).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+        }
         pending = p;
         keep(p);
         return p;
@@ -1348,17 +1726,13 @@
 
   function payOnPage(kind, walletEvent) {
     var g = groups[kind];
-    busy(kind === "ach" ? "Connecting your bank" : "Checking your details");
+    busy("Checking your details");
     g.els.submit().then(function (r) {
       if (r.error) throw r.error;
-      return placeOrder(kind === "ach" ? "ach" : "card", true);
+      return placeOrder("card", true);
     }).then(function (p) {
       if (!p) return null;
-      if (p.amount !== g.amount) { // never charge an amount that isn't on the screen
-        var changed = new Error("The amount to pay changed. Check it, then pay again.");
-        changed.code = "price_changed";
-        throw changed;
-      }
+      if (p.amount !== g.amount) throw changedPrice();
       busy("Paying " + money(p.amount));
       var url = new URL("order.html", window.location.href);
       url.search = "?booking=" + encodeURIComponent(p.ref) + "&t=" + encodeURIComponent(p.token) + "&paid=" + encodeURIComponent(p.pi);
@@ -1368,13 +1742,7 @@
         if (!result.error) return finish(p.ref, p.token, p.pi);
         var done = result.error.payment_intent && /^(succeeded|processing)$/.test(result.error.payment_intent.status);
         if (done) return finish(p.ref, p.token, p.pi); // it had gone through already
-        if (result.error.code === "payment_intent_unexpected_state") {
-          pending = null; // its hold ran out: the next try places the order again
-          keep(null);
-          lastKey = "";
-          throw new Error("This payment timed out before it was finished. Nothing was charged. Please try again.");
-        }
-        throw result.error;
+        throw timedOut(result.error);
       });
     }).catch(function (err) {
       if (walletEvent && walletEvent.paymentFailed) walletEvent.paymentFailed({ reason: "fail" });
@@ -1403,7 +1771,16 @@
     busy(way === "paypal" ? "Opening PayPal" : "Placing your order");
     placeOrder(way, false).catch(failed);
   }
-  paypalBtn.addEventListener("click", function () { if (canOrder()) goElsewhere("paypal"); });
+  function soonExpress(name) { // before they're connected: say so, or show how it goes on
+    if (!preview()) { expressNote.textContent = name + " isn't open yet. Choose another way to pay below."; return true; }
+    if (canOrder()) tryOut(name === "PayPal" ? "paypal" : name);
+    return true;
+  }
+  paypalBtn.addEventListener("click", function () {
+    if (!online()) return soonExpress("PayPal");
+    if (canOrder()) goElsewhere("paypal");
+  });
+  each(soonBtns, function (b) { b.addEventListener("click", function () { soonExpress(b.getAttribute("data-soon-pay")); }); });
 
   submitBtn.addEventListener("click", function () {
     var way = state.payment;
@@ -1412,16 +1789,18 @@
     if (!canOrder()) return;
     if (!way) return showError(4, "Choose how you'd like to pay.");
     if (openWay !== way) { openWay = way; drawPanels(); } // what's still missing may be inside
-    if ((way === "card" || way === "ach") && catalog.payments.publishable_key) {
-      if (!groups[way] || !groups[way].ready) return showError(4, "The secure payment form is still loading. Try again in a moment.");
-      if (way === "card") {
-        fieldError(cardName, cardName.value.trim() ? "" : cardName.getAttribute("data-msg"));
-        if (!cardName.value.trim()) return cardName.focus();
-      }
-      return payOnPage(way);
+    if (trying(way)) return tryOut(way);
+    if (priced() && way === "scan") return startScan();
+    if (priced() && catalog.payments.publishable_key && way === "ach") { if (checkBank()) payByBank(); return; }
+    if (priced() && catalog.payments.publishable_key && way === "card") {
+      if (!groups.card || !groups.card.ready) return showError(4, "The secure payment form is still loading. Try again in a moment.");
+      fieldError(cardName, cardName.value.trim() ? "" : cardName.getAttribute("data-msg"));
+      if (!cardName.value.trim()) return cardName.focus();
+      return payOnPage("card");
     }
     if (way === "invoice" && !checkInvoice()) return;
     if (way === "paylater" && !checkLater()) return;
+    if (lookOnly()) return tryOut(way);
     goElsewhere(way);
   });
 
@@ -1487,6 +1866,7 @@
     var paid = params.get("paid") || "";
     var paypal = params.get("paypal") || "";
     var tries = 0, looks = 0, said = "";
+    var onPhone = params.get("pay") === "1"; // the QR code was scanned: go straight to the payment
     keep(null);
 
     function load() {
@@ -1513,6 +1893,8 @@
         return ["This order was cancelled", (st === "failed" ? "The payment didn't go through, so the time has been released." : "The time has been released.") + " You're welcome to choose a new time.", "Cancelled", true];
       }
       if (checking) return ["Confirming your payment", "This takes a few seconds.", "Pending", false];
+      if (onPhone && b.can_pay) return ["Opening your payment", "You pay " + (b.due_now || "") + " on Stripe's secure page, with a card, Apple Pay or Google Pay.", "Pending", false];
+      var billTo = b.email + (b.bill_email ? " and " + b.bill_email : "");
       if (b.delivery) return ["Your media is ready", "Download it below. The link is also in the email we sent to " + b.email + "." + (inv && inv.owed ? " Invoice " + inv.number + " is due by " + inv.due + "." : ""), inv && inv.state === "overdue" ? "Invoice overdue" : "Completed", !!inv && inv.state === "overdue"];
       if (b.status === "completed" && st === "paid") return ["This order is complete", "Thank you for choosing us.", "Completed", false];
       if (b.can_pay) {
@@ -1526,11 +1908,11 @@
       if (st === "expired") return ["We haven't received your transfer", b.pay_ways.length ? "Your time may be released. You can pay online now to keep it, or contact us if you've already sent it." : "Contact us if you've already sent it, or to keep your time.", "Transfer not received", true];
       if (st === "failed") return ["Your payment didn't go through", "Nothing was taken. " + (b.pay_ways.length ? "Please pay another way below to keep your booking." : "Please contact us to keep your booking."), "Payment failed", true];
       if (st === "deposit_paid" || (b.deposit && b.deposit_paid)) return ["Deposit received", again + "You're booked, thank you. " + link, "Deposit paid", false];
-      if (b.terms.request === "requested") return ["Net 30 request received", "Your time is held. We look at each request ourselves, then email your invoice to " + b.email + ".", "Pending", false];
-      if (b.total == null && !inv) return ["Order received", "We confirm the final price, then email your invoice to " + b.email + "." + (b.terms.later ? " You'll have " + b.terms.days + " days to pay it." : "") + " Your time is held for you.", "Price to confirm", false];
+      if (b.terms.request === "requested") return ["Net 30 request received", "Your time is held. We look at each request ourselves, then email your invoice to " + billTo + ".", "Pending", false];
+      if (b.total == null && !inv) return ["Order received", "We confirm the final price, then email your invoice to " + billTo + (b.pay_wish ? ", with a secure link to pay by " + b.pay_wish : "") + "." + (b.terms.later ? " You'll have " + b.terms.days + " days to pay it." : "") + " Your time is held for you.", "Price to confirm", false];
       if (inv && inv.state === "overdue") return ["Your invoice is overdue", "Invoice " + inv.number + " was due on " + inv.due + ". " + (b.pay_ways.length ? "You can pay it online below." : "Please pay it as soon as you can, or contact us."), "Overdue", true];
       if (inv) {
-        return ["You're booked", again + (inv.sent ? "Invoice " + inv.number + " was emailed to " + b.email + ". " : "Your invoice " + inv.number + " is below. ") +
+        return ["You're booked", again + (inv.sent ? "Invoice " + inv.number + " was emailed to " + billTo + ". " : "Your invoice " + inv.number + " is below. ") +
           (b.pay_ways.length ? (b.terms.later ? "Pay it online any time up to " : "Pay it online now, or any time before ") + inv.due + "." : "It's due by " + inv.due + "."), b.terms.later ? "Pay by " + inv.due : "Invoice sent", false];
       }
       return ["You're booked", "We emailed your confirmation to " + b.email + ". Your invoice follows shortly.", "Pending", false];
@@ -1567,7 +1949,7 @@
       }
       html += '<div class="order-review"><h3>Your order</h3><dl>';
       [["Order number", b.ref], ["Service", b.service + (b.package ? "\n" + b.package + (b.size ? ", " + b.size : "") : "")],
-        ["Date and time", b.date + "\n" + b.time + " Eastern Time"], ["Address", b.address], [b.terms.later ? "Payment" : "Paying by", b.payment_way]].concat(sign ? [["Agreement", sign.label + (sign.test ? " (test)" : "")]] : []).forEach(function (r) {
+        ["Date and time", b.date + "\n" + b.time + " Eastern Time"], ["Address", b.address], [b.terms.later ? "Payment" : "Paying by", b.pay_wish ? b.pay_wish.charAt(0).toUpperCase() + b.pay_wish.slice(1) + ", once the price is final" : b.payment_way]].concat(sign ? [["Agreement", sign.label + (sign.test ? " (test)" : "")]] : []).forEach(function (r) {
         html += "<div><dt>" + r[0] + "</dt><dd>" + esc(r[1]) + "</dd></div>";
       });
       html += '</dl><h3 class="review-price-title">Price</h3><dl class="review-price">';
@@ -1608,6 +1990,13 @@
       });
       if (!checking && said !== w[0]) say(w[0] + ". " + w[1]);
       if (!checking) said = w[0];
+      var go = onPhone && b.can_pay && actions.querySelector('[data-pay-again="card"]');
+      if (onPhone && !checking) { // once: coming back from the payment page doesn't open it again
+        onPhone = false;
+        params.delete("pay");
+        history.replaceState(null, "", "order.html?" + params.toString());
+      }
+      if (go) payAgain("card", go);
     }
 
     function payAgain(method, btn) {

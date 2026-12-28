@@ -36,6 +36,7 @@
   <script src="assets/js/analytics.js" defer></script>
   <script src="assets/js/motion.js" defer></script>
   <script src="assets/js/depth.js" defer></script>
+  <script src="assets/js/qr.js" defer></script>
   <script src="assets/js/order.js" defer></script>
 </head>
 <body>
@@ -301,6 +302,7 @@
               <div class="pay-layout">
                 <div class="pay-main" data-pay-main>
                   <div data-lock>
+                    <p class="pay-preview" data-preview hidden><strong>Preview.</strong> <span data-preview-note>No payment is taken here until the Stripe account is connected.</span></p>
                     <fieldset class="group" data-plan-group hidden>
                       <legend>How much would you like to pay now?</legend>
                       <div class="pay-methods" data-plan></div>
@@ -310,29 +312,42 @@
                       <p class="group-title">Express checkout</p>
                       <div class="express-row">
                         <div class="express-wallets is-empty" data-wallets></div>
-                        <button type="button" class="express-paypal" data-paypal hidden>Pay with <strong>PayPal</strong></button>
+                        <button type="button" class="express-btn" data-soon-pay="Apple Pay" hidden>Apple Pay</button>
+                        <button type="button" class="express-btn" data-soon-pay="Google Pay" hidden>Google Pay</button>
+                        <button type="button" class="express-btn" data-paypal hidden><span class="visually-hidden">Pay with </span>PayPal</button>
                       </div>
+                      <p class="express-note" data-express-note role="status" hidden></p>
                     </div>
                     <fieldset class="group pay-group" data-pay-group hidden>
                       <legend data-pay-legend>How would you like to pay?</legend>
+                      <p class="pay-wait" data-pay-wait hidden></p>
                       <div class="pay-ways" data-pay>
                         <div class="pay-way" data-way="card" hidden>
                           <label class="pay-way-head">
                             <input type="radio" name="payment" value="card" aria-controls="way-card" aria-describedby="way-card-sub">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>
                             <span class="pay-way-text"><span class="pay-way-name">Card</span><span class="pay-way-sub" id="way-card-sub" data-way-sub></span></span>
+                            <span class="pay-way-tag" data-way-tag></span>
                             <span class="pay-method-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
                             <svg class="pay-way-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
                           </label>
                           <div class="pay-way-body" id="way-card" data-pay-panel="card"><div class="pay-way-clip"><div class="pay-way-pad">
                             <p class="way-soon" data-way-soon hidden></p>
                             <dl class="way-facts" data-way-facts></dl>
-                            <p class="panel-note">Visa, Mastercard, American Express and Discover, in US dollars.</p>
                             <div class="field" data-on-page data-when-open>
                               <label for="f-card-name">Name on card</label>
                               <input id="f-card-name" type="text" autocomplete="cc-name" data-card-name data-msg="Enter the name on the card.">
                             </div>
                             <div class="card-element" data-fields data-when-open></div>
+                            <!-- what the card form looks like before Stripe is connected; Stripe draws the real fields -->
+                            <div class="card-sample" data-card-sample hidden>
+                              <div class="field span-all"><label for="s-card">Card number</label><div class="card-box"><input id="s-card" type="text" inputmode="numeric" autocomplete="off" placeholder="1234 1234 1234 1234" maxlength="23"><span class="card-brand" data-card-brand aria-hidden="true"></span></div></div>
+                              <div class="field"><label for="s-exp">Expiry date</label><input id="s-exp" type="text" inputmode="numeric" autocomplete="off" placeholder="MM / YY" maxlength="7"></div>
+                              <div class="field"><label for="s-cvc">Security code</label><input id="s-cvc" type="text" inputmode="numeric" autocomplete="off" placeholder="CVC" maxlength="4"></div>
+                              <div class="field is-wide"><label for="s-country">Country</label><select id="s-country" autocomplete="off"><option>United States</option><option>Canada</option><option>United Kingdom</option><option>Australia</option><option>Germany</option><option>France</option><option>Spain</option><option>Netherlands</option><option>Mexico</option><option>Brazil</option><option>India</option><option>Pakistan</option><option>United Arab Emirates</option></select></div>
+                              <div class="field is-wide"><label for="s-zip" data-zip-label>ZIP code</label><input id="s-zip" type="text" autocomplete="off" placeholder="Billing ZIP" maxlength="10"></div>
+                              <p class="pay-test span-all">Try it with 4242 4242 4242 4242, any future date and any security code. In this preview, nothing you type is sent anywhere.</p>
+                            </div>
                             <p class="pay-test" data-test hidden></p>
                             <p class="pay-secure"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Your card goes straight to Stripe, encrypted. We never see or store the card number. Your bank may ask you to confirm the payment.</span></p>
                           </div></div></div>
@@ -341,17 +356,52 @@
                           <label class="pay-way-head">
                             <input type="radio" name="payment" value="ach" aria-controls="way-ach" aria-describedby="way-ach-sub">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9.5L12 4l9 5.5"/><path d="M5 10.5v7M9.5 10.5v7M14.5 10.5v7M19 10.5v7M3 20.5h18"/></svg>
-                            <span class="pay-way-text"><span class="pay-way-name">Bank account</span><span class="pay-way-sub" id="way-ach-sub" data-way-sub></span></span>
+                            <span class="pay-way-text"><span class="pay-way-name">Pay by bank</span><span class="pay-way-sub" id="way-ach-sub" data-way-sub></span></span>
+                            <span class="pay-way-tag" data-way-tag></span>
                             <span class="pay-method-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
                             <svg class="pay-way-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
                           </label>
                           <div class="pay-way-body" id="way-ach" data-pay-panel="ach"><div class="pay-way-clip"><div class="pay-way-pad">
                             <p class="way-soon" data-way-soon hidden></p>
                             <dl class="way-facts" data-way-facts></dl>
-                            <p class="panel-note">Pay from your US bank account by ACH Direct Debit. You choose your bank and log in on a secure window.</p>
-                            <div class="card-element" data-fields data-when-open></div>
+                            <div data-bank-pick data-when-open>
+                              <div class="field bank-search"><label for="f-bank-search">Choose your bank</label><input id="f-bank-search" type="search" autocomplete="off" placeholder="Search US banks"></div>
+                              <div class="bank-grid" role="radiogroup" aria-label="Your bank" data-banks></div>
+                              <p class="bank-more"><button type="button" class="way-switch" data-bank-all aria-expanded="false">Show all banks</button> <button type="button" class="way-switch" data-switch="transfer" data-bank-transfer>Send a bank transfer or wire</button></p>
+                              <div class="field"><label for="f-bank-name">Name on the account</label><input id="f-bank-name" type="text" autocomplete="name" maxlength="120" data-msg="Enter the first and last name on the bank account."></div>
+                              <p class="panel-note">You sign in to your bank in Stripe's secure window and choose the account to pay from. We never see your bank login.</p>
+                            </div>
+                            <div class="bank-linked" data-bank-linked tabindex="-1" hidden></div>
                             <p class="pay-test" data-test hidden></p>
-                            <p class="pay-secure"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Your time is booked right away. The bank takes up to 4 business days, and we deliver your finished media after the payment arrives. We never see your bank login.</span></p>
+                            <p class="pay-secure"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Your time is booked right away. Bank payments can take up to 4 business days, and we deliver your finished media after the payment arrives.</span></p>
+                          </div></div></div>
+                        </div>
+                        <div class="pay-way" data-way="scan" hidden>
+                          <label class="pay-way-head">
+                            <input type="radio" name="payment" value="scan" aria-controls="way-scan" aria-describedby="way-scan-sub">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2"/><path d="M14 14h2.5v2.5M20.5 14v2.5M14 20.5h2.5M20.5 20.5H19V19"/></svg>
+                            <span class="pay-way-text"><span class="pay-way-name">QR code</span><span class="pay-way-sub" id="way-scan-sub" data-way-sub></span></span>
+                            <span class="pay-way-tag" data-way-tag></span>
+                            <span class="pay-method-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+                            <svg class="pay-way-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                          </label>
+                          <div class="pay-way-body" id="way-scan" data-pay-panel="scan"><div class="pay-way-clip"><div class="pay-way-pad">
+                            <p class="way-soon" data-way-soon hidden></p>
+                            <dl class="way-facts" data-way-facts></dl>
+                            <div class="scan" data-when-open>
+                              <div class="scan-code" data-scan-code></div>
+                              <div class="scan-side">
+                                <h3 class="panel-title">Scan it with your phone</h3>
+                                <ol class="panel-steps">
+                                  <li>Open your phone's camera, or an app that scans QR codes.</li>
+                                  <li>Point it at the code and open the link.</li>
+                                  <li>Pay with Apple Pay, Google Pay or a card. This page then updates by itself.</li>
+                                </ol>
+                                <p class="scan-wait" data-scan-wait role="status" hidden></p>
+                                <p class="bank-more" data-scan-actions hidden><button type="button" class="way-switch" data-scan-copy>Copy the payment link</button> <button type="button" class="way-switch" data-scan-stop>Pay another way</button></p>
+                              </div>
+                            </div>
+                            <p class="pay-secure"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>The code opens your own order on Stripe's secure page. Card and wallet details stay on your phone.</span></p>
                           </div></div></div>
                         </div>
                         <div class="pay-way" data-way="transfer" hidden>
@@ -359,6 +409,7 @@
                             <input type="radio" name="payment" value="transfer" aria-controls="way-transfer" aria-describedby="way-transfer-sub">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8.5h15M15 4.5l4 4-4 4M20 15.5H5M9 11.5l-4 4 4 4"/></svg>
                             <span class="pay-way-text"><span class="pay-way-name">Bank or wire transfer</span><span class="pay-way-sub" id="way-transfer-sub" data-way-sub></span></span>
+                            <span class="pay-way-tag" data-way-tag></span>
                             <span class="pay-method-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
                             <svg class="pay-way-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
                           </label>
@@ -375,6 +426,7 @@
                                 <p>Send it as a wire from your bank. It usually arrives the same day.</p>
                               </div>
                             </div>
+                            <div class="transfer-sample" data-transfer-sample hidden></div>
                             <h3 class="panel-title">How it works</h3>
                             <ol class="panel-steps" data-transfer-steps></ol>
                           </div></div></div>
@@ -384,11 +436,13 @@
                             <input type="radio" name="payment" value="paypal" aria-controls="way-paypal" aria-describedby="way-paypal-sub">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3.5 7.5h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM3.5 7.5L16 4.5v3M16 13.5h1.5"/></svg>
                             <span class="pay-way-text"><span class="pay-way-name">PayPal</span><span class="pay-way-sub" id="way-paypal-sub" data-way-sub></span></span>
+                            <span class="pay-way-tag" data-way-tag></span>
                             <span class="pay-method-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
                             <svg class="pay-way-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
                           </label>
                           <div class="pay-way-body" id="way-paypal" data-pay-panel="paypal"><div class="pay-way-clip"><div class="pay-way-pad">
-                            <p class="panel-note">You pay on PayPal's secure page next, then come back here.</p>
+                            <dl class="way-facts" data-way-facts></dl>
+                            <p class="panel-note">You pay on PayPal's secure page, then come back here.</p>
                           </div></div></div>
                         </div>
                         <div class="pay-way" data-way="paylater" hidden>
@@ -396,6 +450,7 @@
                             <input type="radio" name="payment" value="paylater" aria-controls="way-paylater" aria-describedby="way-paylater-sub">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 2.8v4M16 2.8v4M8.5 15l2.4 2.4 4.6-4.8"/></svg>
                             <span class="pay-way-text"><span class="pay-way-name">Book now, pay later</span><span class="pay-way-sub" id="way-paylater-sub" data-way-sub></span></span>
+                            <span class="pay-way-tag" data-way-tag></span>
                             <span class="pay-method-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
                             <svg class="pay-way-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
                           </label>
@@ -410,6 +465,7 @@
                             <input type="radio" name="payment" value="invoice" aria-controls="way-invoice" aria-describedby="way-invoice-sub">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 2.5h8.5L19 7v14.5H6z"/><path d="M14 2.5V7h5M9.5 12h6M9.5 16h6"/></svg>
                             <span class="pay-way-text"><span class="pay-way-name">Invoice</span><span class="pay-way-sub" id="way-invoice-sub" data-way-sub></span></span>
+                            <span class="pay-way-tag" data-way-tag></span>
                             <span class="pay-method-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
                             <svg class="pay-way-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
                           </label>
@@ -417,9 +473,11 @@
                             <dl class="way-facts" data-way-facts></dl>
                             <h3 class="panel-title">Invoice details</h3>
                             <div class="field-grid">
-                              <div class="field span-6"><label for="f-inv-company">Company <span class="opt" data-inv-company-opt>(optional)</span></label><input id="f-inv-company" type="text" autocomplete="organization" maxlength="160" data-msg="Enter your company name to ask for Net 30."></div>
+                              <div class="field span-6"><label for="f-inv-company">Company, school or agency <span class="opt" data-inv-company-opt>(optional)</span></label><input id="f-inv-company" type="text" autocomplete="organization" maxlength="160" data-msg="Enter your company name to ask for Net 30."></div>
                               <div class="field span-3"><label for="f-inv-ein">EIN <span class="opt">(optional)</span></label><input id="f-inv-ein" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="12-3456789" data-msg="Enter the EIN as 9 digits, or leave it empty."></div>
                               <div class="field span-3"><label for="f-inv-po">PO number <span class="opt">(optional)</span></label><input id="f-inv-po" type="text" autocomplete="off" maxlength="80"></div>
+                              <div class="field span-6"><label for="f-inv-email">Billing email <span class="opt">(optional)</span></label><input id="f-inv-email" type="email" autocomplete="off" maxlength="190" placeholder="For example your accounts department" data-msg="Enter a valid email address, or leave it empty."></div>
+                              <div class="field span-6"><label for="f-inv-address">Billing address <span class="opt">(if it isn't the shoot address)</span></label><input id="f-inv-address" type="text" autocomplete="billing street-address" maxlength="400"></div>
                             </div>
                             <fieldset class="terms" data-terms-group>
                               <legend>Payment terms</legend>
@@ -439,6 +497,7 @@
                     </div>
                   </div>
                   <p class="group-error" data-error="4" role="alert" hidden></p>
+                  <p class="pay-told" data-told role="status" hidden></p>
                   <div class="step-actions">
                     <button type="button" class="btn btn-line" data-back data-lock><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> Back</button>
                     <div class="pay-bar">
