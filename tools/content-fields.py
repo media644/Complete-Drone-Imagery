@@ -23,7 +23,7 @@ KIND = {"h1": "Main heading", "h2": "Heading", "h3": "Heading", "h4": "Heading",
         "summary": "Question", "span": "Label", "strong": "Label", "figcaption": "Caption", "dt": "Label", "dd": "Text"}
 SKIP_TAGS = {"script", "style", "svg", "form", "button", "nav", "fieldset", "dialog", "template", "label", "noscript"}
 SKIP_CLASS = {"price-panels", "price-nav", "wizard", "wizard-step", "order-card", "order-summary", "hub", "hub-field", "svc-view", "svc-thumbs", "svc-pack-list",
-              "svc-panel-foot", "docs", "ticker", "gallery", "walk-view", "walk-rooms", "walk-pin", "work-stage", "visually-hidden",
+              "svc-panel-foot", "docs", "doc-groups", "ticker", "gallery", "walk-view", "walk-rooms", "walk-pin", "work-stage", "visually-hidden",
               "svc-index", "filters", "contact-methods", "socials", "svc-made", "rates"}
 VOID = {"img", "br", "input", "meta", "link", "hr", "source", "path", "circle", "rect", "use"}
 
