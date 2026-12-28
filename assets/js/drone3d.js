@@ -1689,13 +1689,15 @@ function initFlight() {
     room.s = lerp(room.s, gs, 1 - Math.exp(-dt * 2.4));
   }
 
-  // a form being filled in (data-drone-away="on", set by order.js): the drone fades out
-  // while it would hang in front of it
-  const form = document.querySelector("[data-drone-away]");
+  // a form being filled in or the arrows under the prices (data-drone-away="on"; order.js
+  // switches it on and off): the drone fades out while it would hang in front of them
+  const keepClear = [...document.querySelectorAll("[data-drone-away]")];
   function inTheWay(y) {
-    if (!form || form.getAttribute("data-drone-away") !== "on") return false;
-    const r = form.getBoundingClientRect();
-    return y > r.top - vh * 0.12 && y < r.bottom + vh * 0.05;
+    return keepClear.some((el) => {
+      if (el.getAttribute("data-drone-away") !== "on") return false;
+      const r = el.getBoundingClientRect();
+      return r.height > 0 && y > r.top - vh * 0.12 && y < r.bottom + vh * 0.05;
+    });
   }
 
   const st = {

@@ -699,14 +699,6 @@
   var taxNote = $("[data-tax-note]");
   var lockSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   var arrowSvg = submitBtn.querySelector("svg").outerHTML;
-  var icons = {
-    card: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>',
-    ach: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9.5L12 4l9 5.5"/><path d="M5 10.5v7M9.5 10.5v7M14.5 10.5v7M19 10.5v7M3 20.5h18"/></svg>',
-    transfer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8.5h15M15 4.5l4 4-4 4M20 15.5H5M9 11.5l-4 4 4 4"/></svg>',
-    paylater: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 2.8v4M16 2.8v4M8.5 15l2.4 2.4 4.6-4.8"/></svg>',
-    invoice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 2.5h8.5L19 7v14.5H6z"/><path d="M14 2.5V7h5M9.5 12h6M9.5 16h6"/></svg>',
-    paypal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3.5 7.5h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM3.5 7.5L16 4.5v3M16 13.5h1.5"/></svg>'
-  };
   var copySvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/></svg>';
 
   var quote = null;       // what the server says this order costs, in cents
@@ -847,6 +839,7 @@
 
   function drawDue() {
     var due = $("[data-sum-due]");
+    if (!due) return; // the summary isn't drawn yet
     var now = dueNow();
     due.hidden = now == null;
     if (now != null) {
@@ -896,52 +889,89 @@
     drawWays();
   });
 
-  /* ---- the ways to pay ---- */
+  /* ---- the ways to pay: each one opens its own details under it ---- */
+  var wayEls = payEl.querySelectorAll("[data-way]");
+  var openWay = null; // the one whose details show: the chosen one, until it's closed again
   function ways() {
     var p = catalog.payments;
     var out = [];
     if (priced()) {
+      // with nothing connected yet they can still be opened and read
       var soon = !online();
-      var add = function (id, on, name, sub) { if (on || soon) out.push({ id: id, name: name, sub: soon ? "Opens soon" : sub, soon: soon }); };
-      add("card", p.card, "Card", "Credit or debit");
-      add("ach", p.ach, "Bank account", "ACH, paid online");
-      add("transfer", p.transfer, "Bank or wire transfer", "You send it from your bank");
+      var add = function (id, on, sub, still) { if (on || soon) out.push({ id: id, sub: soon ? "Opens soon" : sub, soon: soon ? still : "" }); };
+      add("card", p.card, "Credit or debit", "Card payments aren't open yet.");
+      add("ach", p.ach, "ACH, paid online", "Bank account payments aren't open yet.");
+      add("transfer", p.transfer, "You send it from your bank", "Bank and wire transfers aren't open yet.");
       // PayPal is a button above; with nothing else connected it's a choice like the others
-      if (p.paypal && !p.card && !p.ach && !p.transfer) add("paypal", true, "PayPal", "Pay on PayPal's page");
+      if (p.paypal && !p.card && !p.ach && !p.transfer) add("paypal", true, "Pay on PayPal's page");
     }
     if (quote && laterOn() && state.plan !== "deposit") {
-      out.push({ id: "paylater", name: "Book now, pay later", sub: priced() ? "Invoice due in " + p.paylater_days + " days" : "After we confirm the price, with " + p.paylater_days + " days to pay" });
+      out.push({ id: "paylater", sub: priced() ? "Invoice due in " + p.paylater_days + " days" : "After we confirm the price, with " + p.paylater_days + " days to pay" });
     }
     if (quote && (!priced() || (p.invoice && state.plan !== "deposit"))) {
-      out.push({ id: "invoice", name: "Invoice", sub: priced() ? "Due in " + p.invoice_days + " days" : "After we confirm the price" });
+      out.push({ id: "invoice", sub: priced() ? "Due in " + p.invoice_days + " days" : "After we confirm the price" });
     }
     return out;
+  }
+  function wayName(id) { return $('[data-way="' + id + '"] .pay-way-name').textContent; }
+  function readyWay() { return ways().filter(function (o) { return !o.soon; })[0]; }
+  function soonNote(id) { // why the chosen way can't be used yet, or ""
+    var o = ways().filter(function (w) { return w.id === id; })[0];
+    return (o && o.soon) || "";
   }
 
   function drawWays() {
     var opts = ways();
-    if (!opts.some(function (o) { return o.id === state.payment && !o.soon; })) {
-      var first = opts.filter(function (o) { return !o.soon; })[0];
-      state.payment = first ? first.id : null;
-    }
-    payEl.innerHTML = opts.map(function (o) {
-      return '<label class="pay-method' + (o.soon ? " is-soon" : "") + '"><input type="radio" name="payment" value="' + o.id + '"' + (state.payment === o.id ? " checked" : "") + (o.soon ? " disabled" : "") +
-        '><span class="pay-method-body">' + icons[o.id] + '<span class="pay-method-name">' + o.name + '</span><span class="pay-method-sub">' + esc(o.sub) + "</span>" +
-        (o.soon ? "" : '<span class="pay-method-tick" aria-hidden="true">' + check + "</span>") + "</span></label>";
-    }).join("");
-    payEl.classList.toggle("is-single", opts.length === 1);
-    payEl.classList.toggle("is-three", opts.length === 3);
     payGroup.hidden = !opts.length;
+    if (opts.length && !opts.some(function (o) { return o.id === state.payment; })) {
+      var first = readyWay();
+      state.payment = first ? first.id : null;
+      openWay = state.payment;
+    }
+    each(wayEls, function (el) {
+      var id = el.getAttribute("data-way");
+      var o = opts.filter(function (w) { return w.id === id; })[0];
+      el.hidden = !o;
+      if (o) el.querySelector("[data-way-sub]").textContent = o.sub;
+      var note = el.querySelector("[data-way-soon]");
+      if (!note) return;
+      var soon = !!(o && o.soon), other = soon && readyWay();
+      note.hidden = !soon;
+      note.innerHTML = soon ? esc(o.soon) + (other ? ' To order today, <button type="button" class="way-switch" data-switch="' + other.id + '">choose ' + esc(wayName(other.id)) + "</button>." : "") : "";
+      each(el.querySelectorAll("[data-when-open]"), function (f) { f.hidden = soon; });
+    });
     drawExpress();
     drawPanels();
   }
 
-  payEl.addEventListener("change", function (e) {
-    if (e.target.name !== "payment") return;
-    state.payment = e.target.value;
+  function chooseWay(id) {
+    var before = $(".pay-way.is-open");
+    state.payment = id;
+    openWay = id;
     showError(4, "");
+    keepInView($('[data-way="' + id + '"]'), before);
+    drawPanels();
+  }
+  payEl.addEventListener("change", function (e) { if (e.target.name === "payment") chooseWay(e.target.value); });
+  // the chosen one again: closes its details, or opens them
+  payEl.addEventListener("click", function (e) {
+    var other = e.target.closest("[data-switch]");
+    if (other) {
+      chooseWay(other.getAttribute("data-switch"));
+      $('input[name="payment"]:checked').focus({ preventScroll: true });
+      return;
+    }
+    if (e.target.name !== "payment" || e.target.value !== state.payment) return;
+    openWay = openWay === state.payment ? null : state.payment;
     drawPanels();
   });
+
+  // details closing further up pull the page along: keep the way just chosen on screen
+  function keepInView(el, closing) {
+    var above = closing && closing !== el && closing.compareDocumentPosition(el) & 4 ? closing.querySelector("[data-pay-panel]").offsetHeight : 0;
+    var top = el.getBoundingClientRect().top - above;
+    if (top < 110) window.scrollBy({ top: top - 110, behavior: behavior });
+  }
 
   function drawExpress() {
     var p = catalog.payments;
@@ -959,9 +989,18 @@
 
   function drawPanels() {
     var p = catalog.payments;
-    each(root.querySelectorAll("[data-pay-panel]"), function (el) { el.hidden = el.getAttribute("data-pay-panel") !== state.payment; });
+    each(wayEls, function (el) {
+      var id = el.getAttribute("data-way");
+      var open = id === openWay;
+      el.classList.toggle("is-on", id === state.payment);
+      el.classList.toggle("is-open", open);
+      el.querySelector('input[name="payment"]').checked = id === state.payment;
+      el.querySelector("[data-pay-panel]").inert = !open;
+      drawFacts(id, el.querySelector("[data-way-facts]"));
+    });
     var onPage = !!p.publishable_key;
-    if (state.payment === "card" || state.payment === "ach") {
+    var soon = soonNote(state.payment);
+    if ((state.payment === "card" || state.payment === "ach") && !soon) {
       var panel = $('[data-pay-panel="' + state.payment + '"]');
       var holder = panel.querySelector("[data-fields]");
       each(panel.querySelectorAll("[data-on-page]"), function (el) { el.hidden = !onPage; });
@@ -973,11 +1012,26 @@
         ? "Test mode: no real payment is taken. Use the card 4242 4242 4242 4242 with any future date and any security code."
         : "Test mode: no real payment is taken. Choose a test bank in Stripe's window.";
     }
-    if (state.payment === "transfer") drawTransfer();
-    if (state.payment === "invoice") drawInvoice();
-    if (state.payment === "paylater") drawLaterNote();
+    if (priced()) drawTransfer();
+    if (quote) { drawInvoice(); drawLaterNote(); }
     drawDue();
     updateSubmit();
+  }
+
+  // the same short facts on every way to pay: how much, and when
+  function drawFacts(id, box) {
+    if (!box) return;
+    var p = catalog.payments;
+    var rows = [];
+    if (priced()) {
+      if (id === "card") rows = [["You pay", money(charge())], ["When", "Today, with your order"]];
+      if (id === "ach") rows = [["You pay", money(charge())], ["When", "Today, with your order"], ["Bank takes", "Up to 4 business days"]];
+      if (id === "transfer") rows = [["You send", money(charge())], ["When", "Within " + p.transfer_days + " business days"]];
+      if (id === "paylater") rows = [["Due today", money(0)], ["Your invoice", money(quote.total)], ["Due by", laterDay()]];
+      if (id === "invoice") rows = [["Due today", money(0)], ["Your invoice", money(quote.total)], ["Due", terms() === "net30" ? "In 30 days, once approved" : "By " + invoiceDay()]];
+    }
+    box.hidden = !rows.length;
+    box.innerHTML = rows.map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + esc(r[1]) + "</dd></div>"; }).join("");
   }
 
   function drawTransfer() {
@@ -1014,11 +1068,14 @@
     var t = root.querySelector('input[name="terms"]:checked');
     return t && catalog.payments.net30 ? t.value : "due";
   }
+  function invoiceDay() {
+    var due = new Date();
+    due.setDate(due.getDate() + catalog.payments.invoice_days);
+    return due.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  }
   function drawInvoice() {
     var p = catalog.payments;
-    var due = new Date();
-    due.setDate(due.getDate() + p.invoice_days);
-    var day = due.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+    var day = invoiceDay();
     var net = terms() === "net30";
     $("[data-terms-group]").hidden = !p.net30;
     $("[data-due-label]").textContent = "Due in " + p.invoice_days + " days";
@@ -1030,7 +1087,7 @@
         : "We confirm the final price first, then email your invoice as a PDF with a secure link to pay it online.";
   }
   each(root.querySelectorAll('input[name="terms"]'), function (el) {
-    el.addEventListener("change", function () { fieldError($("#f-inv-company"), ""); drawInvoice(); drawDue(); updateSubmit(); });
+    el.addEventListener("change", function () { fieldError($("#f-inv-company"), ""); drawPanels(); });
   });
   each(root.querySelectorAll('[data-pay-panel="invoice"] input[type="text"]'), function (el) {
     el.addEventListener("blur", function () { if (el.getAttribute("aria-invalid")) checkInvoice(true); });
@@ -1177,13 +1234,14 @@
     submitBtn.disabled = !quote || !way;
     var words = "Place order";
     if (!quote && !quoteError) words = "Adding up your total";
+    else if (soonNote(way)) words = "Place order";
     else if ((way === "card" || way === "ach") && !onPage) words = "Continue to secure payment";
     else if (way === "card" || way === "ach") words = "Pay " + money(now) + (state.plan === "deposit" ? " deposit" : "");
     else if (way === "paypal") words = "Pay " + money(now) + " with PayPal";
     else if (way === "transfer") words = "Get the bank details";
     else if (way === "invoice" && terms() === "net30") words = "Ask for Net 30";
     else if (way === "paylater") words = "Book now, pay later";
-    submitBtn.innerHTML = ((way === "card" || way === "ach") && onPage && quote ? lockSvg + " " + words : words + " " + arrowSvg);
+    submitBtn.innerHTML = ((way === "card" || way === "ach") && onPage && quote && !soonNote(way) ? lockSvg + " " + words : words + " " + arrowSvg);
   }
 
   function busy(label) {
@@ -1349,8 +1407,11 @@
 
   submitBtn.addEventListener("click", function () {
     var way = state.payment;
+    var soon = soonNote(way), other = soon && readyWay();
+    if (soon) return showError(4, soon + (other ? " Choose " + wayName(other.id) + " to place your order today." : ""));
     if (!canOrder()) return;
     if (!way) return showError(4, "Choose how you'd like to pay.");
+    if (openWay !== way) { openWay = way; drawPanels(); } // what's still missing may be inside
     if ((way === "card" || way === "ach") && catalog.payments.publishable_key) {
       if (!groups[way] || !groups[way].ready) return showError(4, "The secure payment form is still loading. Try again in a moment.");
       if (way === "card") {

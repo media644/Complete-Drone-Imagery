@@ -2,6 +2,8 @@
    1. Tabs: the list of categories shows one category at a time. Each has its own
       address (pricing.html#sports), so any category can be linked to directly.
       The prices themselves are in pricing.html; without this script they all show.
+      The arrows under the prices go to the category before or after, and the bar between
+      them shows how far along the list you are.
    2. Property size: picking a size shows that price on both real estate packages.
    3. Order buttons carry the chosen package to the order form (order.js reads it).
    The panels may first be redrawn from the admin's prices (prices-live.js).
@@ -50,6 +52,7 @@
 
     function run(el, from, length) {
       var st = states.get(el);
+      if (!/\d/.test(st.text)) return settle(el, "done"); // "Ask us" isn't an amount to count to
       settle(el, "running");
       var to = number(st.text);
       el.classList.add("is-counting");
@@ -139,7 +142,28 @@
   mark.className = "price-nav-mark";
   mark.setAttribute("role", "presentation");
   list.appendChild(mark);
-  nav.classList.add("is-live");
+  root.classList.add("is-live");
+
+  // the arrows and the bar under the prices
+  var steps = root.querySelector("[data-price-steps]");
+  var prevBtn = steps.querySelector("[data-price-prev]");
+  var nextBtn = steps.querySelector("[data-price-next]");
+  steps.style.setProperty("--n", tabs.length);
+  steps.hidden = tabs.length < 2;
+  function drawSteps() {
+    steps.style.setProperty("--i", current);
+    steps.querySelector("[data-price-count]").textContent = current + 1 + " of " + tabs.length;
+    [[prevBtn, current - 1, "Previous"], [nextBtn, current + 1, "Next"]].forEach(function (b) {
+      var to = tabs[b[1]];
+      b[0].setAttribute("aria-disabled", to ? "false" : "true"); // not disabled: it would lose the focus
+      b[0].querySelector(".visually-hidden").textContent = b[2] + (to ? ": " + to.textContent : "");
+    });
+  }
+  [[prevBtn, -1], [nextBtn, 1]].forEach(function (b) {
+    b[0].addEventListener("click", function () {
+      if (tabs[current + b[1]]) open(current + b[1], { address: true, scroll: true });
+    });
+  });
 
   function placeMark() {
     var li = tabs[current].parentElement;
@@ -170,6 +194,7 @@
       counting.reset(panel);
       panel.hidden = false;
       placeMark();
+      drawSteps();
       // on narrow screens the list scrolls sideways: bring the open one into view
       if (!wide.matches) {
         var li = tabs[i].parentElement;
@@ -202,7 +227,9 @@
       else if (e.key === " ") to = i;
       else return;
       e.preventDefault();
-      open(to, { address: true, focus: true, scroll: true });
+      // the list sits under the prices on narrow screens: stay with it, the keyboard is there
+      open(to, { address: true, focus: true, scroll: wide.matches });
+      if (!wide.matches) nav.scrollIntoView({ block: "center", behavior: "instant" });
     });
   });
 
