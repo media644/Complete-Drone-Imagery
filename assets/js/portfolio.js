@@ -583,7 +583,6 @@
   /* Viewer ------------------------------------------------------------------ */
   var dlg = document.querySelector("[data-lightbox]");
   var lbImg = dlg.querySelector("[data-lb-img]");
-  var lbCap = dlg.querySelector("[data-lb-caption]");
   var lbCount = dlg.querySelector("[data-lb-count]");
   var pos = 0;
   var opener = null;
@@ -594,7 +593,6 @@
     lbImg.srcset = srcset(item.path);
     lbImg.src = src(item.path);
     lbImg.alt = item.alt;
-    lbCap.textContent = catById[item.cat].label;
     lbCount.textContent = (pos + 1) + " of " + visible.length;
     var next = visible[(pos + 1) % visible.length];
     if (next) {

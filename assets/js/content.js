@@ -1,7 +1,7 @@
 /* Complete Drone Imagery: text and documents edited in the admin.
    Pages hold the full text themselves. Anything changed on the admin's "Website text"
    page is put in its place here (elements carry data-edit="page.section.name"), and the
-   Resources page's list is redrawn from the admin's "Documents" page. The Services page's
+   Resources page's documents are redrawn, under their headings, from the admin's "Documents" page. The Services page's
    package prices follow the admin too. The last answer is kept in the browser, so
    returning visitors see the changes straight away; if the admin can't be reached, the
    page's own text stays. Text is added as text, never as HTML:
@@ -9,7 +9,7 @@
 (function () {
   "use strict";
 
-  var STORE = "cdi-content-2";
+  var STORE = "cdi-content-3";
   var base = ((document.querySelector('meta[name="cdi-api"]') || {}).content || "").replace(/\/?$/, "/").replace(/^\/$/, "");
   var items = Array.prototype.map.call(document.querySelectorAll("[data-edit]"), function (el) {
     return { el: el, key: el.getAttribute("data-edit"), own: null, now: null };
@@ -85,18 +85,21 @@
     }
     desk.appendChild(sheet);
     var body = make("div", "doc-body");
-    body.appendChild(make("h2", "", d.title));
+    body.appendChild(make("h3", "", d.title));
     if (d.description) body.appendChild(make("p", "", d.description));
-    var row = make("div", "btn-row"), get = make("a", "btn btn-black", "Download"), open = make("a", "btn btn-line", "Open");
+    var row = make("div", "btn-row"), word = d.type === "word", get = make("a", "btn " + (word ? "btn-black" : "btn-line"), "Download");
+    if (!word) { // browsers show a PDF; a Word file can only be downloaded
+      var view = make("a", "btn btn-black", "View");
+      view.href = href;
+      view.target = "_blank";
+      view.rel = "noopener";
+      view.appendChild(make("span", "visually-hidden", " " + d.title + ", opens in a new tab"));
+      row.appendChild(view);
+    }
     get.href = own ? href : href + (href.indexOf("?") < 0 ? "?" : "&") + "dl=1";
     if (own) get.setAttribute("download", "");
     get.appendChild(make("span", "visually-hidden", " " + d.title));
-    open.href = href;
-    open.target = "_blank";
-    open.rel = "noopener";
-    open.appendChild(make("span", "visually-hidden", " " + d.title + " in a new tab"));
     row.appendChild(get);
-    row.appendChild(open);
     body.appendChild(row);
     li.appendChild(desk);
     li.appendChild(body);
@@ -109,8 +112,20 @@
     drawn = now;
     if (!docs) { list.innerHTML = ownDocs; return; }
     list.textContent = "";
-    // only documents that have a file, in the order set in the admin
-    docs.forEach(function (d) { if (d.url) list.appendChild(card(d)); });
+    // only documents that have a file, in the order set in the admin; each heading comes
+    // where its first document does
+    var groups = {};
+    docs.forEach(function (d) {
+      if (!d.url) return;
+      var name = d.section || "";
+      if (!groups["g" + name]) {
+        var box = make("section", "doc-group");
+        box.appendChild(name ? make("h2", "", name) : make("h2", "visually-hidden", "Documents"));
+        box.appendChild(groups["g" + name] = make("ul", "docs"));
+        list.appendChild(box);
+      }
+      groups["g" + name].appendChild(card(d));
+    });
   }
 
   function show(data) {

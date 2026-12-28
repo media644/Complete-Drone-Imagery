@@ -59,9 +59,11 @@
   var pinned = window.matchMedia("(min-width: 761px) and (prefers-reduced-motion: no-preference)");
   var ticking = false;
 
+  var oneColumn = window.matchMedia("(max-width: 860px)"); // same as the CSS
   function updateStack() {
     if (reduceMotion) return;
     var vh = window.innerHeight;
+    var stacked = !oneColumn.matches; // on phones the cards follow each other, nothing covers them
     stackCards.forEach(function (card, i) {
       var next = stackCards[i + 1];
       var top = parseFloat(getComputedStyle(card).top) || 0;
@@ -69,7 +71,7 @@
       // reached its spot, like a camera finding its framing
       var own = card.getBoundingClientRect().top;
       card.style.setProperty("--arrive", clamp((vh - own) / Math.max(1, vh - top), 0, 1).toFixed(3));
-      if (!next) { card.style.transform = ""; return; }
+      if (!next || !stacked) { card.style.transform = card.style.filter = ""; return; }
       var nt = next.getBoundingClientRect().top;
       // 0 while the next card is below the fold, 1 once it has fully covered this one
       var p = clamp((vh - nt) / (vh - top), 0, 1);
@@ -140,6 +142,59 @@
       top: work.getBoundingClientRect().top + window.scrollY + total * i / (workCards.length - 1),
       behavior: "smooth",
     });
+  });
+
+  // The pinned strip also follows a sideways swipe, a drag with the mouse and a trackpad
+  if (workStage) {
+    var grab = null;
+    var slide = function (dx) { // px sideways, turned into the page scroll that moves the strip that far
+      var total = work.offsetHeight - window.innerHeight, dist = workTrack.scrollWidth - window.innerWidth;
+      if (dist > 0) window.scrollBy({ top: dx * total / dist, behavior: "instant" });
+    };
+    workStage.addEventListener("pointerdown", function (e) {
+      if (pinned.matches && e.button === 0) grab = { x: e.clientX, y: e.clientY, last: e.clientX, on: false };
+    });
+    window.addEventListener("pointermove", function (e) {
+      if (!grab) return;
+      if (!grab.on && Math.abs(e.clientX - grab.x) > 8 && Math.abs(e.clientX - grab.x) > Math.abs(e.clientY - grab.y)) {
+        grab.on = true;
+        workStage.classList.add("is-dragging");
+      }
+      if (grab.on) slide(grab.last - e.clientX);
+      grab.last = e.clientX;
+    });
+    var letGo = function () {
+      if (!grab) return;
+      if (grab.on) setTimeout(function () { workStage.classList.remove("is-dragging"); }, 0); // after the click it would have made
+      grab = null;
+    };
+    window.addEventListener("pointerup", letGo);
+    window.addEventListener("pointercancel", letGo);
+    workStage.addEventListener("dragstart", function (e) { if (pinned.matches) e.preventDefault(); });
+    workStage.addEventListener("click", function (e) { if (workStage.classList.contains("is-dragging")) { e.preventDefault(); e.stopPropagation(); } }, true);
+    workStage.addEventListener("wheel", function (e) {
+      if (!pinned.matches || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      slide(e.deltaX);
+    }, { passive: false });
+  }
+
+  // "Swipe Left" hints: only while there is something further along to swipe to
+  document.querySelectorAll("[data-swipe-hint]").forEach(function (hint) {
+    var box = document.querySelector(hint.getAttribute("data-swipe-hint"));
+    if (!box) return;
+    var check = function () {
+      var held = box === workStage && pinned.matches;
+      var more = box.scrollWidth - box.clientWidth;
+      hint.hidden = !held && more < 12;
+      hint.classList.toggle("is-done", !held && box.scrollLeft > more - 12);
+    };
+    box.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    window.addEventListener("load", check);
+    if ("ResizeObserver" in window) new ResizeObserver(check).observe(box);
+    if ("MutationObserver" in window) new MutationObserver(check).observe(box, { childList: true });
+    check();
   });
 
   // The coverflow cards sit off to the side, where native lazy loading waits too long.

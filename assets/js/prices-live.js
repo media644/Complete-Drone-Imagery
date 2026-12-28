@@ -18,7 +18,7 @@
     return cents == null ? '<span class="price-soon">Prices coming soon</span>' : '<span class="price-amt">' + dollars(cents) + '</span> <span class="price-cur">USD</span>';
   }
   function rate(name, cents, extra) {
-    return '<li' + (extra || "") + '><span class="rate-name">' + name + '</span> <span class="rate-amt"><span>' + (cents == null ? "Ask us" : dollars(cents)) + "</span> <small>USD</small></span></li>";
+    return '<li' + (extra || "") + '><span class="rate-name">' + name + '</span> <span class="rate-amt"><span>' + (cents == null ? "Ask us</span>" : dollars(cents) + "</span> <small>USD</small>") + "</span></li>";
   }
   var CHECK = '<svg aria-hidden="true"><use href="#i-check"/></svg>';
 

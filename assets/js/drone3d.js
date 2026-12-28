@@ -126,13 +126,13 @@ function buildCodedDrone() {
     blade: new THREE.MeshStandardMaterial({ color: 0x3c3e42, roughness: 0.4, metalness: 0.08, transparent: true, opacity: 0.95 }),
     led: new THREE.MeshBasicMaterial({ color: 0xffffff }),
     ledDim: new THREE.MeshBasicMaterial({ color: 0x8a8a8a }),
-    glow: new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffffff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
-    strobe: new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
+    glow: new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffffff, ...LIGHT, opacity: 0.8, toneMapped: false }),
+    strobe: new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffffff, ...LIGHT, opacity: 0, toneMapped: false }),
     blur: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.045, depthWrite: false, side: THREE.DoubleSide }),
     tip: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }),
     // the spotlights' faces: dark glass that glows white when the lights are on
     lamp: new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 0.12, metalness: 0.7, emissive: 0xffffff, emissiveIntensity: 0 }),
-    flare: new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
+    flare: new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffffff, ...LIGHT, opacity: 0, toneMapped: false })
   };
 
   const drone = new THREE.Group();
@@ -430,13 +430,13 @@ function buildModelDrone() {
     hub: new THREE.MeshStandardMaterial({ color: 0x1a1b1d, roughness: 0.4, metalness: 0.5 }),
     led: new THREE.MeshBasicMaterial({ color: 0xffffff }),
     ledDim: new THREE.MeshBasicMaterial({ color: 0x8a8a8a }),
-    glow: new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffffff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
-    strobe: new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
+    glow: new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffffff, ...LIGHT, opacity: 0.8, toneMapped: false }),
+    strobe: new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffffff, ...LIGHT, opacity: 0, toneMapped: false }),
     blur: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.045, depthWrite: false, side: THREE.DoubleSide }),
     tip: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }),
     // the lamp faces light up white over the model's own lenses
-    face: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
-    flare: new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
+    face: new THREE.MeshBasicMaterial({ color: 0xffffff, ...LIGHT, opacity: 0, toneMapped: false }),
+    flare: new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffffff, ...LIGHT, opacity: 0, toneMapped: false })
   };
   const drone = new THREE.Group();
   const body = droneModel.clone();
@@ -603,6 +603,24 @@ function glowTexture() {
   glowTex.colorSpace = THREE.SRGBColorSpace;
   return glowTex;
 }
+/* A wide, even pool of light with no edge to it, for where the spotlights land */
+let poolTex = null;
+function poolTexture() {
+  if (poolTex) return poolTex;
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const g = c.getContext("2d");
+  const grd = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  for (let i = 0; i <= 16; i++) {
+    const r = i / 16, v = Math.exp(-4.2 * r * r) * (1 - r * r * r);
+    grd.addColorStop(r, `rgba(255,255,255,${v.toFixed(4)})`);
+  }
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 256, 256);
+  poolTex = new THREE.CanvasTexture(c);
+  poolTex.colorSpace = THREE.SRGBColorSpace;
+  return poolTex;
+}
 
 /* Rear lights flash twice every 1.6 s; front lights breathe slightly */
 function updateLights(M, time) {
@@ -686,67 +704,82 @@ function buildTerrain({ cols, rows, width, depth, px, glow = 1, oval = false }) 
   return { group, points, mat, update, groundAt };
 }
 
-/* The spotlight beams: soft cones of light from the lamps to where they land. Each is
-   brightest along its middle and at the lamp, and fades out at its edges, like light in
-   a little haze; uTail (0..1) is how much it also fades away toward its far end. */
-function beamMaterial(tail) {
+/* Light is drawn as white with matching transparency, never brighter than its own alpha. Adding light the usual way (AdditiveBlending) onto a see-through canvas
+   leaves colours a browser can't show, which turned into hard edges and coloured specks
+   on some screens. */
+const LIGHT = { transparent: true, depthWrite: false, blending: THREE.NormalBlending };
+
+/* The spotlight beams: soft sheets of light from the lamps to where they land. Each always
+   faces the screen, is brightest along its middle and at the lamp, and has no outline: it
+   fades out at both sides and melts away before its far end, like light in a little haze. */
+function beamMaterial() {
   return new THREE.ShaderMaterial({
-    uniforms: { uOpacity: { value: 0 }, uTail: { value: tail } },
+    ...LIGHT,
+    premultipliedAlpha: true, // the shader below multiplies by its own alpha
+    depthTest: true,
+    side: THREE.DoubleSide,
+    uniforms: { uOpacity: { value: 0 }, uA: { value: new THREE.Vector3() }, uB: { value: new THREE.Vector3() }, uR0: { value: 0 }, uR1: { value: 1 } },
     vertexShader: `
-      varying float vAlong;
-      varying vec3 vN;
-      varying vec3 vV;
+      uniform vec3 uA;
+      uniform vec3 uB;
+      uniform float uR0;
+      uniform float uR1;
+      varying vec3 vAt; // across (times the width there), the width there, along
       void main() {
-        vAlong = uv.y; // 1 at the lamp, 0 where it lands
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        vN = normalize(normalMatrix * normal);
-        vV = normalize(-mv.xyz);
-        gl_Position = projectionMatrix * mv;
+        vec3 a = (viewMatrix * vec4(uA, 1.0)).xyz;
+        vec3 b = (viewMatrix * vec4(uB, 1.0)).xyz;
+        vec2 d = b.xy - a.xy;
+        float l = length(d);
+        vec2 n = l > 1e-5 ? vec2(-d.y, d.x) / l : vec2(1.0, 0.0);
+        float w = mix(uR0, uR1, position.y);
+        vec3 p = mix(a, b, position.y);
+        p.xy += n * position.x * w;
+        vAt = vec3(position.x * w, w, position.y);
+        gl_Position = projectionMatrix * vec4(p, 1.0);
       }`,
     fragmentShader: `
       uniform float uOpacity;
-      uniform float uTail;
-      varying float vAlong;
-      varying vec3 vN;
-      varying vec3 vV;
+      varying vec3 vAt;
+      float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main() {
-        float core = pow(abs(dot(normalize(vN), normalize(vV))), 1.8);
-        float fall = (0.3 + 0.7 * pow(vAlong, 1.5)) * mix(1.0, smoothstep(0.0, 0.62 + 0.2 * uTail, vAlong), uTail);
-        gl_FragColor = vec4(vec3(1.0), core * fall * uOpacity);
+        float x = abs(vAt.x / max(vAt.y, 1e-5));
+        float t = vAt.z;
+        float across = exp(-3.6 * x * x) * (1.0 - smoothstep(0.55, 1.0, x));
+        float along = smoothstep(0.0, 0.05, t) * mix(1.0, 0.34, pow(t, 0.7)) * (1.0 - smoothstep(0.62, 1.0, t));
+        float a = across * along * uOpacity;
+        a = clamp(a + (grain(gl_FragCoord.xy) - 0.5) * 0.006 * step(0.002, a), 0.0, 1.0);
+        gl_FragColor = vec4(vec3(a), a);
       }`,
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
   });
 }
 
-/* A beam for each lamp, and a ring of light for where they land on the ground */
-function buildBeam(tail = 1) {
+/* A beam for each lamp, and a soft pool of light for where they land on the ground */
+function buildBeam() {
+  const sheet = new THREE.PlaneGeometry(2, 1, 1, 12).translate(0, 0.5, 0); // x: -1..1, y: 0 at the lamp .. 1
   const cones = [0, 1].map(() => {
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 48, 1, true), beamMaterial(tail));
+    const cone = new THREE.Mesh(sheet, beamMaterial());
     cone.frustumCulled = false;
     cone.visible = false;
     return cone;
   });
   const ring = new THREE.Mesh(
-    new THREE.RingGeometry(0.9, 1, 72),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })
+    new THREE.PlaneGeometry(2.6, 2.6),
+    new THREE.MeshBasicMaterial({ ...LIGHT, map: poolTexture(), color: 0xffffff, opacity: 0, side: THREE.DoubleSide, toneMapped: false })
   );
   ring.rotation.x = -Math.PI / 2;
   return { cones, ring };
 }
 
-const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3(), vUp = new THREE.Vector3(0, 1, 0);
-/* Stretch a cone from a (a lamp) to b (where it lands), radius r there */
+const vA = new THREE.Vector3(), vB = new THREE.Vector3();
+/* Stretch a beam from a (a lamp) to b (where it lands), about r wide either side there */
 function placeCone(cone, a, b, r, opacity) {
-  vC.subVectors(b, a);
-  const len = vC.length();
-  cone.position.copy(a).addScaledVector(vC, 0.5);
-  cone.quaternion.setFromUnitVectors(vUp, vC.normalize().negate());
-  cone.scale.set(r, len, r);
-  cone.material.uniforms.uOpacity.value = opacity;
-  cone.visible = opacity > 0.001 && len > 1e-4;
+  const u = cone.material.uniforms;
+  u.uA.value.copy(a);
+  u.uB.value.copy(b);
+  u.uR0.value = r * 0.16;
+  u.uR1.value = r * 1.5;
+  u.uOpacity.value = Math.min(1, opacity);
+  cone.visible = opacity > 0.001 && a.distanceToSquared(b) > 1e-8;
 }
 /* Both beams, one from each lamp, meeting on the one spot `to`, r wide where they land.
    flat: each lands level with its lamp, so the beam lies across the screen and its round
@@ -1291,11 +1324,15 @@ function initFlight() {
   const { rig, props, materials, lamp, span } = buildDrone();
   scene.add(rig);
   // its two spotlight beams, and the pool of light where they meet on the page
-  const beam = buildBeam(0);
-  const pool = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false }));
+  const beam = buildBeam();
+  const pool = new THREE.Sprite(new THREE.SpriteMaterial({ ...LIGHT, map: poolTexture(), color: 0xffffff, opacity: 0, depthTest: false, toneMapped: false }));
   pool.visible = false;
   scene.add(...beam.cones, pool);
   const hitW = new THREE.Vector3();
+
+  // Where a boundary is on the screen (share of its height, from the top) while the block
+  // below it lights up, and while the one above it fades (see build)
+  const OPEN = [0.97, 0.62], CLOSE = [0.17, 0.02];
 
   let vw = 0, vh = 0, size = 60, spot = 60, route = null, dirty = true;
 
@@ -1387,7 +1424,7 @@ function initFlight() {
     // from the page drone out to the first side
     const y1 = Math.max(rects[0].top + glide(rects[0].height), S.y + vh * 0.5);
     cross.push({ y0: S.y, y1, x0: S.x, x1: side(0) });
-    trans.push({ ya: S.y, yb: Math.max(rects[0].top + reach(rects[0].height), S.y + 160), fx: S.x, tx: side(0), hit: hitOn(rects[0]) });
+    trans.push({ ya: S.y, yb: Math.max(rects[0].top + reach(rects[0].height), S.y + 160), edge: rects[0].top, fx: S.x, tx: side(0), hit: hitOn(rects[0]) });
     prev = y1;
     // at every boundary: it crosses to the other side while the block above is still
     // showing, the block above goes dark, it turns its light on the next block, and that
@@ -1398,11 +1435,11 @@ function initFlight() {
       const D = Math.min(reach(a.height), reach(b.height));
       const t0 = Math.max(yb - D, trans[trans.length - 1].yb);
       const t1 = Math.max(yb + D, t0 + 60);
-      const arrive = t0 + (t1 - t0) * 0.3; // in place as its light comes on
+      const arrive = yb - vh * 0.42; // in place as the next block comes onto the screen
       const c0 = Math.max(arrive - clamp(a.height * 0.6, vh * 0.35, vh * 0.7), prev);
       const c1 = Math.max(arrive, c0 + vh * 0.3);
       cross.push({ y0: c0, y1: c1, x0: side(i), x1: side(i + 1) });
-      trans.push({ ya: t0, yb: t1, fx: side(i), tx: side(i + 1), hit: hitOn(b) });
+      trans.push({ ya: t0, yb: t1, edge: yb, fx: side(i), tx: side(i + 1), hit: hitOn(b) });
       prev = c1;
     }
     // and from the last section down onto the logo
@@ -1412,7 +1449,19 @@ function initFlight() {
     cross.push({ y0: l0, y1: end.y, x0: side(stops.length - 1), x1: F.x });
     const t0 = Math.max(last.bottom - reach(last.height), trans[trans.length - 1].yb);
     const fr = footer ? docRect(footer, sy) : null;
-    trans.push({ ya: t0, yb: Math.max(end.y, t0 + 120), fx: side(stops.length - 1), tx: F.x, last: true, hit: fr ? hitOn(fr) : null });
+    trans.push({ ya: t0, yb: Math.max(end.y, t0 + 120), edge: fr ? fr.top : last.bottom, fx: side(stops.length - 1), tx: F.x, last: true, hit: fr ? hitOn(fr) : null });
+
+    // Where on the screen (0 at the top, 1 at the bottom) each boundary has to be for the
+    // block below it to light up and the one above it to go. The one above keeps every word
+    // readable until only its last strip is left; the one below is fully lit by the time its
+    // top is well up the screen. Near the end of the page, where a boundary can't be scrolled
+    // that far, the block below is lit a little sooner instead of staying part dark.
+    const most = Math.max(0, document.documentElement.scrollHeight - vh);
+    trans.forEach((T) => {
+      const highest = (T.edge - most) / vh; // as far up the screen as this boundary ever gets
+      T.o1 = clamp(highest + 0.05, OPEN[1], 0.94);
+      T.o0 = Math.max(OPEN[0], T.o1 + 0.12);
+    });
 
     halo.style.width = halo.style.height = Math.round(size * 2) + "px";
 
@@ -1477,19 +1526,21 @@ function initFlight() {
     return clamp(sy + lerp(v0, vt, smooth(s0, s0 + A, sy)), route.S.y, route.end.y);
   }
 
-  // Light the sections up and put them out. At each boundary, as the drone goes past:
-  // the block above goes dark into the corner the drone heads to, the drone turns its
-  // spotlight on the next block, and that block lights up in a soft circle that starts
-  // as the pool of light where the beam lands and spreads until the block is all there.
+  // Light the sections up and put them out, by where each boundary is on the screen (see
+  // build). As the next block comes up, the drone turns its spotlight on it and it lights
+  // up in a soft circle that starts as the pool of light where the beam lands and spreads
+  // until the block is all there. The block above stays as it is the whole time, and only
+  // fades, gently, once nothing but its last strip is left at the top of the screen.
   const easeIO = (t) => t * t * (3 - 2 * t);
-  function phases(Y) {
+  function phases(Y, top) {
     route.trans.forEach((T) => {
-      const u = clamp((Y - T.ya) / Math.max(1, T.yb - T.ya), 0, 1);
-      T.u = easeIO(u);
-      T.cu = easeIO(smooth(0, 0.45, u));                  // the block above goes dark
-      T.aim = smooth(0.04, 0.3, u) * (1 - smooth(0.88, 1, u)); // the lamp turns to the next block
-      T.beam = smooth(0.16, 0.36, u) * (1 - smooth(0.72, 0.94, u)); // the light is on
-      T.ou = u >= 1 ? 1 : clamp((u - 0.32) / 0.68, 0, 1); // the next block lights up
+      T.u = easeIO(clamp((Y - T.ya) / Math.max(1, T.yb - T.ya), 0, 1));
+      const f = (T.edge - top) / vh;                    // the boundary's place on the screen
+      const u = clamp((T.o0 - f) / (T.o0 - T.o1), 0, 1);
+      T.ou = u;                                         // the next block lights up
+      T.cu = easeIO(clamp((CLOSE[0] - f) / (CLOSE[0] - CLOSE[1]), 0, 1)); // the block above fades
+      T.aim = smooth(T.o0 + 0.16, T.o0 - 0.02, f) * (1 - smooth(0.88, 1, u)); // the lamp turns to the next block
+      T.beam = smooth(T.o0 + 0.05, T.o0 - 0.06, f) * (1 - smooth(0.6, 0.96, u)); // the light is on
     });
   }
   // a circle of the section, soft at the edge like the edge of a pool of light
@@ -1502,18 +1553,20 @@ function initFlight() {
     if (key === P.clip) return;
     P.clip = key;
     P.layers.forEach((l, i) => {
-      let mask = "", clip = "";
+      let mask = "", clip = "", see = "";
       if (look && look[0] === 0) clip = "circle(0px at 0px 0px)";
+      else if (look && look[0] === "fade") see = String(look[1]);
       else if (look) mask = soft(look[0], look[1] - P.offs[i][0], look[2] - P.offs[i][1]);
+      l.style.opacity = see;
       l.style.clipPath = clip;
       l.style.maskImage = mask;
       l.style.webkitMaskImage = mask;
     });
   }
-  function clipParts(Y, off) {
+  function clipParts(Y, top, off) {
     const focused = document.activeElement;
     const keyFocus = focused && focused !== document.body && focused.matches(":focus-visible");
-    phases(Y);
+    phases(Y, top);
     route.parts.forEach((P) => {
       const o = P.open ? P.open.ou : 1;
       const c = P.close ? P.close.cu : 0;
@@ -1531,9 +1584,7 @@ function initFlight() {
         const R = o < 0.22 ? spot * easeOut(o / 0.22) : lerp(spot, far, easeIO((o - 0.22) / 0.78));
         look = [Math.round(R), Math.round(hx), Math.round(hy)];
       } else if (c > 0) {
-        const cx = P.close.tx - P.rect.left;
-        const far = Math.hypot(Math.max(cx, w - cx), Math.min(h, vh * 1.2)) * 1.06;
-        look = [Math.round(far * (1 - c)), Math.round(cx), Math.round(h)];
+        look = ["fade", Math.round((1 - c) * 50) / 50];
       }
       paint(P, look);
     });
@@ -1638,9 +1689,18 @@ function initFlight() {
     room.s = lerp(room.s, gs, 1 - Math.exp(-dt * 2.4));
   }
 
+  // a form being filled in (data-drone-away="on", set by order.js): the drone fades out
+  // while it would hang in front of it
+  const form = document.querySelector("[data-drone-away]");
+  function inTheWay(y) {
+    if (!form || form.getAttribute("data-drone-away") !== "on") return false;
+    const r = form.getBoundingClientRect();
+    return y > r.top - vh * 0.12 && y < r.bottom + vh * 0.05;
+  }
+
   const st = {
-    Y: 0, vY: 0, x: 0, lift: 0, heading: 0, roll: 0, pitch: 0,
-    vx: 0, vy: 0, speed: 0, ready: false, on: null, fade: "",
+    away: 0, Y: 0, vY: 0, x: 0, lift: 0, heading: 0, roll: 0, pitch: 0,
+    vx: 0, vy: 0, speed: 0, ready: false, on: null, fade: "", top: 0, lit: false,
   };
   const lineQ = new THREE.Quaternion(), bankQ = new THREE.Quaternion();
   const start = performance.now();
@@ -1669,7 +1729,7 @@ function initFlight() {
       if (live && window.cdiMotion) route.parts.forEach((P) => window.cdiMotion.settle(P.el));
       if (!live) unclip();
     }
-    if (!live) { st.ready = false; return; }
+    if (!live) { st.ready = st.lit = false; return; }
 
     // Where it is down the page: a soft spring follows the scroll, so it speeds up and
     // slows down gently instead of darting. A big jump in scroll just moves it there.
@@ -1709,8 +1769,13 @@ function initFlight() {
         hubSz = Math.max(size, (r.width * 0.5) / span);
       }
     }
-    // the sections go dark and light up as it goes
-    clipParts(st.Y, reduceMotion);
+    // The sections light up and fade by the page's own position, followed closely but
+    // smoothly, so a flick of the wheel doesn't make them jump.
+    if (!st.lit || reduceMotion || Math.abs(sy - st.top) > vh * 1.2) st.top = sy;
+    else st.top = lerp(st.top, sy, 1 - Math.exp(-dt * 11));
+    if (Math.abs(sy - st.top) < 0.4) st.top = sy;
+    st.lit = true;
+    clipParts(st.Y, st.top, reduceMotion);
     const landing = route.trans[route.trans.length - 1].u;
     makeRoom(now, dt, pos.x, st.Y - sy, h >= 1 && dockW < 0.02 && landing < 0.15);
     const ex = lerp(pos.x + room.x * h, hubX, dockW), eY = lerp(st.Y + room.y * h, hubY, dockW);
@@ -1766,7 +1831,10 @@ function initFlight() {
     const dock = smooth(0.6, 1, landing);
     const B = route.behind;
     const hidden = B ? smooth(0.5, 1, B.open.ou) * (1 - smooth(0, 0.5, B.close.cu)) : 0;
-    const fade = (h > 0 ? 1 : 0) * (1 - smooth(0.9, 1, landing)) * (1 - hidden);
+    const gone = inTheWay(eY - sy) ? 1 : 0;
+    st.away = reduceMotion ? gone : lerp(st.away, gone, 1 - Math.exp(-dt * 5));
+    if (Math.abs(st.away - gone) < 0.01) st.away = gone;
+    const fade = (h > 0 ? 1 : 0) * (1 - smooth(0.9, 1, landing)) * (1 - hidden) * (1 - st.away);
     const looks = fade.toFixed(3) + " " + (fade * smooth(0.6, 1, h)).toFixed(3) + " " + (fade * smooth(0.3, 1, h)).toFixed(3);
     if (looks !== st.fade) {
       const [a, b, c] = looks.split(" ");
