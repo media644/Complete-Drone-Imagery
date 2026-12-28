@@ -678,33 +678,20 @@ main > section,
 }
 
 @media (max-width: 860px) {
-  /* one under the other: a card here can be taller than the screen, so the next one must
-     never slide over its buttons */
-  .stack-card { position: relative; top: auto; grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  .stack-text .btn { flex: 1 1 auto; padding-inline: 18px; text-align: center; }
-  .stack-media { order: -1; min-height: 0; aspect-ratio: 16 / 10; }
+  /* the photo on top, the text under it. Every card is as tall as the tallest one, and the
+     photo takes up any room that is left */
+  .stack { grid-auto-rows: 1fr; }
+  .stack-card { position: relative; top: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; min-height: 0; }
+  .stack-text .btn { flex: 1 1 auto; max-width: 100%; padding-inline: 18px; text-align: center; white-space: normal; }
+  .stack-media { order: -1; min-height: 62.5vw; min-height: calc((100vw - 2 * var(--gutter)) * 0.625); }
+  /* the next card slides over this one. A card can be taller than the screen, so it scrolls
+     until its last button is showing and only then holds still (main.js sets --card-h) */
+  .stack.is-stacking .stack-card {
+    position: sticky;
+    top: min(88px + var(--i) * 7px, 100vh - var(--card-h) - 16px);
+    top: min(88px + var(--i) * 7px, 100svh - var(--card-h) - 16px);
+  }
 }
-
-/* Swipe hint: shown beside anything that slides sideways (main.js hides it when the
-   content already fits or the end has been reached) */
-.swipe-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0;
-  font-size: 0.95rem;
-  font-weight: 640;
-  line-height: 1.2;
-  white-space: nowrap;
-  transition: opacity 0.3s ease;
-}
-.swipe-hint[hidden] { display: none; }
-.swipe-hint.is-done { opacity: 0; }
-.swipe-hint svg { width: 28px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-@media (prefers-reduced-motion: no-preference) {
-  .swipe-hint svg { animation: swipe-go 1.9s cubic-bezier(0.5, 0, 0.2, 1) infinite; }
-}
-@keyframes swipe-go { 0%, 25% { transform: none; } 60% { transform: translateX(9px); } 100% { transform: none; } }
 
 /* Coverflow portfolio strip (home) -------------------------------------------- */
 
@@ -1090,7 +1077,10 @@ main > section,
 }
 @media (max-width: 560px) {
   .footer-services { grid-column: 1 / -1; }
-  .footer-base { flex-direction: column; text-align: center; }
+  /* the name on the left, the button on the right, on the narrowest phones too */
+  .footer-base { flex-wrap: nowrap; gap: 10px; font-size: clamp(0.72rem, 3.5vw, 0.85rem); }
+  .footer-base p, .to-top { white-space: nowrap; }
+  .to-top { gap: 8px; font-size: clamp(0.62rem, 2.9vw, 0.74rem); letter-spacing: 0.08em; }
 }
 
 /* Inner page header with an inline 3D drone ------------------------------------ */
@@ -1239,7 +1229,7 @@ main > section,
   z-index: 5;
   display: flex;
   align-items: flex-end;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 16px;
 }
 .svc-arrows { display: flex; flex: none; gap: 8px; }
@@ -1637,8 +1627,6 @@ main > section,
   padding: 14px var(--gutter);
 }
 .lb-top > .lb-btn { margin-left: auto; }
-.lb-swipe { color: var(--white); }
-@media (hover: hover) and (pointer: fine) { .lb-swipe { display: none; } } /* the arrows do it there */
 .lb-count { color: var(--grey); font-variant-numeric: tabular-nums; font-size: 0.9rem; }
 .lb-stage { position: relative; display: grid; place-items: center; min-height: 0; padding: 0 clamp(8px, 6vw, 88px); }
 .lb-stage img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 6px; }
@@ -1920,7 +1908,8 @@ main > section.who { z-index: auto; }
   background: radial-gradient(ellipse 65% 60% at 50% 50%, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.2) 75%);
 }
 .compare-bg::after {
-  background: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 22%, rgba(0, 0, 0, 0.35) 60%, rgba(0, 0, 0, 0.75) 100%);
+  /* out of black in the space above the title, so the title itself sits on the photo */
+  background: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, 0.32) calc(var(--section) * 0.8), rgba(0, 0, 0, 0.35) 60%, rgba(0, 0, 0, 0.75) 100%);
 }
 
 /* Lightbox: keep the photo inside the space between the top and bottom controls */
@@ -2598,6 +2587,8 @@ main > section.who { z-index: auto; }
 .review-total dt { color: #0d0d0d; font-weight: 700; }
 .review-total dd { font-family: var(--display); font-size: 1.2rem; font-weight: 400; }
 .tbc { color: var(--grey-dark); font-weight: 500; }
+/* a total that isn't final: plain words, so they never run into "Current total" */
+.review-total.is-unsure dd { font-family: inherit; font-size: 1rem; font-weight: 700; }
 .review-note { margin: 16px 0 0; color: var(--grey-dark); font-size: 0.92rem; }
 /* the agreement: after the ways to pay, just before the button that places the order */
 .agree-box { margin: 0 0 22px; }
@@ -2736,14 +2727,90 @@ main > section.who { z-index: auto; }
 /* Apple Pay, Google Pay (Stripe draws those buttons) and PayPal */
 .express.is-empty { position: absolute; width: 300px; opacity: 0; pointer-events: none; visibility: hidden; }
 .group-title { margin: 0 0 14px; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
-.express-row { display: flex; flex-wrap: wrap; gap: 12px; }
-.express-wallets { flex: 2 1 240px; min-height: 52px; }
-.express-wallets.is-empty { position: absolute; width: 300px; visibility: hidden; }
-.express-paypal { flex: 1 1 180px; min-height: 52px; padding: 8px 22px; border: 0; border-radius: 4px; background: var(--white); color: var(--black); font: inherit; font-size: 1.05rem; cursor: pointer; }
-.express-paypal[hidden] { display: none; }
-.express-paypal strong { font-weight: 800; font-style: italic; }
-.express-paypal:hover { background: #e4e4e4; }
-.express-paypal:focus-visible { outline: 2px solid var(--white); outline-offset: 3px; }
+.express-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
+.express-wallets { grid-column: span 2; min-height: 52px; }
+.express-wallets.is-empty { position: absolute; width: min(300px, 100%); visibility: hidden; }
+.express-btn { min-height: 52px; padding: 8px 14px; border: 0; border-radius: 14px; background: var(--white); color: var(--black); font: inherit; font-family: -apple-system, "SF Pro Text", Roboto, system-ui, sans-serif; font-size: 1.12rem; font-weight: 600; cursor: pointer; transition: background-color 0.2s ease; }
+.express-btn[hidden] { display: none; }
+.express-btn[data-paypal] { font-weight: 800; font-style: italic; }
+.express-btn:hover { background: #dcdcdc; }
+.express-btn:focus-visible { outline: 2px solid var(--white); outline-offset: 3px; }
+.express.is-soon .express-btn { background: #2b2b2b; color: rgba(255, 255, 255, 0.72); }
+.express-note { margin: 12px 0 0; color: var(--grey); font-size: 0.92rem; }
+.express-note[hidden] { display: none; }
+
+/* notes around the ways to pay */
+.pay-preview,
+.pay-wait,
+.pay-told { margin: 0 0 22px; padding: 14px 18px; border-radius: 14px; font-size: 0.95rem; line-height: 1.55; }
+.pay-preview { border: 1px dashed rgba(255, 255, 255, 0.42); color: rgba(255, 255, 255, 0.88); }
+.pay-wait { margin-bottom: 14px; background: var(--panel-2); color: rgba(255, 255, 255, 0.86); }
+.pay-told { margin: 0; background: var(--white); color: #0d0d0d; font-weight: 600; }
+.pay-preview[hidden],
+.pay-wait[hidden],
+.pay-told[hidden] { display: none; }
+
+/* a word about each way: how fast, or that it isn't open yet */
+.pay-way-tag { flex-shrink: 0; padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); font-size: 0.8rem; font-weight: 650; line-height: 1.2; white-space: nowrap; }
+.pay-way-tag:empty { display: none; }
+.pay-way.is-on .pay-way-tag { background: #e9e9e9; }
+
+/* the card form before Stripe draws its own */
+.card-sample { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+.card-sample[hidden] { display: none; }
+.card-sample .span-all { grid-column: 1 / -1; }
+.card-sample .pay-test { margin-top: 0; }
+.card-box { position: relative; }
+.card-box input { padding-right: 150px; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.card-brand { position: absolute; top: 50%; right: 10px; padding: 6px 10px; border-radius: 8px; background: var(--white); color: #0d0d0d; font-size: 0.78rem; font-weight: 700; line-height: 1.2; transform: translateY(-50%); }
+.card-brand:empty { display: none; }
+.card-element:empty { display: none; }
+
+/* choosing a bank */
+.bank-search { margin-bottom: 12px; }
+.bank-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bank-grid.is-all { max-height: 372px; padding: 3px; margin: -3px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.4) transparent; }
+.bank-tile { position: relative; display: block; cursor: pointer; }
+.bank-tile:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
+.bank-tile input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.bank-tile > span { display: flex; align-items: center; gap: 10px; height: 100%; min-height: 60px; padding: 9px 12px 9px 9px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 14px; background: #161616; transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
+.bank-tile:hover > span { border-color: rgba(255, 255, 255, 0.6); }
+.bank-tile input:checked + span { background: var(--white); border-color: var(--white); color: var(--black); }
+.bank-tile input:focus-visible + span { outline: 2px solid var(--white); outline-offset: 2px; }
+.bank-tile i,
+.bank-account i { flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: rgba(255, 255, 255, 0.12); font-size: 0.8rem; font-style: normal; font-weight: 800; }
+.bank-tile input:checked + span i { background: var(--black); color: var(--white); }
+.bank-tile b { min-width: 0; font-size: 0.93rem; font-weight: 650; line-height: 1.25; overflow-wrap: break-word; }
+.bank-tile small { display: block; margin-top: 2px; color: var(--grey); font-size: 0.8rem; font-weight: 500; }
+.bank-tile input:checked + span small { color: var(--grey-dark); }
+.bank-more { display: flex; flex-wrap: wrap; gap: 0 26px; margin: 6px 0 14px; }
+.bank-more[hidden] { display: none; }
+.bank-more .way-switch { min-height: 44px; color: var(--white); font-size: 0.95rem; }
+.bank-more .way-switch[hidden] { display: none; }
+.way-switch:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 4px; }
+.bank-linked { outline: none; }
+.bank-account { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; padding: 12px 18px 12px 12px; border-radius: 14px; background: var(--white); color: #0d0d0d; }
+.bank-account i { background: var(--black); color: var(--white); }
+.bank-account p { flex: 1 1 auto; min-width: 0; margin: 0; line-height: 1.35; }
+.bank-account b,
+.bank-account span { display: block; }
+.bank-account span { color: var(--grey-dark); font-size: 0.9rem; }
+.bank-account .way-switch { min-height: 44px; font-size: 0.95rem; }
+.bank-mandate { margin: 0; color: rgba(255, 255, 255, 0.78); font-size: 0.86rem; line-height: 1.55; }
+.transfer-sample { margin: 0 0 24px; }
+.transfer-sample[hidden] { display: none; }
+
+/* a QR code to pay on a phone */
+.scan { display: grid; grid-template-columns: 208px minmax(0, 1fr); align-items: start; gap: 24px; }
+.scan[hidden] { display: none; }
+.scan-code { position: relative; display: grid; place-items: center; aspect-ratio: 1; border-radius: 16px; background: #fff; overflow: hidden; }
+.scan-code.is-empty { border: 1px dashed rgba(255, 255, 255, 0.4); background: none; }
+.scan-code p { max-width: 9em; margin: 0; color: var(--grey); font-size: 0.92rem; line-height: 1.4; text-align: center; }
+.scan-code .qr { display: block; width: 100%; height: auto; }
+.scan-sample { position: absolute; top: 50%; left: 50%; padding: 5px 12px; border-radius: 8px; background: #000; color: #fff; font-size: 0.82rem; font-weight: 700; transform: translate(-50%, -50%); }
+.scan-wait { display: flex; align-items: center; gap: 12px; margin: 18px 0 0; padding: 12px 16px; border-radius: 12px; background: rgba(255, 255, 255, 0.07); font-size: 0.93rem; line-height: 1.45; }
+.scan-wait[hidden] { display: none; }
+.scan-wait .spin { flex-shrink: 0; }
 
 /* inside a way to pay */
 .panel-note { margin: 0 0 18px; color: rgba(255, 255, 255, 0.82); font-size: 0.95rem; line-height: 1.55; }
@@ -2770,6 +2837,9 @@ main > section.who { z-index: auto; }
 /* the order summary sheet */
 .summary-sheet { margin: 0; }
 .summary-sheet h3 { margin-bottom: 16px; }
+.sum-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.sum-toggle { display: none; }
+.summary-sheet .sum-total { margin-top: 2px; }
 .sum-plan {
   display: flex;
   align-items: flex-start;
@@ -2811,6 +2881,10 @@ main > section.who { z-index: auto; }
 @media (max-width: 1020px) {
   .pay-layout { grid-template-columns: minmax(0, 1fr); }
   .pay-summary { position: static; order: -1; }
+  /* the summary comes first here: its details stay folded until they are asked for */
+  .sum-toggle { display: block; flex-shrink: 0; margin: -12px 0 0; }
+  .summary-sheet:not(.is-open) .sum-more { display: none; }
+  .summary-sheet:not(.is-open) .sum-total { margin-top: 18px; }
 }
 @media (max-width: 560px) {
   .pay-methods { grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -2820,6 +2894,24 @@ main > section.who { z-index: auto; }
   .pay-way-head > svg { width: 26px; height: 26px; }
   .pay-way-head > .pay-way-arrow { width: 20px; height: 20px; }
   .way-pair { grid-template-columns: minmax(0, 1fr); }
+  .pay-way-tag { display: none; }
+  .pay-way.is-soon .pay-way-tag { display: block; }
+  .pay-way.is-soon .pay-way-sub { display: none; }
+  .express-row { grid-auto-flow: row; gap: 10px; }
+  .express-wallets { grid-column: auto; }
+  .bank-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bank-tile:last-child:nth-child(n) { grid-column: auto; }
+  .bank-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .bank-tile > span { gap: 8px; padding: 8px 8px 8px 7px; }
+  .bank-tile i { width: 34px; height: 34px; border-radius: 9px; font-size: 0.72rem; }
+  .bank-tile b { font-size: 0.88rem; }
+  .bank-tile small { font-size: 0.76rem; }
+  .card-box input { padding-right: 16px; }
+  /* a country's name needs the whole width here */
+  .card-sample .is-wide { grid-column: 1 / -1; }
+  .scan { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .scan-code { width: min(240px, 100%); }
+  .scan-side { width: 100%; }
   .agree { padding: 16px; }
   .bank-details > div { grid-template-columns: minmax(0, 1fr); }
   .bank-details dt { margin-bottom: -8px; }
@@ -3574,7 +3666,6 @@ main > section.pricing { z-index: auto; }
   .price-controls .price-nav,
   .price-panels,
   .price-steps { grid-area: auto; }
-  .price-controls .swipe-hint { justify-self: start; }
   .price-nav { position: relative; top: auto; padding: 6px; border-radius: 999px; overflow: hidden; }
   .price-nav ul { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; border-radius: 999px; -webkit-overflow-scrolling: touch; }
   .price-nav ul::-webkit-scrollbar { display: none; }
