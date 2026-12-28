@@ -836,13 +836,21 @@ main > section,
   border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.8);
 }
-.vs-us img { height: 40px; width: auto; margin-bottom: 18px; }
-.vs-us h3 { margin-bottom: 14px; }
+/* the logo beside the heading, the points under both */
+.vs-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.vs-head img { flex-shrink: 0; width: auto; height: 40px; }
+.vs-head h3 { margin: 0; }
 
 @media (max-width: 760px) {
   .vs { grid-template-columns: 1fr; }
   .vs-them { transform: none; margin: 0 14px -20px; padding-bottom: 48px; }
 }
+@media (max-width: 420px) {
+  .vs-head { gap: 10px; }
+  .vs-head img { height: 34px; }
+  .vs-head h3 { font-size: clamp(0.78rem, 4.1vw, 1.05rem); white-space: nowrap; }
+}
+@media (max-width: 350px) { .vs-head h3 { font-size: 0.74rem; } }
 
 /* Steps ------------------------------------------------------------------- */
 
@@ -1807,6 +1815,11 @@ main > section,
   gap: clamp(36px, 6vw, 90px);
   align-items: start;
 }
+/* the form comes first; from 900px it sits at the right of the contact details */
+@media (min-width: 901px) {
+  .contact-side { grid-area: 1 / 1; }
+  .contact-layout .form { grid-area: 1 / 2; }
+}
 @media (max-width: 900px) { .contact-layout { grid-template-columns: 1fr; } }
 
 .contact-methods { margin: 0 0 32px; padding: 0; list-style: none; display: grid; gap: 12px; }
@@ -2200,42 +2213,15 @@ main > section.who { z-index: auto; }
   text-transform: uppercase;
 }
 .mission.big .mission-name { font-size: clamp(1.4rem, 0.9rem + 1.5vw, 2.4rem); }
-.mission-desc,
-.mission-go {
-  max-height: 0;
-  overflow: hidden;
-  opacity: 0;
-  transition: max-height 0.45s ease, opacity 0.35s ease, margin 0.45s ease;
-}
-.mission-desc { max-width: 34em; color: rgba(255, 255, 255, 0.8); font-size: 0.92rem; line-height: 1.45; }
-.mission-go {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.mission-go svg { width: 16px; height: 16px; transition: transform 0.3s ease; }
-.mission.big .mission-desc { max-height: 6em; opacity: 1; margin-top: 12px; font-size: 1rem; }
-
 .mission-btn:hover img,
 .mission-btn:focus-visible img { filter: brightness(0.96); transform: scale(1.06); }
 .mission-btn:hover .vf,
 .mission-btn:focus-visible .vf { inset: 28px; opacity: 1; }
-.mission-btn:hover .mission-desc,
-.mission-btn:focus-visible .mission-desc { max-height: 6em; opacity: 1; margin-top: 10px; }
-.mission-btn:hover .mission-go,
-.mission-btn:focus-visible .mission-go { max-height: 2em; opacity: 1; margin-top: 14px; }
-.mission-btn:hover .mission-go svg { transform: translateX(4px); }
 
-/* touch screens have no hover: show everything */
+/* touch screens have no hover */
 @media (hover: none) {
   .mission img { filter: brightness(0.82); }
   .vf { opacity: 0.7; }
-  .mission-desc { max-height: 6em; opacity: 1; margin-top: 8px; }
-  .mission-go { max-height: 2em; opacity: 1; margin-top: 12px; }
 }
 
 /* how ordering and payment work: six steps, then when each way to pay is due */
@@ -2288,7 +2274,7 @@ main > section.who { z-index: auto; }
   .mission.big { grid-row: span 1; }
 }
 @media (max-width: 560px) {
-  .missions { grid-template-columns: 1fr; grid-auto-rows: 250px; }
+  .missions { grid-template-columns: 1fr; grid-auto-rows: 210px; }
   .mission.big,
   .mission.wide { grid-column: auto; }
   .mission-text { left: 24px; right: 24px; bottom: 22px; }
@@ -2303,9 +2289,6 @@ main > section.who { z-index: auto; }
 @media (max-width: 560px) {
   .mission-text { left: 30px; right: 30px; bottom: 28px; }
   .vf { inset: 12px; }
-}
-@media (max-width: 560px) {
-  .missions { grid-auto-rows: 285px; }
 }
 
 /* Order flow: a four-step form on one page ------------------------------------------
@@ -2347,7 +2330,6 @@ main > section.who { z-index: auto; }
 .mission-btn[aria-pressed="true"] img { filter: brightness(0.96); }
 .mission-btn[aria-pressed="true"] .vf { inset: 22px; opacity: 1; }
 .mission-btn[aria-pressed="true"] .mission-check { opacity: 1; transform: none; }
-.mission-btn[aria-pressed="true"] .mission-go { display: none; }
 .missions.has-choice .mission-btn[aria-pressed="false"] img { filter: brightness(0.45); }
 .missions.has-choice .mission-btn[aria-pressed="false"]:hover img { filter: brightness(0.85); }
 
@@ -2617,9 +2599,13 @@ main > section.who { z-index: auto; }
 .review-total dd { font-family: var(--display); font-size: 1.2rem; font-weight: 400; }
 .tbc { color: var(--grey-dark); font-weight: 500; }
 .review-note { margin: 16px 0 0; color: var(--grey-dark); font-size: 0.92rem; }
-.agree { display: flex; align-items: flex-start; gap: 12px; margin: -10px 0 26px; padding: 8px 0; color: rgba(255, 255, 255, 0.9); cursor: pointer; }
+/* the agreement: after the ways to pay, just before the button that places the order */
+.agree-box { margin: 0 0 22px; }
+.agree { display: flex; align-items: center; gap: 14px; padding: 18px 20px; border: 1px solid rgba(255, 255, 255, 0.34); border-radius: var(--radius-sm); background: var(--panel-2); color: var(--white); line-height: 1.5; cursor: pointer; transition: border-color 0.25s ease; }
+.agree:hover,
+.agree:has(input:checked) { border-color: var(--white); }
 .agree input { flex-shrink: 0; width: 24px; height: 24px; margin: 0; accent-color: #fff; }
-.read-first { margin: -14px 0 26px; color: rgba(255, 255, 255, 0.82); line-height: 1.55; }
+.read-first { margin: 0 0 14px; color: rgba(255, 255, 255, 0.82); line-height: 1.55; }
 .agree input:focus-visible { outline: 2px solid var(--white); outline-offset: 3px; }
 
 /* payment: how to pay on the left, the order summary on the right (a white sheet, like
@@ -2676,17 +2662,48 @@ main > section.who { z-index: auto; }
 }
 .pay-method input:checked + .pay-method-body .pay-method-sub { color: var(--grey-dark); }
 .pay-method input:focus-visible + .pay-method-body { outline: 2px solid var(--white); outline-offset: 3px; }
-.pay-methods.is-single { grid-template-columns: minmax(0, 1fr); max-width: 320px; }
-.pay-methods.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-
-.pay-panel { margin: 0 0 26px; padding: clamp(20px, 2.6vw, 28px); border: 1px solid var(--line); border-radius: var(--radius-sm); background: rgba(255, 255, 255, 0.025); }
-.pay-panel[hidden] { display: none; }
-.pay-panel:not([hidden]) { animation: panel-open 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; transform-origin: 50% 0; }
-@keyframes panel-open {
-  from { clip-path: inset(0 0 100% 0 round var(--radius-sm)); transform: perspective(1000px) rotateX(-7deg) translateY(-6px); }
-  to { clip-path: inset(0 0 0 0 round var(--radius-sm)); transform: none; }
-}
-.pay-panel .field:last-child { margin-bottom: 0; }
+/* the ways to pay: a list where each one opens its own details under it. The chosen one
+   is white; order.js sets is-on (chosen) and is-open (details showing). */
+.pay-ways { display: grid; gap: 10px; }
+.pay-way { min-width: 0; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: var(--radius-sm); background: var(--panel-2); overflow: hidden; transition: border-color 0.3s ease; }
+.pay-way[hidden] { display: none; }
+.pay-way:hover { border-color: rgba(255, 255, 255, 0.5); }
+.pay-way.is-on { border-color: var(--white); }
+.pay-way-head { position: relative; display: flex; align-items: center; gap: 16px; min-height: 78px; padding: 14px 20px; cursor: pointer; transition: background-color 0.3s ease, color 0.3s ease; }
+.pay-way-head input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.pay-way-head:has(input:focus-visible) { outline: 2px solid var(--white); outline-offset: -5px; border-radius: var(--radius-sm); }
+.pay-way.is-on .pay-way-head:has(input:focus-visible) { outline-color: var(--black); }
+.pay-way-head > svg { flex-shrink: 0; width: 30px; height: 30px; }
+.pay-way-text { flex: 1 1 auto; min-width: 0; }
+.pay-way-name { display: block; font-weight: 700; font-size: 1.02rem; line-height: 1.25; }
+.pay-way-sub { display: block; margin-top: 3px; color: var(--grey); font-size: 0.88rem; line-height: 1.3; }
+.pay-way-head .pay-method-tick { position: static; flex-shrink: 0; }
+.pay-way-head > .pay-way-arrow { width: 22px; height: 22px; transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.pay-way.is-open .pay-way-arrow { transform: rotate(180deg); }
+.pay-way.is-on .pay-way-head { background: var(--white); color: var(--black); }
+.pay-way.is-on .pay-way-sub { color: var(--grey-dark); }
+.pay-way.is-on .pay-method-tick { background: var(--black); border-color: var(--black); color: var(--white); }
+.pay-way.is-on .pay-method-tick svg { opacity: 1; transform: none; }
+.pay-way-body { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.45s; }
+.pay-way.is-open .pay-way-body { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
+.pay-way-clip { min-width: 0; min-height: 0; overflow: hidden; }
+.pay-way-pad { padding: clamp(18px, 2.4vw, 26px) clamp(18px, 2.4vw, 26px) clamp(20px, 2.6vw, 28px); }
+.pay-way-pad .field:last-child { margin-bottom: 0; }
+/* how much and when, the same on every one */
+.way-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.way-facts[hidden] { display: none; }
+.way-facts > div { flex: 1 1 130px; padding: 12px 16px; border-radius: 12px; background: rgba(255, 255, 255, 0.07); }
+.way-facts dt { color: var(--grey); font-size: 0.82rem; line-height: 1.3; }
+.way-facts dd { margin: 3px 0 0; font-weight: 650; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.way-soon { margin: 0 0 16px; padding: 14px 18px; border-radius: 12px; background: var(--white); color: #0d0d0d; font-weight: 600; font-size: 0.95rem; line-height: 1.5; }
+.way-soon[hidden] { display: none; }
+.way-switch { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.way-switch:hover { text-decoration-thickness: 2px; }
+/* bank transfer and wire transfer side by side */
+.way-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 24px; }
+.way-pair > div { padding: 16px 18px 18px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 14px; }
+.way-pair h3 { margin: 0 0 8px; font-size: 0.95rem; }
+.way-pair p { margin: 0; color: rgba(255, 255, 255, 0.82); font-size: 0.95rem; line-height: 1.5; }
 .card-element { min-height: 60px; }
 .card-loading,
 .card-handoff { margin: 0; color: var(--grey); }
@@ -2715,10 +2732,6 @@ main > section.who { z-index: auto; }
 .is-plan .pay-method-name { padding-right: 32px; }
 .plan-note { margin: 14px 0 0; padding: 14px 18px; border-radius: 14px; background: var(--panel-2); color: rgba(255, 255, 255, 0.82); font-size: 0.95rem; line-height: 1.55; }
 .plan-note strong { color: var(--white); }
-.pay-method.is-soon { cursor: default; }
-.pay-method.is-soon .pay-method-body { border-color: rgba(255, 255, 255, 0.1); background: none; }
-.pay-method.is-soon .pay-method-body > svg,
-.pay-method.is-soon .pay-method-name { opacity: 0.6; }
 
 /* Apple Pay, Google Pay (Stripe draws those buttons) and PayPal */
 .express.is-empty { position: absolute; width: 300px; opacity: 0; pointer-events: none; visibility: hidden; }
@@ -2800,17 +2813,14 @@ main > section.who { z-index: auto; }
   .pay-summary { position: static; order: -1; }
 }
 @media (max-width: 560px) {
-  .pay-methods,
-  .pay-methods.is-three { gap: 8px; }
-  .pay-method-body { min-height: 104px; padding: 12px 12px 14px; gap: 2px; }
-  .pay-method-body > svg { width: 24px; height: 24px; margin-bottom: 8px; }
-  .pay-method-name { font-size: 0.92rem; }
-  .pay-method-sub { font-size: 0.78rem; }
+  .pay-methods { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .pay-method-body { padding: 12px 12px 14px; gap: 2px; }
   .pay-method-tick { top: 10px; right: 10px; width: 20px; height: 20px; }
-  .pay-methods,
-  .pay-methods.is-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pay-methods.is-single { grid-template-columns: minmax(0, 1fr); }
-  .pay-methods[data-plan] { grid-template-columns: minmax(0, 1fr); }
+  .pay-way-head { gap: 12px; min-height: 70px; padding: 12px 14px; }
+  .pay-way-head > svg { width: 26px; height: 26px; }
+  .pay-way-head > .pay-way-arrow { width: 20px; height: 20px; }
+  .way-pair { grid-template-columns: minmax(0, 1fr); }
+  .agree { padding: 16px; }
   .bank-details > div { grid-template-columns: minmax(0, 1fr); }
   .bank-details dt { margin-bottom: -8px; }
   .bank-details dd { justify-content: space-between; }
@@ -2837,9 +2847,12 @@ main > section.who { z-index: auto; }
   .has-pay-bar { scroll-padding-bottom: 96px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pay-panel:not([hidden]),
   .spin { animation: none; }
-  .pay-method-body { transition: none; }
+  .pay-method-body,
+  .pay-way-head,
+  .pay-way-body,
+  .pay-way.is-open .pay-way-body,
+  .pay-way-head > .pay-way-arrow { transition: none; }
   .pay-method input:checked + .pay-method-body { transform: none; }
   .card-loading::after { animation: none; content: "..."; }
 }
@@ -3316,8 +3329,8 @@ main { overflow-x: clip; }
 .step-actions { border: 0; }
 
 /* Pricing page (pricing.html, pricing.js) ---------------------------------------
-   A black list of categories beside the prices; below 1240px it becomes a bar that
-   scrolls sideways under the menu. Each category's cards are white, with the fullest
+   A black list of categories beside the prices; below 1240px it becomes a bar under
+   the prices that scrolls sideways. Arrows and a progress bar sit under the prices. Each category's cards are white, with the fullest
    package in black. Work priced by quote is outlined instead of filled, so it reads
    differently from a fixed price. No divider lines: rows sit on soft grey bars. */
 
@@ -3382,7 +3395,24 @@ main > section.pricing { z-index: auto; }
 /* a category */
 .price-panels { min-width: 0; }
 .price-panel[hidden] { display: none; }
-.price-nav:not(.is-live) + .price-panels .price-panel + .price-panel { margin-top: var(--section); }
+.pricing:not(.is-live) .price-panel + .price-panel { margin-top: var(--section); }
+
+/* under the prices: back and forward, and how far along the list you are */
+.price-controls { display: contents; }
+.price-controls .price-nav { grid-area: 1 / 1 / span 2; }
+.price-panels { grid-area: 1 / 2; }
+.price-steps { grid-area: 2 / 2; display: flex; align-items: center; gap: 18px; }
+.price-steps[hidden] { display: none; }
+.price-step { flex-shrink: 0; display: grid; place-items: center; width: 54px; height: 54px; padding: 0; border: 0; border-radius: 50%; background: var(--black); color: var(--white); cursor: pointer; transition: background-color 0.25s ease, color 0.25s ease, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.price-step svg { width: 22px; height: 22px; }
+.price-step:hover { background: #2a2a2a; }
+.price-step:active { transform: scale(0.94); }
+.price-step:focus-visible { outline: 2px solid #0d0d0d; outline-offset: 3px; }
+.price-step[aria-disabled="true"] { background: #d9d9d9; color: #7a7a7a; cursor: default; transform: none; }
+.price-track { flex: 1 1 auto; height: 6px; border-radius: 999px; background: #d4d4d4; overflow: hidden; }
+.price-track span { display: block; width: calc(100% / var(--n, 1)); height: 100%; border-radius: 999px; background: var(--black); transform: translateX(calc(var(--i, 0) * 100%)); transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.price-count { flex-shrink: 0; font-size: 0.95rem; font-weight: 640; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .price-track span, .price-step { transition: none; } }
 .price-head { margin-bottom: clamp(26px, 3vw, 38px); }
 .price-head p { max-width: 38em; margin: 14px 0 0; color: var(--grey-dark); font-size: 1.1rem; line-height: 1.5; }
 .price-head p + p { margin-top: 4px; }
@@ -3540,7 +3570,12 @@ main > section.pricing { z-index: auto; }
 @media (max-width: 1239px) {
   .pricing-layer { padding-top: 28px; }
   .pricing-layout { grid-template-columns: minmax(0, 1fr); gap: 34px; padding-inline: var(--gutter); }
-  .price-nav { top: 84px; padding: 6px; border-radius: 999px; overflow: hidden; }
+  .price-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .price-controls .price-nav,
+  .price-panels,
+  .price-steps { grid-area: auto; }
+  .price-controls .swipe-hint { justify-self: start; }
+  .price-nav { position: relative; top: auto; padding: 6px; border-radius: 999px; overflow: hidden; }
   .price-nav ul { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; border-radius: 999px; -webkit-overflow-scrolling: touch; }
   .price-nav ul::-webkit-scrollbar { display: none; }
   .price-nav a { padding: 13px 18px; border-radius: 999px; white-space: nowrap; }
@@ -3557,8 +3592,6 @@ main > section.pricing { z-index: auto; }
     pointer-events: none;
   }
   .price-nav ul { padding-right: 22px; }
-  /* a link straight to a category lands clear of the menu and this bar */
-  .price-panel { scroll-margin-top: 66px; }
 }
 @media (max-width: 860px) {
   .price-grid.cols-3 { grid-template-columns: minmax(0, 1fr); }
@@ -3577,7 +3610,7 @@ main > section.pricing { z-index: auto; }
 }
 @media print {
   .price-panel[hidden] { display: block !important; }
-  .price-nav { display: none; }
+  .price-controls { display: none; }
   .pricing-bg, .pricing-layer { clip-path: none !important; }
 }
 
