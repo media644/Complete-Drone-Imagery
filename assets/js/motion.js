@@ -24,7 +24,7 @@
     // home
     ".who-head", ".stat", ".statement-title", ".statement-intro", ".brings > li",
     ".statement-body", ".statement-close", ".services-head", ".stack-text", ".stack-media",
-    ".walk-side", ".walk-main", ".work-head", ".compare-head", ".vs-card", ".section-head", ".steps > li",
+    ".work-head", ".compare-head", ".vs-card", ".section-head", ".steps > li",
     ".faq-side", ".faq-list details", ".takeoff .wrap > *",
     // services, about, resources, contact, order, portfolio
     ".svc-detail > *", ".band", ".facts > div", ".approach > *", ".value",

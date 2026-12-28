@@ -1,5 +1,6 @@
-/* Complete Drone Imagery: virtual tour and floor plan (home).
-   The plan draws itself as it scrolls into view. Picking a room walks the pin there
+/* Complete Drone Imagery: virtual tour and floor plan (services, residential
+   details).
+   The plan draws itself as it scrolls into view. Choosing a room walks the pin there
    through the doors, then the room's photo opens out of a doorway. Left alone, the tour
    moves on by itself; the first click hands control to the visitor. On desktop the photo
    turns a little with the mouse, as if looking round. */

@@ -6,7 +6,7 @@
    turns its spotlight on, and the service the light lands on lights up (styles: .hub;
    drone3d.js aims the drone's beams at window.cdiHubAim).
    Ordering steps (home and about): a small moving picture of each step (styles: .step-art).
-   Service details (services page): one service shows at a time; picking one in the
+   Service details (services page): one service shows at a time; choosing one in the
    hub, or any link to #<service>, shows it and brings it into view (styles: .svc-panel). */
 (function () {
   "use strict";
@@ -236,6 +236,13 @@
     var byId = {};
     panels.forEach(function (p) { byId[p.id] = p; });
     var current = null;
+    // which service a #link belongs to: the service itself, or something inside its details
+    // (#walkthrough). at is where to scroll to: the details' top, or that part of them.
+    var find = function (id) {
+      if (byId[id]) return { id: id, at: section };
+      var el = id && document.getElementById(id), p = el && el.closest(".svc-panel");
+      return p && byId[p.id] ? { id: p.id, at: el } : null;
+    };
     var pickLinks = function () {
       return list(document, 'a[href^="#"]').filter(function (a) {
         return byId[a.getAttribute("href").slice(1)] && !box.contains(a);
@@ -249,7 +256,6 @@
       var frames = list(view, ".svc-frame");
       var thumbs = list(p, ".svc-thumb");
       var count = view.querySelector(".svc-count strong");
-      var cap = view.querySelector(".svc-cap");
       var bar = view.querySelector(".svc-bar i");
       var at = 0;
       var two = function (n) { return (n < 10 ? "0" : "") + n; };
@@ -279,7 +285,6 @@
           });
           at = i;
           if (count) count.textContent = two(i + 1);
-          if (cap) cap.textContent = f.getAttribute("data-cap") || "";
         }
         play();
       };
@@ -326,36 +331,36 @@
       if (p.svcPlay) p.svcPlay();
       return p;
     };
-    var go = function (id, smooth) {
-      var p = show(id, true);
-      var h = p.querySelector("h2");
+    var go = function (to, smooth) {
+      var p = show(to.id, true);
+      var h = to.at === section ? p.querySelector("h2") : null;
       if (h) h.focus({ preventScroll: true });
-      section.scrollIntoView({ behavior: smooth && !reduce ? "smooth" : "instant", block: "start" });
+      to.at.scrollIntoView({ behavior: smooth && !reduce ? "smooth" : "instant", block: "start" });
     };
     document.addEventListener("click", function (e) {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       var a = e.target.closest && e.target.closest('a[href^="#"]');
       if (!a) return;
-      var id = a.getAttribute("href").slice(1);
-      if (!byId[id]) return;
+      var id = a.getAttribute("href").slice(1), to = find(id);
+      if (!to) return;
       e.preventDefault();
       if (location.hash !== "#" + id) history.pushState(null, "", "#" + id);
-      go(id, true);
+      go(to, true);
     });
     var fromAddress = function () {
-      var id = location.hash.slice(1);
-      if (byId[id] && byId[id] !== current) go(id, false);
+      var to = find(location.hash.slice(1));
+      if (to && (byId[to.id] !== current || to.at !== section)) go(to, false);
     };
     window.addEventListener("popstate", fromAddress);
     window.addEventListener("hashchange", fromAddress);
 
     // first view: the service named in the address, or the first one
-    var first = location.hash.slice(1);
-    if (byId[first]) {
+    var first = find(location.hash.slice(1));
+    if (first) {
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-      show(first, false);
+      show(first.id, false);
       // straight there, and once more when everything has loaded, unless the visitor has moved
-      var land = function () { section.scrollIntoView({ behavior: "instant", block: "start" }); };
+      var land = function () { first.at.scrollIntoView({ behavior: "instant", block: "start" }); };
       var moved = false;
       ["wheel", "touchstart", "keydown", "pointerdown"].forEach(function (n) {
         window.addEventListener(n, function () { moved = true; }, { once: true, passive: true });

@@ -11,10 +11,10 @@ The previous navy version is kept next to this folder in `Website Code v1 (navy)
 | `index.html` | Home: 3D drone hero, who we are, brand message ("We don't just show up with a camera"), stacking service cards, recent work carousel, comparison, ordering steps, FAQ |
 | `services.html` | All eight services |
 | `pricing.html` | Prices for every package, in nine categories, with a property size picker for real estate |
-| `order.html` | Book a shoot in five steps: service, package (and size and add ons), an open date and time, details and address, then review and pay by card or invoice |
+| `order.html` | Book a shoot in five steps: service, package (and size and add ons), an open date and time, details and address, then pay in full by card, Apple Pay, Google Pay, PayPal, bank account or transfer. Residential real estate can also book now and pay later. The confirmation links to the agreement to sign |
 | `portfolio.html` | Filterable gallery of 227 photos with a full-screen viewer |
 | `about.html` | Fadi's story, key facts, our approach and how the company works |
-| `resources.html` | Media services agreement and residential pre shoot checklist. Creative process, privacy policy and terms of service have places ready in the admin and appear here once a file is uploaded |
+| `resources.html` | The creative process, the media services agreement and the residential pre shoot checklist, under headings. More are added in the admin |
 | `contact.html` | Email, phone, social links and a contact form |
 
 Shared files live in `assets/`:
@@ -25,13 +25,13 @@ Shared files live in `assets/`:
 - `js/portfolio.js`: gallery photo list, filters and viewer
 - `js/prices-live.js`: draws the pricing page from the prices saved in the admin (the prices written in `pricing.html` stay as the fallback)
 - `js/pricing.js`: the pricing page (categories, property size, order links)
-- `js/order.js`: the booking steps (packages and estimate, calendar of open times, details, review, payment, the confirmation screen)
+- `js/order.js`: the booking steps (packages and the current total, calendar of open times, details, the checkout, the confirmation screen)
 - `img/logo.png`: transparent version of the HD logo in `Assets/Branding`
 - `img/icon-*.png`, `img/apple-touch-icon.png`, `img/favicon.png`: the site icon (see "Site icon" below)
 - `img/share.jpg`: the picture shown when a page is shared on social media or in a message (1200 by 630)
 - `photos/`: every photo on the site, as WebP in three widths (see "Speed" below)
 - `fonts/`: Archivo and Michroma, served with the site
-- `docs/`: the media services agreement and the residential pre shoot checklist (PDF)
+- `docs/`: the creative process, the media services agreement and the residential pre shoot checklist (PDF), with a picture of each first page in `docs/preview/`. The same three files are in the Admin Dashboard's `app/docs/`, for emails and signing: change both
 
 `.htaccess` does the same job as `vercel.json` on Apache or LiteSpeed hosting (Hostinger, hosting.com): HTTPS, the old WordPress redirects, caching, and blocking the booking system's private folders (`app/` and `storage/`).
 
@@ -55,7 +55,7 @@ Then open http://localhost:4173. That shows the pages only. To try booking and t
 - **Home page:** one full-screen transparent canvas sits behind the page copy. The drone drops in when the page loads and hovers in a 3/4 view. As you scroll, it swoops down and turns to a top-down view inside radar rings between the "Who we are" cards. It's hidden once the white brand-message section slides over it. The two positions are the elements marked `data-drone-hero` and `data-drone-anchor` in `index.html`.
 - **Other pages:** a smaller drone sits in the page header (`data-drone="inline"`) and turns slightly as you scroll.
 - **Flight (all pages, all screen sizes):** there is only ever one drone. When you scroll, the drone already on the page lifts off and flies down the page with you, large enough to see clearly (about 13% of the screen width on computers, 72px on phones). On the home page it lifts off from the radar rings in the "Who we are" section; on other pages it leaves the header as soon as you start scrolling. It keeps to one side of a section and drifts slowly across to the other side where that section meets the next. At the end it settles onto the logo in the footer and fades into it. No line or path is drawn, only the drone, with a soft light round it on dark sections and its shadow on the page below it on light ones. It follows the scroll on a soft spring, so it eases into and out of every move and never darts. It turns smoothly to face the way it's flying, banks gently into turns and slowly turns on the spot while hovering. If you scroll very fast it is carried along at the edge of the screen so it never drops out of view. The model has fine detail you can see up close: carbon-fibre arms, finned motors, prop nuts, a GPS puck, battery lights, sensors, rubber feet and a gimbal on dampers.
-- **Sections open and close with the flight:** each section opens out as a growing circle from the side the drone comes from, and closes as a shrinking circle into the side it heads to. One section shows at a time: the one above has closed by the time the next has opened. Scroll back up and it all plays in reverse. On the services page each service counts as its own section. The script works this out from the page itself, so it adjusts when sections change size (an FAQ answer opening, the portfolio loading). Visitors who turn on reduced motion see every section open all the time. Links to a section (such as `services.html#food`) land it a little below the top, where it is open.
+- **Sections light up with the flight:** as the next section comes up, the drone turns its spotlight on it and it lights up in a soft circle that grows from where the light lands. The section above stays readable the whole time and only fades, gently, once its last strip is at the top of the screen. Scroll back up and it plays in reverse. Visitors who turn on reduced motion see every section all the time. A form being filled in (`data-drone-away`, the order steps) keeps the drone out of the way.
 - **Lighting:** a light slowly circles the drone so highlights move across its glossy shell, the front navigation lights glow and the rear lights double-flash like a real drone's strobes.
 
 **Keeping clear of the words.** When the page stops moving, the drone looks for the nearest spot free of text, buttons and pictures and glides over to it (`findRoom` in `drone3d.js`). On the home page it flies round the right of the "Who we are" heading; on narrow screens it dims there instead.
@@ -97,7 +97,7 @@ Then open http://localhost:4173. That shows the pages only. To try booking and t
 2. **Photos and PDFs.** All photos and both PDFs live in `assets/` with the site, so nothing loads from the old WordPress site any more and it can be switched off safely. The social share picture (`og:image`) points at `https://completedroneimagery.com/assets/img/share.jpg`, which starts working once the domain points at this site.
 3. **Three.js.** The 3D library loads from `cdn.jsdelivr.net`. To host it yourself, download `three.module.js` and the `examples/jsm` folder for version 0.160.0 and point the import map at your copies.
 4. **Copy to confirm with the client.** The service descriptions, the "Why one company beats three" comparison, the FAQ answers and the ordering steps were written from the existing website and the service sheet. Check that they match what's actually offered. The ordering steps say clients get an email when their media is ready to download, which is how the Media Services Agreement describes it. No portal is named, because the client no longer uses Aryeo.
-5. **Booking.** Follow "Hosting and setup" in the Admin-Dashboard README, then place a test booking by card (Stripe test mode) and one by invoice.
+5. **Booking.** Follow "Hosting and setup" in the Admin-Dashboard README, then place a test order with each way to pay (Stripe and PayPal test mode).
 6. **No customer portal.** The client asked for every Aryeo portal link to be removed. Don't link to `media.completedroneimagery.com` again.
 
 ## Text and documents the client can change
@@ -166,8 +166,8 @@ Prices are changed in the admin (Services and prices). The pricing page draws it
 - **Changing a price in `pricing.html`:** find the category by its heading and edit the `price-amt` number. The two real estate packages show a price for each property size: edit the rows in the `rates` list, and also the large `price-amt` number above if you change the first size.
 - **Real estate add ons** are in the block with `id="add-ons"`.
 - **Links:** each category has its own address, such as `pricing.html#sports` or `pricing.html#event-videography`.
-- **Order now** opens the booking page on that service with the package (and property size) already picked.
+- **Order now** opens the booking page on that service with the package (and property size) already chosen.
 - **Food Photography** has its prices from the December 2026 price sheet. Change them in the admin under Services and prices.
 - **Custom quote boxes** (such as "Over 40 people") are set for each price group in the admin.
-- **Prices count up from $0** as you scroll down to them and when a category is opened; picking a property size runs them from the old price to the new one. For visitors who have reduced motion turned on, they just show. The speed is `LENGTH` in `pricing.js` (milliseconds).
+- **Prices count up from $0** as you scroll down to them and when a category is opened; choosing a property size runs them from the old price to the new one. For visitors who have reduced motion turned on, they just show. The speed is `LENGTH` in `pricing.js` (milliseconds).
 - **The drone** flies behind the cards on this page (`data-drone-behind`), so it never covers a price. Below 1240px wide there's no margin for it, so it fades out while the prices fill the screen and comes back after them.
