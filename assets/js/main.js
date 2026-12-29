@@ -6,6 +6,28 @@
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
 
+  /* Ordering opens in its own tab ------------------------------------------ */
+  // every link to the order page, also ones drawn later; on the order page itself they stay
+  if (!document.querySelector("[data-wizard]")) {
+    var toOrder = 'a[href^="order.html"]';
+    var ownTab = function (a) {
+      if (a.target) return;
+      a.target = "_blank";
+      a.rel = "noopener";
+      var note = document.createElement("span");
+      note.className = "visually-hidden";
+      note.textContent = ", opens in a new tab";
+      a.appendChild(note);
+    };
+    document.querySelectorAll(toOrder).forEach(ownTab);
+    ["click", "focusin"].forEach(function (type) {
+      document.addEventListener(type, function (e) {
+        var a = e.target.closest && e.target.closest(toOrder);
+        if (a) ownTab(a);
+      }, true);
+    });
+  }
+
   /* Mobile navigation ------------------------------------------------------ */
   var toggle = document.querySelector(".nav-toggle");
   var nav = document.getElementById("site-nav");
