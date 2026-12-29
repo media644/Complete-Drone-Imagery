@@ -1,4 +1,4 @@
-/* Order page: book a shoot in six steps, all on this page.
+/* Order page: book a shoot or a website in six steps, all on this page.
    1. Service   the photo tiles
    2. Package   packages, property size and add ons, from the booking system (api/)
    3. Time      open dates and start times, worked out from business hours and the
@@ -13,6 +13,10 @@
    pay what is owed online (order.html?booking=REF&t=TOKEN).
    Prices always come from the server; the "Current total" shown on the way is the same
    calculation, for the customer to see as they choose.
+   A website goes the same way: its time is the first meeting (a phone or video call), its
+   address is the business's, so there is no travel, it has an agreement of its own, and
+   it's paid in full or with a first payment and the rest before launch. Words that differ
+   are in the page twice, marked data-only="shoot" and data-only="web".
    order.html#residential opens straight on that service, and
    order.html?package=Premium+Package#residential also chooses the package. */
 (function () {
@@ -30,27 +34,32 @@
   var progressItems = progress.querySelectorAll("li");
   var viewport = root.querySelector(".wizard-viewport");
   var stepEls = root.querySelectorAll(".wizard-step");
-  // shoots booked through the steps below; web development has its own request form
-  var tiles = Array.prototype.slice.call(root.querySelectorAll(".mission-btn:not([data-project])"));
+  var tiles = Array.prototype.slice.call(root.querySelectorAll(".mission-btn"));
   var missions = root.querySelector(".missions");
   var doneEl = wizard.querySelector("[data-done]");
   var unavailable = wizard.querySelector("[data-unavailable]");
   var last = stepEls.length - 1;
   var SIGN = 4, PAY = 5; // the steps that need the server's total
   var params = new URLSearchParams(window.location.search);
-  var wantPackage = (params.get("package") || "").toLowerCase();
+  var wantPackage = (params.get("package") || "").toLowerCase().replace(/^web development,\s*/, "");
   var wantFor = window.location.hash.replace("#", "");
   var step = 0;
   var reached = 0;
   var moving = false;
 
   var catalog = null;
-  var state = { service: null, name: "", pkg: null, size: null, addons: [], date: null, time: null, area: null, plan: "full", payment: null };
+  var state = { service: null, name: "", kind: "shoot", monthly: false, meeting: "phone", pkg: null, size: null, addons: [], date: null, time: null, area: null, plan: "full", payment: null };
   var monthCache = {};
   var month = null; // "YYYY-MM" on screen
   var monthInfo = null;
 
   /* ---------- small helpers ---------- */
+  function isWeb() { return state.kind === "web"; }
+  // shows the words for a shoot or for a website
+  function setKind(kind) {
+    state.kind = kind;
+    wizard.closest(".order-section").setAttribute("data-kind", kind);
+  }
   function each(list, fn) { Array.prototype.forEach.call(list, fn); }
   function $(sel, el) { return (el || root).querySelector(sel); }
   function esc(s) {
@@ -199,8 +208,8 @@
 
   /* ---------- the catalog ---------- */
   // a dropped connection gets one more try before the page says booking is unavailable
-  var ready = api("catalog.php").catch(function () {
-    return new Promise(function (go) { setTimeout(go, 1200); }).then(function () { return api("catalog.php"); });
+  var ready = api("catalog.php?web=1").catch(function () {
+    return new Promise(function (go) { setTimeout(go, 1200); }).then(function () { return api("catalog.php?web=1"); });
   }).then(function (data) {
     catalog = data;
     // a service hidden in the admin can't be booked: hide its tile
@@ -266,6 +275,8 @@
   }
 
   /* ---------- step 1: service ---------- */
+  var details = $("#b-details"); // its example text depends on the service
+  details.setAttribute("data-shoot-placeholder", details.placeholder);
   function choose(tile, delay) {
     ready.then(function () {
       if (!catalog) {
@@ -281,6 +292,11 @@
         state.pkg = null;
         state.size = null;
         state.addons = [];
+        state.monthly = false;
+        setKind((catalog.services.filter(function (x) { return x.slug === slug; })[0] || {}).kind || "shoot");
+        state.plan = isWeb() ? "deposit" : "full"; // a website starts with its first payment
+        state.payment = null; // the first way to pay of this service
+        details.placeholder = details.getAttribute(isWeb() ? "data-web-placeholder" : "data-shoot-placeholder");
         clearTime();
         invalidateFrom(2);
         var photo = tile.querySelector("img");
@@ -328,7 +344,7 @@
       if (!c.packages.length) return;
       html += '<fieldset class="group pack-group" data-cat="' + c.id + '">';
       html += cats.length > 1 ? "<legend>" + esc(c.title) + "</legend>" : '<legend class="visually-hidden">Packages</legend>';
-      var intro = c.intro.join(" ");
+      var intro = isWeb() ? "We confirm the final price after your first meeting." : c.intro.join(" ");
       // the sizes to choose from say this by themselves
       if (c.sizes.length) intro = (intro.match(/[^.]+\.?/g) || []).filter(function (t) { return !/priced by the size/i.test(t); }).join("").trim();
       else if (intro) html += '<p class="group-hint">' + esc(intro) + "</p>";
@@ -361,6 +377,10 @@
         });
         html += "</div></div>";
       }
+      if (c.packages.some(function (p) { return p.monthly != null; })) {
+        html += '<div class="addon-row" data-monthly hidden><p class="size-label">After your launch <span class="opt">(optional)</span></p><div class="chip-set"><label class="check-chip"><input type="checkbox" name="monthly"' + (state.monthly ? " checked" : "") +
+          "><span>" + check + '<i class="chip-two"><b>Monthly maintenance</b> <em data-monthly-price></em></i></span></label></div><p class="size-more">Nothing to pay for it today. It starts when your site is live.</p></div>';
+      }
       html += "</fieldset>";
     });
     if (laterOn()) html += '<p class="later-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 2.8v4M16 2.8v4M8.5 15l2.4 2.4 4.6-4.8"/></svg><span><strong>Book now, pay later.</strong> $0 today, ' + catalog.payments.paylater_days + " days to pay.</span></p>";
@@ -378,7 +398,8 @@
         if (!el) return;
         var now = priceOf(p, size);
         var from = fromPrice(p);
-        el.textContent = now != null ? money(now) : from != null && p.tiers ? "From " + money(from) : "Price to be confirmed";
+        if (p.starting && now != null) el.innerHTML = '<span class="pack-from">Starting at</span> ' + money(now);
+        else el.textContent = now != null ? money(now) : from != null && p.tiers ? "From " + money(from) : "Price to be confirmed";
       });
       c.addons.forEach(function (a) {
         var el = packBox.querySelector('[data-addon-price="' + a.id + '"]');
@@ -389,6 +410,11 @@
       var row = packBox.querySelector('[data-addons-for="' + c.id + '"]');
       if (row) row.hidden = !(found && found.cat.id === c.id);
     });
+    var care = packBox.querySelector("[data-monthly]");
+    if (care) {
+      care.hidden = !found || found.pkg.monthly == null;
+      if (!care.hidden) care.querySelector("[data-monthly-price]").textContent = "from " + money(found.pkg.monthly) + " a month";
+    }
     drawTotals();
   }
 
@@ -423,7 +449,7 @@
         else known += p;
       });
     });
-    if (state.area) {
+    if (state.area && !isWeb()) {
       var fee = areaInfo().fee;
       if (fee == null) open = true;
       else known += fee;
@@ -449,6 +475,9 @@
       var aid = Number(t.value);
       state.addons = state.addons.filter(function (x) { return x !== aid; });
       if (t.checked) state.addons.push(aid);
+      invalidateFrom(4);
+    } else if (t.name === "monthly") {
+      state.monthly = t.checked;
       invalidateFrom(4);
     }
     showError(1, "");
@@ -610,6 +639,11 @@
     invalidateFrom(SIGN); // the date and time are in the agreement
   });
 
+  // a website's first meeting: a phone or a video call
+  $("[data-meeting]").addEventListener("change", function (e) {
+    if (e.target.name === "meeting") state.meeting = e.target.value;
+  });
+
   function checkTime() {
     if (!state.date) { showError(2, "Choose a date to continue."); return false; }
     if (!state.time) { showError(2, "Choose a start time to continue."); bring(timesEl.querySelector("input")); return false; }
@@ -698,7 +732,7 @@
       firstBad.focus();
       return false;
     }
-    if (!state.area) {
+    if (!state.area && !isWeb()) {
       showError(3, "Choose the area of the shoot.");
       bring(areasEl.querySelector("input"));
       return false;
@@ -731,18 +765,24 @@
   var signKey = "";   // the details on the sheet now
   var placed = null;  // an order that is already placed and signed from its link: {ref, t, page}
 
+  var sheetKind = "shoot"; // whose pages are on the sheet
+  var NAMES = { shoot: { process: "Creative Process", agreement: "Media Services Agreement" }, web: { process: "Web Development Process", agreement: "Web Development Agreement" } };
+  function paperOf(name) { return sheet.querySelector('[data-paper="' + name + '"][data-kind="' + sheetKind + '"]'); }
+
   function mustSign() { return !!(quote && quote.agreement && quote.total !== 0); } // no total yet: part of the price is still to confirm
   function keyOf(f) { return JSON.stringify([f.client, f.services, f.place, f.day, f.time, f.amount]); }
 
   // fills in both documents; info is quote.agreement, or the order's own on its page
   function fillSheet(info, name) {
     var f = info.facts;
+    sheetKind = info.kind === "web" ? "web" : "shoot";
+    each(sheet.querySelectorAll("[data-paper]"), function (el) { if (el.getAttribute("data-kind") !== sheetKind) el.hidden = true; });
     each(sheet.querySelectorAll("[data-fact]"), function (el) {
       var k = el.getAttribute("data-fact");
       el.textContent = k === "signer" ? name : f[k] || "";
     });
     [["process", info.process], ["agreement", info]].forEach(function (d) {
-      var paper = sheet.querySelector('[data-paper="' + d[0] + '"]'), doc = d[1];
+      var paper = paperOf(d[0]), doc = d[1];
       paper.hidden = !doc;
       if (!doc) return;
       paper.querySelector("h3").textContent = doc.known ? paper.querySelector("h3").textContent : doc.title;
@@ -753,7 +793,7 @@
       if (/^(https?:|assets\/)/.test(doc.url)) paper.querySelector("[data-paper-pdf]").href = doc.url;
     });
     sheet.querySelector("[data-papers]").classList.toggle("is-one", !info.process);
-    [["process", info.process, "Creative Process"], ["agreement", info, "Media Services Agreement"]].forEach(function (d) {
+    [["process", info.process, NAMES[sheetKind].process], ["agreement", info, NAMES[sheetKind].agreement]].forEach(function (d) {
       var tick = boxFor(d[0]).closest(".tick");
       tick.hidden = !d[1];
       if (!d[1]) return;
@@ -775,7 +815,7 @@
     each(sheet.querySelectorAll('[data-paper="agreement"] .page'), function (page) {
       var n = Number(page.getAttribute("data-page")), old = page.querySelector("svg");
       if (old) page.removeChild(old);
-      if (!marks) return;
+      if (!marks || !paperOf("agreement").contains(page)) return;
       var svg = svgEl("svg", { viewBox: "0 0 612 792", focusable: "false" });
       marks.words.forEach(function (w) {
         if (w.page !== n) return;
@@ -833,7 +873,7 @@
     });
   });
   signSeen.addEventListener("click", function () {
-    var paper = sheet.querySelector('[data-paper="agreement"]'), view = paper.querySelector(".paper-view"), mark = paper.querySelector('[data-mark="client"]');
+    var paper = paperOf("agreement"), view = paper.querySelector(".paper-view"), mark = paper.querySelector('[data-mark="client"]');
     if (!mark) return;
     var v = view.getBoundingClientRect(), m = mark.getBoundingClientRect();
     view.scrollTop += m.top - v.top - view.clientHeight * 0.6;
@@ -844,7 +884,7 @@
 
   /* The agreement's PDF as it is on the page now. The link opens at once, as every link
      does; its details are posted under the random key in it, so they aren't in the address. */
-  [sheet.querySelector('[data-paper="agreement"] [data-paper-pdf]'), boxFor("agreement").closest(".tick").querySelector("a"), $("[data-policy-pay]")].forEach(function (draftLink) {
+  [].slice.call(sheet.querySelectorAll('[data-paper="agreement"] [data-paper-pdf]')).concat([boxFor("agreement").closest(".tick").querySelector("a"), $("[data-policy-pay]")]).forEach(function (draftLink) {
     ["click", "auxclick", "contextmenu"].forEach(function (t) { draftLink.addEventListener(t, function () {
       var info = placed ? placed.page : quote && quote.agreement;
       if (!info || !info.known) return; // another document: its own file
@@ -992,19 +1032,27 @@
         });
       });
     } else lines.push({ label: state.name, cents: null });
+    if (state.monthly && found && found.pkg.monthly != null) lines.push({ label: "Monthly maintenance, from " + money(found.pkg.monthly) + " a month", cents: 0, say: "Starts when your site is live" });
+    if (isWeb()) return lines;
     var area = areaInfo();
     if (area.fee !== 0) lines.push({ label: "Travel fee, " + area.name, cents: area.fee });
     return lines;
   }
 
   function orderBody() {
-    return {
+    var body = {
       service: state.service, package: state.pkg, size: state.size, addons: state.addons,
       date: state.date, time: state.time, area: state.area,
       name: val("name"), company: val("company"), email: val("email"), phone: val("phone"),
       street: val("street"), unit: val("unit"), city: val("city"), state: val("state"), zip: val("zip"),
       details: val("details"), website: val("website")
     };
+    if (isWeb()) {
+      body.area = "";
+      body.monthly = state.monthly;
+      body.web = { meeting: state.meeting, site: val("site"), like: val("like") };
+    }
+    return body;
   }
 
   /* ---- what is due ---- */
@@ -1064,7 +1112,7 @@
   // documents to read before ordering, set on the admin's Documents page for each service
   function drawReadFirst() {
     var box = $("[data-read-first]");
-    var docs = (catalog.requirements || []).filter(function (d) { return !d.services.length || d.services.indexOf(state.service) > -1; });
+    var docs = (catalog.requirements || []).filter(function (d) { return (!d.services.length && !isWeb()) || d.services.indexOf(state.service) > -1; });
     box.hidden = !docs.length;
     box.innerHTML = docs.length ? "Please also read " + docs.map(function (d) {
       return '<a class="text-link" href="' + esc(/^(https?:|assets\/)/.test(d.url) ? d.url : "resources.html") + '" target="_blank" rel="noopener">' + esc(d.title) + "</a>";
@@ -1086,8 +1134,8 @@
     var found = state.pkg ? findPackage(state.pkg) : null;
     var address = [val("street") + (val("unit") ? ", " + val("unit") : ""), val("city"), val("state") + " " + val("zip")].join(", ");
     var rows = [
-      ["Date and time", state.date && state.time ? niceDate(state.date) + "\n" + niceTime(state.time) + " Eastern Time" : "", 2],
-      ["Address", address, 3],
+      [isWeb() ? "First meeting" : "Date and time", state.date && state.time ? niceDate(state.date) + "\n" + niceTime(state.time) + " Eastern Time" + (isWeb() ? "\n" + (state.meeting === "video" ? "Video call" : "Phone call") : "") : "", 2],
+      [isWeb() ? "Business address" : "Address", address, 3],
       ["Contact", [val("name"), val("company"), val("email"), val("phone")].filter(Boolean).join("\n"), 3]
     ];
     var html = '<div class="sum-head"><h3>Order summary</h3><button type="button" class="review-edit sum-toggle" data-sum-toggle aria-expanded="' + sumOpen + '" aria-controls="sum-more">' + (sumOpen ? "Hide details" : "Show details") + '</button></div><div class="sum-plan"><div><p class="sum-service">' + esc(state.name) + '</p><p class="sum-package">' +
@@ -1100,13 +1148,14 @@
     var lines = quote ? quote.lines : priceLines(), sure = 0;
     lines.forEach(function (l) {
       sure += l.cents || 0;
-      html += "<div><dt>" + esc(l.label) + "</dt><dd>" + (l.cents == null ? '<span class="tbc">To be confirmed</span>' : money(l.cents)) + "</dd></div>";
+      html += "<div><dt>" + esc(l.label) + "</dt><dd>" + (l.cents == null ? '<span class="tbc">To be confirmed</span>' : l.say ? '<span class="tbc is-say">' + esc(l.say) + "</span>" : money(l.cents)) + "</dd></div>";
     });
     if (quote && quote.tax > 0) html += "<div><dt>Sales tax</dt><dd>" + money(quote.tax) + "</dd></div>";
     html += '</dl></div><dl class="review-price sum-total">';
     if (quote && quote.total == null && sure) html += "<div><dt>Confirmed so far</dt><dd>" + money(sure) + "</dd></div>";
     html += '<div class="review-total' + (quote && quote.total == null ? " is-unsure" : "") + '"><dt>Current total</dt><dd>' + (quote ? (quote.total == null ? "To be confirmed" : money(quote.total)) : quoteError ? "Not loaded" : '<span class="tbc">Adding it up</span>') + "</dd></div></dl>";
     html += '<div class="sum-due" data-sum-due hidden></div>';
+    if (found && found.pkg.starting) html += '<p class="review-note">We confirm the final price after your first meeting.</p>';
     if (quoteError) html += '<p class="review-note" role="alert">' + esc(quoteError) + ' <button type="button" class="review-edit" data-requote>Try again</button></p>';
     reviewEl.innerHTML = html;
     reviewEl.classList.toggle("is-open", sumOpen);
@@ -1115,6 +1164,7 @@
     if (again) again.addEventListener("click", loadQuote);
   }
 
+  function restWhen() { return isWeb() ? " before your site goes live" : " before we deliver your media"; }
   function drawDue() {
     var due = $("[data-sum-due]");
     if (!due) return; // the summary isn't drawn yet
@@ -1124,11 +1174,11 @@
     if (now != null) {
       var rest = wait ? ""
         : state.payment === "paylater" ? money(quote.total) + " on your invoice, due by " + laterDay()
-        : state.payment === "invoice" ? "We contact you to take the payment"
-        : state.plan === "deposit" ? money(quote.total - quote.deposit) + " before we deliver your media"
+        : state.payment === "invoice" ? "We contact you to take the payment" + (state.plan === "deposit" ? ". Then " + money(quote.total - quote.deposit) + restWhen() : "")
+        : state.plan === "deposit" ? money(quote.total - quote.deposit) + restWhen()
         : state.payment === "transfer" ? "Send it within " + catalog.payments.transfer_days + " business days" : "";
       due.innerHTML = "<p><span>Due today</span><strong>" + money(state.payment === "transfer" ? 0 : now) + "</strong></p>" +
-        (state.payment === "transfer" && !wait ? "<p><span>" + (state.plan === "deposit" ? "Deposit by transfer" : "By transfer") + "</span><strong>" + money(now) + "</strong></p>" : "") +
+        (state.payment === "transfer" && !wait ? "<p><span>" + (state.plan === "deposit" ? (isWeb() ? "First payment by transfer" : "Deposit by transfer") : "By transfer") + "</span><strong>" + money(now) + "</strong></p>" : "") +
         (rest ? "<small>" + rest + "</small>" : "");
     }
     barLabel.textContent = state.payment === "transfer" && !wait ? "To transfer" : "Due today";
@@ -1137,7 +1187,7 @@
 
   /* ---- the full amount or a deposit ---- */
   function drawPlan() {
-    var show = priced() && quote.deposit > 0 && (online() || preview());
+    var show = priced() && quote.deposit > 0 && (online() || preview() || isWeb()); // a website's first payment is also taken by us, before anything is connected
     planGroup.hidden = !show;
     if (!show) { if (quote) state.plan = "full"; return; }
     var pct = quote.deposit_percent;
@@ -1146,6 +1196,7 @@
       ["full", "Pay in full", money(quote.total), "Nothing more to pay later"],
       ["deposit", "Pay a " + pct + "% deposit", money(quote.deposit), "Then " + rest + " before delivery"]
     ];
+    if (isWeb()) opts = [["deposit", "Pay " + pct + "% to start", money(quote.deposit), "Then " + rest + " before your site goes live"], opts[0]];
     planEl.innerHTML = opts.map(function (o) {
       return '<label class="pay-method is-plan"><input type="radio" name="plan" value="' + o[0] + '"' + (state.plan === o[0] ? " checked" : "") + '><span class="pay-method-body">' +
         '<span class="pay-method-name">' + o[1] + '</span><span class="plan-price">' + o[2] + '</span><span class="pay-method-sub">' + o[3] + '</span><span class="pay-method-tick" aria-hidden="true">' + check + "</span></span></label>";
@@ -1155,7 +1206,8 @@
   function drawPlanNote() {
     var dep = state.plan === "deposit" && priced();
     planNote.hidden = !dep;
-    if (dep) {
+    if (dep && isWeb()) planNote.textContent = "We start your website once this is paid.";
+    else if (dep) {
       planNote.innerHTML = "<strong>The " + quote.deposit_percent + "% deposit is not refundable.</strong> Pay the other " + money(quote.total - quote.deposit) + " before delivery.";
     }
   }
@@ -1339,7 +1391,7 @@
       if (id === "paypal") rows = [["You pay", money(charge())], ["When", "Today, with your order"]];
       if (id === "transfer") rows = [["You send", money(charge())], ["When", "Within " + p.transfer_days + " business days"]];
       if (id === "paylater") rows = [["Due today", money(0)], ["Your invoice", money(quote.total)], ["Due by", laterDay()]];
-      if (id === "invoice") rows = [["You pay", money(quote.total)], ["When", "When we contact you"], ["Your booking", "Confirmed once it's paid"]];
+      if (id === "invoice") rows = [["You pay", money(charge())], ["When", "When we contact you"], ["Your booking", "Confirmed once it's paid"]];
     }
     if (quote && !priced() && !/^(paylater|invoice)$/.test(id)) rows = [["Due today", money(0)], ["You pay", "Once the price is final"]];
     box.hidden = !rows.length;
@@ -1794,7 +1846,7 @@
     else if (way === "scan") words = scanning() ? "Waiting for your payment" : "Show my QR code";
     else if (bankPay) words = isLinked() ? "Pay " + money(now) : "Continue with " + (bank && bank !== OTHER_BANK ? bank : "your bank");
     else if ((way === "card" || way === "ach") && !onPage && !preview()) words = "Continue to secure payment";
-    else if (way === "card") words = "Pay " + money(now) + (state.plan === "deposit" ? " deposit" : "");
+    else if (way === "card") words = "Pay " + money(now) + (state.plan === "deposit" && !isWeb() ? " deposit" : "");
     else if (way === "paypal") words = "Pay " + money(now) + " with PayPal";
     else if (way === "transfer") words = "Get the bank details";
     else if (way === "paylater") words = "Book now, pay later";
@@ -1891,7 +1943,7 @@
   function placeOrder(way, inPage, scan) {
     var body = orderBody();
     body.payment = way;
-    body.plan = way === "invoice" || way === "paylater" ? "full" : state.plan;
+    body.plan = (way === "invoice" && !isWeb()) || way === "paylater" ? "full" : state.plan;
     body.expect = quote.total;
     body.in_page = inPage;
     if (scan) body.scan = true;
@@ -2094,13 +2146,16 @@
       var inv = b.invoice;
       var st = b.payment_status;
       var again = params.get("cancelled") && b.due_now ? "Your payment wasn't finished, and nothing was charged. " : "";
-      var link = "Pay the other " + (b.due_now || "") + " before delivery. We email you the link.";
+      var web = b.kind === "web", first = web && b.deposit && !b.deposit_paid; // a website's first payment
+      var link = web ? "The other " + (b.due_now || "") + " is due before your website goes live. We email you when it's time."
+        : "Pay the other " + (b.due_now || "") + " before delivery. We email you the link.";
       if (b.status === "cancelled") {
         return ["This order was cancelled", st === "failed" ? "The payment didn't go through, so the time has been released." : "The time has been released.", "Cancelled", true];
       }
       if (checking) return ["Confirming your payment", "This takes a few seconds.", "Pending", false];
       if (onPhone && b.can_pay) return ["Opening your payment", "You pay " + (b.due_now || "") + " on Stripe's secure page.", "Pending", false];
       var billTo = b.email + (b.bill_email ? " and " + b.bill_email : "");
+      if (b.delivery && web) return ["Your website is live", "Open it below. Thank you for choosing us.", "Live", false];
       if (b.delivery) return ["Your media is ready", "Download it below." + (inv && inv.owed ? " Invoice " + inv.number + " is due by " + inv.due + "." : ""), inv && inv.state === "overdue" ? "Invoice overdue" : "Completed", !!inv && inv.state === "overdue"];
       if (b.status === "completed" && st === "paid") return ["This order is complete", "Thank you for choosing us.", "Completed", false];
       if (b.agreement && b.agreement.status === "to_sign") {
@@ -2116,14 +2171,18 @@
       if (st === "awaiting_transfer" && b.transfer) return ["You're almost booked", "Send " + b.transfer.amount + " to the account below" + (b.transfer.by ? " by " + b.transfer.by : "") + ", with your payment reference. We emailed you these details too.", "Waiting for your transfer", false];
       if (st === "expired") return ["We haven't received your transfer", b.pay_ways.length ? "Pay online now to keep your time. Already sent it? Contact us." : "Already sent it? Contact us to keep your time.", "Transfer not received", true];
       if (st === "failed") return ["Your payment didn't go through", "Nothing was taken. " + (b.pay_ways.length ? "Pay another way below to keep your booking." : "Contact us to keep your booking."), "Payment failed", true];
-      if (st === "deposit_paid" || (b.deposit && b.deposit_paid)) return ["Deposit received", again + "You're booked, thank you. " + link, "Deposit paid", false];
+      if (b.rest_open) return [st === "deposit_paid" ? "First payment received" : "You're booked", again + (st === "deposit_paid" ? "You're booked, thank you. " : "") + link, "Booked", false];
+      if (web && b.due_now && inv && b.paid_total !== "$0.00" && !first && inv.state !== "overdue") {
+        return ["Your website is ready", again + "Pay the last " + b.due_now + " and we put it live. " + (b.pay_ways.length ? "You can pay below." : "We contact you to take it."), "Payment due", false];
+      }
+      if (!web && (st === "deposit_paid" || (b.deposit && b.deposit_paid))) return ["Deposit received", again + "You're booked, thank you. " + link, "Deposit paid", false];
       if (b.terms.request === "requested") return ["Net 30 request received", "Your time is held. We look at each request ourselves, then email your invoice to " + billTo + ".", "Pending", false];
       if (b.total == null && !inv) return ["Order received", "We hold your time and email the final price to " + billTo + "." + (b.terms.later ? " Then you have " + b.terms.days + " days to pay." : " Payment is due then."), "Price to confirm", false];
       if (inv && inv.state === "overdue") return ["Your invoice is overdue", "Invoice " + inv.number + " was due on " + inv.due + ". " + (b.pay_ways.length ? "Pay it online below." : "Please pay it now, or contact us."), "Overdue", true];
       if (inv) {
         var atBooking = inv.due === inv.issued, held = b.status === "pending";
         var due = !atBooking ? (b.pay_ways.length ? (b.terms.later ? "Pay it online any time up to " : "Pay it online now, or any time before ") + inv.due + "." : "It's due by " + inv.due + ".")
-          : "Payment is due now" + (b.pay_ways.length ? ". Pay it online below." : b.pay_note ? "." : ". We contact you to take it.");
+          : (first ? "Your first payment of " + b.due_now : "Payment") + " is due now" + (b.pay_ways.length ? ". Pay it online below." : b.pay_note ? "." : ". We contact you to take it.");
         return [held ? "Order received" : "You're booked", again + (inv.sent ? "Invoice " + inv.number + " was emailed to " + billTo + ". " : "Your invoice " + inv.number + " is below. ") +
           due + (held ? " Your booking is confirmed once it's paid." : ""), b.terms.later ? "Pay by " + inv.due : atBooking ? "Payment due" : "Invoice sent", false];
       }
@@ -2132,7 +2191,8 @@
     }
 
     function draw(b) {
-      var inv = b.invoice;
+      var inv = b.invoice, web = b.kind === "web";
+      setKind(web ? "web" : "shoot");
       // back from Stripe's page after paying an invoice: Stripe may need a few seconds to report it
       var paying = paid.indexOf("cs_") === 0 && b.due_now && ["processing", "refunded", "disputed", "failed"].indexOf(b.payment_status) < 0;
       var checking = b.status !== "cancelled" && (((paid || paypal) && b.can_pay) || paying) && tries < 5;
@@ -2156,7 +2216,7 @@
       }
       html += '<div class="order-review"><h3>Your order</h3><dl>';
       [["Order number", b.ref], ["Service", b.service + (b.package ? "\n" + b.package + (b.size ? ", " + b.size : "") : "")],
-        ["Date and time", b.date + "\n" + b.time + " Eastern Time"], ["Address", b.address], [b.terms.later ? "Payment" : "Paying by", b.pay_wish ? b.pay_wish.charAt(0).toUpperCase() + b.pay_wish.slice(1) + ", once the price is final" : b.payment_way]].concat(sign ? [["Agreement", sign.label]] : []).forEach(function (r) {
+        [web ? "First meeting" : "Date and time", b.date + "\n" + b.time + " Eastern Time" + (b.meeting ? "\n" + b.meeting.say : "")], [web ? "Business address" : "Address", b.address], [b.terms.later ? "Payment" : "Paying by", b.pay_wish ? b.pay_wish.charAt(0).toUpperCase() + b.pay_wish.slice(1) + ", once the price is final" : b.payment_way]].concat(sign ? [["Agreement", sign.label]] : []).forEach(function (r) {
         html += "<div><dt>" + r[0] + "</dt><dd>" + esc(r[1]) + "</dd></div>";
       });
       html += '</dl><h3 class="review-price-title">Price</h3><dl class="review-price">';
@@ -2164,17 +2224,17 @@
         html += "<div><dt>" + esc(i.label) + "</dt><dd>" + (i.amount === "To be confirmed" ? '<span class="tbc">To be confirmed</span>' : esc(i.amount)) + "</dd></div>";
       });
       html += '<div class="review-total"><dt>Total</dt><dd>' + esc(b.total || "To be confirmed") + "</dd></div>";
-      if (b.deposit) html += "<div><dt>Deposit" + (b.deposit_paid ? ", paid" : "") + " (not refundable)</dt><dd>" + esc(b.deposit) + "</dd></div>";
-      if (b.paid_total !== "$0.00" && b.due_now) html += "<div><dt>Still to pay before delivery</dt><dd>" + esc(b.due_now) + "</dd></div>";
+      if (b.deposit) html += "<div><dt>" + (web ? "First payment" : "Deposit") + (b.deposit_paid ? ", paid" : "") + (web ? "" : " (not refundable)") + "</dt><dd>" + esc(b.deposit) + "</dd></div>";
+      if (b.paid_total !== "$0.00" && b.due_now) html += "<div><dt>Still to pay before " + (web ? "launch" : "delivery") + "</dt><dd>" + esc(b.due_now) + "</dd></div>";
       html += "</dl>";
       if (inv) {
         html += '<h3 class="review-price-title">Invoice</h3><dl class="review-price invoice-facts">' +
           "<div><dt>Number</dt><dd>" + esc(inv.number) + "</dd></div>" +
           "<div><dt>Issued</dt><dd>" + esc(inv.issued) + "</dd></div>" +
-          (inv.state === "paid" ? "" : "<div><dt>Due</dt><dd>" + (inv.due === inv.issued ? "At booking" : esc(inv.due) + (b.terms.net30 ? ", Net 30" : "")) + "</dd></div>") +
-          "<div><dt>Status</dt><dd>" + esc(b.payment_status === "processing" ? "Payment on its way" : inv.state === "open" ? "Waiting for payment" : inv.state_label) + "</dd></div>" +
+          (inv.state === "paid" ? "" : "<div><dt>Due</dt><dd>" + (web && b.deposit ? (b.deposit_paid ? esc(b.rest_open ? "Before launch" : inv.due) : "First payment now, the rest before launch") : inv.due === inv.issued ? "At booking" : esc(inv.due) + (b.terms.net30 ? ", Net 30" : "")) + "</dd></div>") +
+          "<div><dt>Status</dt><dd>" + esc(b.payment_status === "processing" ? "Payment on its way" : inv.state === "open" && !b.rest_open ? "Waiting for payment" : inv.state_label) + "</dd></div>" +
           (inv.paid !== "$0.00" ? "<div><dt>Paid</dt><dd>" + esc(inv.paid) + "</dd></div>" : "") +
-          '<div class="review-total"><dt>' + (inv.owed ? "Amount due" : "Paid in full") + "</dt><dd>" + esc(inv.balance) + "</dd></div></dl>";
+          '<div class="review-total"><dt>' + (inv.owed ? (web ? "Still to pay" : "Amount due") : "Paid in full") + "</dt><dd>" + esc(inv.balance) + "</dd></div></dl>";
         if (b.pay_note) html += '<p class="review-note pay-note">' + esc(b.pay_note) + "</p>";
       }
       box.innerHTML = html + "</div>";
@@ -2183,7 +2243,7 @@
       var a = "";
       if (!checking) {
         var media = /^https:\/\//.test(b.delivery || "");
-        if (media) a += '<a class="btn btn-white" href="' + esc(b.delivery) + '" target="_blank" rel="noopener">Download your media<span class="visually-hidden">, opens in a new tab</span></a>';
+        if (media) a += '<a class="btn btn-white" href="' + esc(b.delivery) + '" target="_blank" rel="noopener">' + (web ? "Open your website" : "Download your media") + '<span class="visually-hidden">, opens in a new tab</span></a>';
         (toSign ? [] : b.pay_ways).forEach(function (way, i) { // signed first, then paid
           a += '<button type="button" class="btn ' + (i || media ? "btn-line" : "btn-white") + '" data-pay-again="' + way + '">' +
             (way === "card" ? "Pay " + esc(b.due_now) + (b.pay_bank ? " by card or bank" : " by card") : way === "paypal" ? "Pay with PayPal" : "Contact me to pay") + "</button>";
@@ -2280,109 +2340,6 @@
     doneEl.focus({ preventScroll: true });
   }
 
-  /* ---------- web development: a project request, not a booked shoot ----------
-     Websites aren't booked by time slot or paid up front. Its tile opens a short form:
-     a starting package, contact and project details. The request goes to the admin's
-     inquiries (api/contact.php), like a contact form message. */
-  var webTile = root.querySelector('[data-project="web"]');
-  var webBox = document.querySelector("[data-web]");
-  var webDone = document.querySelector("[data-web-done]");
-  var webForm = webBox && webBox.querySelector("[data-web-form]");
-  var webError = webBox && webBox.querySelector("[data-web-error]");
-  var webSend = webBox && webBox.querySelector("[data-web-send]");
-
-  function webShow(on) {
-    progress.hidden = on;
-    root.hidden = on;
-    webBox.hidden = !on;
-    place(on || step > 0 ? "steps" : "start");
-    wizard.setAttribute("data-drone-away", on || step > 0 ? "on" : "off");
-    webDone.hidden = true;
-    if (!on) {
-      webTile.setAttribute("aria-pressed", "false");
-      tiles.forEach(function (t) { t.setAttribute("aria-pressed", t.getAttribute("data-service") === state.service ? "true" : "false"); });
-      missions.classList.toggle("has-choice", !!state.service);
-    }
-    wizard.scrollIntoView({ behavior: behavior, block: "start" });
-    var h = (on ? webBox : stepEls[step]).querySelector("h2");
-    if (h) h.focus({ preventScroll: true });
-  }
-
-  function webChoose(delay) {
-    tiles.forEach(function (t) { t.setAttribute("aria-pressed", "false"); });
-    webTile.setAttribute("aria-pressed", "true");
-    missions.classList.add("has-choice");
-    // from the pricing page the package arrives as "Web development, Stand Out"
-    var want = wantPackage.replace(/^web development,\s*/, "");
-    each(webForm.querySelectorAll('input[name="package"]'), function (i) {
-      if (want && i.value.toLowerCase() === want) i.checked = true;
-    });
-    setTimeout(function () { webShow(true); }, delay || (reduceMotion ? 150 : 520));
-  }
-
-  if (webTile && webBox && webDone) {
-    webTile.addEventListener("click", function () { webChoose(); });
-    each(document.querySelectorAll("[data-web-change]"), function (b) {
-      b.addEventListener("click", function () { webShow(false); });
-    });
-    webForm.addEventListener("submit", function (e) { e.preventDefault(); });
-    webForm.addEventListener("change", function (e) {
-      if (e.target.name === "package") webError.hidden = true;
-    });
-    webForm.addEventListener("blur", function (e) {
-      if (e.target.getAttribute && e.target.getAttribute("aria-invalid")) validateField(e.target);
-    }, true);
-
-    webSend.addEventListener("click", function () {
-      var chosen = webForm.querySelector('input[name="package"]:checked');
-      var firstBad = null;
-      each(webForm.querySelectorAll("[required]"), function (input) {
-        if (!validateField(input) && !firstBad) firstBad = input;
-      });
-      webError.hidden = true;
-      if (!chosen) {
-        webError.textContent = "Choose a starting package.";
-        webError.hidden = false;
-        webForm.querySelector('input[name="package"]').focus();
-        return;
-      }
-      if (firstBad) { firstBad.focus(); return; }
-
-      var f = webForm.elements;
-      var val = function (name) { return f[name].value.trim(); };
-      var lines = ["Package: " + chosen.value + " (starting at " + chosen.getAttribute("data-price") + ")"];
-      if (val("company")) lines.push("Business: " + val("company"));
-      if (val("site")) lines.push("Current website: " + val("site"));
-      lines.push("", "Project details:", val("details") || "Not given");
-      var data = new FormData();
-      data.append("name", val("name"));
-      data.append("email", val("email"));
-      data.append("phone", val("phone"));
-      data.append("service", "Web development");
-      data.append("message", lines.join("\n"));
-      data.append("website", f.website.value);
-
-      var label = webSend.innerHTML;
-      webSend.disabled = true;
-      webSend.textContent = "Sending";
-      api("contact.php", { method: "POST", body: data, headers: { Accept: "application/json" } })
-        .then(function () {
-          webBox.hidden = true;
-          webDone.querySelector("[data-web-done-lede]").textContent = "Thanks, " + val("name").split(/\s+/)[0] +
-            ". We'll email you within one business day about the " + chosen.value + " package.";
-          webDone.hidden = false;
-          place("done");
-          webDone.focus({ preventScroll: true });
-          wizard.scrollIntoView({ behavior: "instant", block: "start" }); // the page just got much shorter: a smooth scroll would be cut off
-        })
-        .catch(function (err) {
-          webError.textContent = err.message + " You can also email media@completedroneimagery.com.";
-          webError.hidden = false;
-        })
-        .then(function () { webSend.disabled = false; webSend.innerHTML = label; });
-    });
-  }
-
   // "Place an order" in the menu of this page: to the form, without losing what is filled in
   each(document.querySelectorAll('a[href="order.html"]'), function (a) {
     a.addEventListener("click", function (e) {
@@ -2395,7 +2352,6 @@
   /* ---------- arriving with a service, a package or a booking ---------- */
   function fromHash() {
     var slug = window.location.hash.replace("#", "").replace(/[^a-z-]/g, "");
-    if (slug === "web-development" && webTile && webBox) { webChoose(1); return; }
     var tile = tiles.filter(function (t) { return t.getAttribute("data-service") === slug; })[0];
     if (tile) choose(tile, 1);
   }
