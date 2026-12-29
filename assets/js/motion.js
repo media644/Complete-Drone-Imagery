@@ -19,9 +19,7 @@
 
   /* 1. Reveals ---------------------------------------------------------------- */
   var REVEAL = [
-    // page headers
-    ".page-head-grid > div:first-child", ".page-head .drone-stage",
-    // home
+    // home (page headers move by themselves from the first paint, see .page-head in styles.css)
     ".who-head", ".stat", ".statement-title", ".statement-intro", ".brings > li",
     ".statement-body", ".statement-close", ".services-head", ".stack-text", ".stack-media",
     ".work-head", ".compare-head", ".vs-card", ".section-head", ".steps > li",
@@ -68,7 +66,8 @@
   }
 
   // Blocks start moving the moment their top edge comes on screen. Gallery photos start
-  // a little before, so they are already arriving as they scroll in, never blank.
+  // a little before, so they are already arriving as they scroll in, never blank. On
+  // phones, where a flick moves a whole screen, blocks start a little before too.
   function onSeen(entries, obs) {
     entries.forEach(function (entry) {
       if (!entry.isIntersecting) return;
@@ -76,8 +75,9 @@
       reveal(entry.target);
     });
   }
-  var ioBlocks = new IntersectionObserver(onSeen, { rootMargin: "0px", threshold: 0 });
-  var ioPhotos = new IntersectionObserver(onSeen, { rootMargin: "0px 0px 20% 0px", threshold: 0 });
+  var phone = window.matchMedia("(max-width: 760px)").matches;
+  var ioBlocks = new IntersectionObserver(onSeen, { rootMargin: phone ? "0px 0px 16% 0px" : "0px", threshold: 0 });
+  var ioPhotos = new IntersectionObserver(onSeen, { rootMargin: phone ? "0px 0px 45% 0px" : "0px 0px 20% 0px", threshold: 0 });
   var io = {
     observe: function (el) { (el.classList.contains("gallery-item") ? ioPhotos : ioBlocks).observe(el); },
     unobserve: function (el) { ioBlocks.unobserve(el); ioPhotos.unobserve(el); },

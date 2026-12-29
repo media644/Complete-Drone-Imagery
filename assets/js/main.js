@@ -79,29 +79,38 @@
   var workStage = work && work.querySelector(".work-stage");
   var workBar = work && work.querySelector(".work-progress span");
   var pinned = window.matchMedia("(min-width: 761px) and (prefers-reduced-motion: no-preference)");
-  var ticking = false;
+  var ticking = false, stackNear = true, workNear = true;
 
   // On phones and small tablets a card can be taller than the screen. The CSS holds each one
   // when its last button is on screen, and it needs the height of the cards for that.
   var stack = document.querySelector(".stack");
+  var stackTops = [];
   function measureStack() {
     if (!stack || !stackCards.length) return;
     stack.classList.toggle("is-stacking", !reduceMotion);
     stack.style.setProperty("--card-h", stackCards[0].offsetHeight + "px"); // all the same height
+    // where each card sticks: read here once, not on every frame of a scroll
+    stackTops = stackCards.map(function (card) { return parseFloat(getComputedStyle(card).top) || 0; });
     requestTick();
   }
   function updateStack() {
-    if (reduceMotion) return;
+    if (reduceMotion || !stack || !stackCards.length) return;
     var vh = window.innerHeight;
+    // everything is measured first and changed after, so the browser lays the page out once
+    var area = stack.getBoundingClientRect();
+    var near = area.top < vh * 1.5 && area.bottom > -vh * 0.5;
+    if (!near && !stackNear) return; // far away, and already drawn in its last state
+    stackNear = near;
+    var tops = stackCards.map(function (card) { return card.getBoundingClientRect().top; });
     stackCards.forEach(function (card, i) {
       var next = stackCards[i + 1];
-      var top = parseFloat(getComputedStyle(card).top) || 0;
+      var top = stackTops[i] || 0;
       // the photo settles as the card rises into place: 0 below the fold, 1 once it has
       // reached its spot, like a camera finding its framing
-      var own = card.getBoundingClientRect().top;
+      var own = tops[i];
       card.style.setProperty("--arrive", clamp((vh - own) / Math.max(1, vh - top), 0, 1).toFixed(3));
       if (!next) { card.style.transform = card.style.filter = ""; return; }
-      var nt = next.getBoundingClientRect().top;
+      var nt = tops[i + 1];
       // 0 while the next card is below the fold, 1 once it has fully covered this one
       var p = clamp((vh - nt) / (vh - top), 0, 1);
       card.style.transform = "scale(" + (1 - p * 0.06).toFixed(4) + ")";
@@ -110,8 +119,9 @@
   }
 
   function coverflow(centerX) {
-    workCards.forEach(function (card) {
-      var r = card.getBoundingClientRect();
+    var boxes = workCards.map(function (card) { return card.getBoundingClientRect(); });
+    workCards.forEach(function (card, i) {
+      var r = boxes[i];
       var d = (r.left + r.width / 2 - centerX) / (r.width * 1.25); // distance in card widths
       var c = clamp(d, -2.2, 2.2);
       if (reduceMotion) { card.style.transform = ""; return; }
@@ -125,8 +135,11 @@
 
   function updateWork() {
     if (!work || !workTrack) return;
+    var r = work.getBoundingClientRect();
+    var near = r.top < window.innerHeight * 1.5 && r.bottom > -window.innerHeight * 0.5;
+    if (!near && !workNear) return;
+    workNear = near;
     if (pinned.matches) {
-      var r = work.getBoundingClientRect();
       var total = work.offsetHeight - window.innerHeight;
       var p = clamp(-r.top / total, 0, 1);
       var dist = workTrack.scrollWidth - window.innerWidth;
@@ -164,7 +177,7 @@
   if (stack) {
     measureStack();
     if ("ResizeObserver" in window) new ResizeObserver(measureStack).observe(stack);
-    else window.addEventListener("resize", measureStack);
+    window.addEventListener("resize", measureStack); // also when a phone's address bar slides away
   }
 
   // Tabbing to a card in the pinned strip scrolls the page to the point where it's centred
@@ -212,6 +225,30 @@
       slide(e.deltaX);
     }, { passive: false });
   }
+
+  /* Photos ahead of the screen ---------------------------------------------- */
+  // Browsers wait with a lazy photo until it is close (iPhones very close), so on a phone
+  // it would still be empty as it scrolls in. Once the page itself has loaded, photos a
+  // few screens ahead start loading too. Not for visitors who asked to save data.
+  var saving = navigator.connection && navigator.connection.saveData;
+  var ahead = !saving && "IntersectionObserver" in window ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+      ahead.unobserve(entry.target);
+      entry.target.loading = "eager";
+    });
+  }, { rootMargin: "100% 0px 300% 0px" }) : null;
+  var pageLoaded = document.readyState === "complete", early = [];
+  window.cdiAhead = function (img) {
+    if (!ahead) return;
+    if (pageLoaded) ahead.observe(img); else early.push(img);
+  };
+  document.querySelectorAll('main img[loading="lazy"]').forEach(window.cdiAhead);
+  if (!pageLoaded) window.addEventListener("load", function () {
+    pageLoaded = true;
+    early.forEach(window.cdiAhead);
+    early = [];
+  });
 
   // The coverflow cards sit off to the side, where native lazy loading waits too long.
   // Start loading all of them once the section is about a screen away.
