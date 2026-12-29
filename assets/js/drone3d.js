@@ -1,6 +1,6 @@
 /* Complete Drone Imagery — real-time 3D drone (Three.js)
    The drone is a grey folding camera drone with a twin spotlight on top: a 3D model
-   made from a photo of the real thing (assets/models/drone.glb), in its real colours,
+   made from a photo of the real thing (assets/models/drone-v2.glb), in its real colours,
    with spinning rotors, navigation lights and the glow of its lights added in code.
    Until the model has downloaded the logo shows; if it can't load, a drone modelled in
    code stands in. Its spotlights stay off while the page sits at the top, and switch
@@ -395,13 +395,19 @@ function buildCodedDrone() {
    faces +X in the file, so it is turned to face +Z like the rest of this code. The
    file's propellers were left out so rotors can be added here that spin.
    ------------------------------------------------------------------------- */
-const MODEL_URL = new URL("../models/drone.glb", import.meta.url).href;
+// Two copies made from drone.glb, the full original: same shape, smaller pictures and
+// whole-number coordinates. Browsers keep them for a year, so a changed model needs a new name.
+const MODEL_URL = new URL(window.matchMedia("(max-width: 760px)").matches ? "../models/drone-v2-phone.glb" : "../models/drone-v2.glb", import.meta.url).href;
 // how the model is lit and finished: soft studio light (mostly from the surroundings,
 // the direct lights turned down) on satin grey plastic, like a product photo
 const LOOK = { light: 0.35, env: 1, color: 0.85, rough: 0.6, metal: 0.05 };
 let droneModel = null;
 function loadDroneModel() {
-  return new GLTFLoader().loadAsync(MODEL_URL).then(
+  // low priority: the page's own photos go first
+  return fetch(MODEL_URL, { priority: "low" }).then((r) => {
+    if (!r.ok) throw new Error("the model answered " + r.status);
+    return r.arrayBuffer();
+  }).then((file) => new GLTFLoader().parseAsync(file, "")).then(
     (g) => {
       // a satin plastic finish like the real drone: barely metallic, softly glossy
       g.scene.traverse((o) => {

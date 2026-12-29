@@ -529,9 +529,12 @@
       var im = document.createElement("img");
       im.alt = "";
       // the first rows load straight away, the rest as they come near the screen
-      if (idx >= 8) im.loading = "lazy";
+      if (idx >= (n === 1 ? 3 : 8)) im.loading = "lazy";
       im.decoding = "async";
-      im.sizes = "(max-width: 640px) 100vw, (max-width: 980px) 50vw, 25vw";
+      // very sharp phones take the 1080 pixel copy: the next one up is three times the download
+      im.sizes = "(max-width: 640px) and (-webkit-min-device-pixel-ratio: 2.5) 80vw, (max-width: 640px) 100vw, (max-width: 980px) 50vw, 25vw";
+      var tiny = (window.cdiPreviews || {})[item.path.replace(/\.\w+$/, "")];
+      if (tiny) im.style.background = "url(data:image/webp;base64," + tiny + ") 50%/cover";
       im.srcset = srcset(item.path);
       im.src = src(item.path);
       if (!shapeOf[item.path]) {
@@ -541,6 +544,7 @@
         }, { once: true });
       }
       b.appendChild(im);
+      if (im.loading === "lazy" && window.cdiAhead) window.cdiAhead(im);
 
       var shortest = cols[0];
       cols.forEach(function (col) {

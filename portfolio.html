@@ -24,19 +24,23 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/michroma-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/css/styles.css">
-  <script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin>
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js" crossorigin>
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js" crossorigin>
-  <script type="module" src="assets/js/drone3d.js"></script>
-  <script src="assets/js/content.js" defer></script>
-  <script src="assets/js/main.js" defer></script>
-  <script src="assets/js/creative.js" defer></script>
-  <script src="assets/js/analytics.js" defer></script>
-  <script src="assets/js/motion.js" defer></script>
-  <script src="assets/js/depth.js" defer></script>
-  <script src="assets/js/portfolio.js" defer></script>
+  <link rel="stylesheet" href="assets/css/styles.css?v=f69aea1d">
+  <script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js" crossorigin fetchpriority="low">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js" crossorigin fetchpriority="low">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js" crossorigin fetchpriority="low">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js" crossorigin fetchpriority="low">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js" crossorigin fetchpriority="low">
+  <script type="module" src="assets/js/drone3d.js?v=97a3cdbe" fetchpriority="low"></script>
+  <script src="assets/js/content.js?v=0aab51a2" defer></script>
+  <script src="assets/js/main.js?v=8400d877" defer></script>
+  <script src="assets/js/creative.js?v=815b98f3" defer></script>
+  <script src="assets/js/analytics.js?v=193a899c" defer></script>
+  <script src="assets/js/motion.js?v=1f3055df" defer></script>
+  <script src="assets/js/depth.js?v=a4fa77e1" defer></script>
+  <script src="assets/js/photo-previews.js?v=c5736fa7" defer></script>
+  <script src="assets/js/portfolio.js?v=a5810dff" defer></script>
+  <script type="speculationrules">{"prefetch": [{"where": {"and": [{"href_matches": "/*.html*"}, {"not": {"selector_matches": "[target=_blank]"}}]}, "eagerness": "moderate"}]}</script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -113,7 +117,7 @@
     </dialog>
 
     <section class="takeoff dark" aria-labelledby="takeoff-title">
-      <div class="takeoff-bg is-bright" data-parallax><img src="assets/photos/2026/06/Drone-4-1080.webp" srcset="assets/photos/2026/06/Drone-4-640.webp 640w, assets/photos/2026/06/Drone-4-1080.webp 1080w, assets/photos/2026/06/Drone-4-1920.webp 1920w" sizes="100vw" width="1920" height="1438" alt="" loading="lazy" decoding="async"></div>
+      <div class="takeoff-bg is-bright" data-parallax><img src="assets/photos/2026/06/Drone-4-1080.webp" srcset="assets/photos/2026/06/Drone-4-640.webp 640w, assets/photos/2026/06/Drone-4-1080.webp 1080w, assets/photos/2026/06/Drone-4-1920.webp 1920w" sizes="(max-width: 760px) and (-webkit-min-device-pixel-ratio: 2.5) 80vw, 100vw" width="1920" height="1438" alt="" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAAAwAgCdASoQAAwAA8BgJaACdAEQN5cD6AaLAAD945r31AuHHWhVXIEk4Z8XDnSEeReYUbGaRN/OFDU1dcLk3YiJgSsoJLub5a/hAZHAAAA=) 50%/cover"></div>
       <div class="wrap">
         <h2 id="takeoff-title" data-edit="portfolio.takeoff.heading1">Ready for takeoff?</h2>
         <p data-edit="portfolio.takeoff.text1">Choose your services and book a time online, or email us to plan your project together.</p>
