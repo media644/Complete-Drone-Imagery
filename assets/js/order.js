@@ -843,7 +843,7 @@
 
   /* The agreement's PDF as it is on the page now. The link opens at once, as every link
      does; its details are posted under the random key in it, so they aren't in the address. */
-  [sheet.querySelector('[data-paper="agreement"] [data-paper-pdf]'), boxFor("agreement").closest(".tick").querySelector("a")].forEach(function (draftLink) {
+  [sheet.querySelector('[data-paper="agreement"] [data-paper-pdf]'), boxFor("agreement").closest(".tick").querySelector("a"), $("[data-policy-pay]")].forEach(function (draftLink) {
     ["click", "auxclick", "contextmenu"].forEach(function (t) { draftLink.addEventListener(t, function () {
       var info = placed ? placed.page : quote && quote.agreement;
       if (!info || !info.known) return; // another document: its own file
