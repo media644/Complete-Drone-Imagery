@@ -713,7 +713,8 @@
      its pages at the same places, and the customer's signature as soon as it's there. Open
      the PDF makes that very PDF (agreement-draft.php). The customer's signature belongs to exactly these details:
      when the date, the address, the package or the price changes, it's asked for again.
-     An order whose price isn't final yet is signed later, from its own page (showDone). */
+     An order whose price isn't final yet is signed here too: its amount says "To be
+     confirmed". One that was placed without a signature is signed from its own page (showDone). */
   var sheet = $("[data-sheet]");
   var sheetWait = $("[data-sheet-wait]");
   var signTitle = $("#f-sign-title");
@@ -730,7 +731,7 @@
   var signKey = "";   // the details on the sheet now
   var placed = null;  // an order that is already placed and signed from its link: {ref, t, page}
 
-  function mustSign() { return !!(quote && quote.agreement && priced()); }
+  function mustSign() { return !!(quote && quote.agreement && quote.total !== 0); } // no total yet: part of the price is still to confirm
   function keyOf(f) { return JSON.stringify([f.client, f.services, f.place, f.day, f.time, f.amount]); }
 
   // fills in both documents; info is quote.agreement, or the order's own on its page
@@ -861,8 +862,7 @@
     part.hidden = !mustSign();
     sheetWait.hidden = mustSign();
     sheetWait.textContent = !quote ? quoteError || "Filling in your details"
-      : !info ? "There is nothing to sign for this order."
-      : "You sign once your price is final. We email you the link.";
+      : "There is nothing to sign for this order.";
     if (info) {
       fillSheet(info, val("name"));
       var key = keyOf(info.facts);
@@ -889,7 +889,7 @@
     var box = $("[data-agreed]");
     box.hidden = !quote || !quote.agreement;
     box.classList.toggle("is-later", !signed);
-    $("[data-agreed-words]").textContent = signed ? "Agreement signed by " + val("name") + "." : mustSign() ? "The agreement still needs your signature." : "You sign the agreement once your price is final.";
+    $("[data-agreed-words]").textContent = signed ? "Agreement signed by " + val("name") + "." : "The agreement still needs your signature.";
   }
 
   // the signature on the sheet with both boxes ticked, or null with the reason under it
@@ -1858,7 +1858,7 @@
       quoteKey = "";
       api("catalog.php").then(function (d) { catalog = d; }).catch(function () {}).then(loadQuote).then(function () {
         // the amount is part of the agreement, so a new one is signed again
-        if (step === PAY && mustSign() && !signed) { go(SIGN); showError(SIGN, "The total changed to " + money(quote.total) + ". Check it, then sign the agreement again."); }
+        if (step === PAY && mustSign() && !signed) { go(SIGN); showError(SIGN, (quote.total == null ? "Part of the price has to be confirmed first." : "The total changed to " + money(quote.total) + ".") + " Check it, then sign the agreement again."); }
       });
     }
     // a time that was just taken: reload the open times
@@ -2118,7 +2118,7 @@
       if (st === "failed") return ["Your payment didn't go through", "Nothing was taken. " + (b.pay_ways.length ? "Pay another way below to keep your booking." : "Contact us to keep your booking."), "Payment failed", true];
       if (st === "deposit_paid" || (b.deposit && b.deposit_paid)) return ["Deposit received", again + "You're booked, thank you. " + link, "Deposit paid", false];
       if (b.terms.request === "requested") return ["Net 30 request received", "Your time is held. We look at each request ourselves, then email your invoice to " + billTo + ".", "Pending", false];
-      if (b.total == null && !inv) return ["Order received", "We hold your time and email the final price to " + billTo + ", with a link to sign." + (b.terms.later ? " Then you have " + b.terms.days + " days to pay." : " Payment is due then."), "Price to confirm", false];
+      if (b.total == null && !inv) return ["Order received", "We hold your time and email the final price to " + billTo + "." + (b.terms.later ? " Then you have " + b.terms.days + " days to pay." : " Payment is due then."), "Price to confirm", false];
       if (inv && inv.state === "overdue") return ["Your invoice is overdue", "Invoice " + inv.number + " was due on " + inv.due + ". " + (b.pay_ways.length ? "Pay it online below." : "Please pay it now, or contact us."), "Overdue", true];
       if (inv) {
         var atBooking = inv.due === inv.issued, held = b.status === "pending";
