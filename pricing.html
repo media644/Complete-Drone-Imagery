@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/michroma-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/css/styles.css?v=f69aea1d">
+  <link rel="stylesheet" href="assets/css/styles.css?v=08b78b1b">
   <script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js" crossorigin fetchpriority="low">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js" crossorigin fetchpriority="low">
@@ -38,7 +38,7 @@
   <script src="assets/js/analytics.js?v=193a899c" defer></script>
   <script src="assets/js/motion.js?v=1f3055df" defer></script>
   <script src="assets/js/depth.js?v=a4fa77e1" defer></script>
-  <script src="assets/js/prices-live.js?v=28a26161" defer></script>
+  <script src="assets/js/prices-live.js?v=d7cc07bc" defer></script>
   <script src="assets/js/pricing.js?v=8a942181" defer></script>
   <script type="speculationrules">{"prefetch": [{"where": {"and": [{"href_matches": "/*.html*"}, {"not": {"selector_matches": "[target=_blank]"}}]}, "eagerness": "moderate"}]}</script>
 </head>
@@ -557,13 +557,13 @@
               </article>
             </div>
           </section>
-          <section class="price-panel" id="web-development" data-keep aria-labelledby="web-development-title">
+          <section class="price-panel" id="web-development" aria-labelledby="web-development-title">
             <div class="price-head">
               <h2 class="h-lg" id="web-development-title">Web Development</h2>
               <p>Custom websites, online stores and web apps, from a five page site to a full web app. Each package has optional monthly maintenance once your site is live.</p>
             </div>
             <div class="price-grid cols-3">
-              <article class="price-card" data-package="Web development, Stand Out">
+              <article class="price-card" data-package="Stand Out website">
                 <h3>Stand Out</h3>
                 <div class="price-block">
                   <p class="price"><span class="price-from">Starting at</span> <span class="price-amt">$3,000</span> <span class="price-cur">USD</span></p>
@@ -576,9 +576,9 @@
                     <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Simple CMS for editing text and images</span></li>
                     <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Timeline: 3 to 6 weeks</span></li>
                 </ul>
-                <a class="btn btn-black" href="order.html?package=Stand%20Out#web-development">Start a project<span class="visually-hidden">: Stand Out</span></a>
+                <a class="btn btn-black" href="order.html?package=Stand%20Out%20website#web-development">Start a project<span class="visually-hidden">: Stand Out</span></a>
               </article>
-              <article class="price-card is-dark" data-package="Web development, Blow Them Away">
+              <article class="price-card is-dark" data-package="Blow Them Away website">
                 <h3>Blow Them Away</h3>
                 <div class="price-block">
                   <p class="price"><span class="price-from">Starting at</span> <span class="price-amt">$8,000</span> <span class="price-cur">USD</span></p>
@@ -592,9 +592,9 @@
                     <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Performance and accessibility optimization</span></li>
                     <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Timeline: 2 to 4 months</span></li>
                 </ul>
-                <a class="btn btn-white" href="order.html?package=Blow%20Them%20Away#web-development">Start a project<span class="visually-hidden">: Blow Them Away</span></a>
+                <a class="btn btn-white" href="order.html?package=Blow%20Them%20Away%20website#web-development">Start a project<span class="visually-hidden">: Blow Them Away</span></a>
               </article>
-              <article class="price-card" data-package="Web development, Out of This World">
+              <article class="price-card" data-package="Out of This World website">
                 <h3>Out of This World</h3>
                 <div class="price-block">
                   <p class="price"><span class="price-from">Starting at</span> <span class="price-amt">$15,000</span> <span class="price-cur">USD</span></p>
@@ -609,10 +609,10 @@
                     <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Ongoing support and maintenance plan</span></li>
                     <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Timeline: 4 to 6 months or more</span></li>
                 </ul>
-                <a class="btn btn-black" href="order.html?package=Out%20of%20This%20World#web-development">Start a project<span class="visually-hidden">: Out of This World</span></a>
+                <a class="btn btn-black" href="order.html?package=Out%20of%20This%20World%20website#web-development">Start a project<span class="visually-hidden">: Out of This World</span></a>
               </article>
             </div>
-            <div class="price-custom">
+            <div class="price-custom" data-extra="web-development">
               <div><h3>See our web work</h3><p>Restaurants, online stores and business websites we have designed and built.</p></div>
               <a class="btn btn-line" href="portfolio.html#websites">View websites</a>
             </div>
@@ -633,7 +633,7 @@
                 <li><a href="#event-videography">Event Videography</a></li>
                 <li><a href="#event-photo-video">Event Photo &amp; Video Coverage</a></li>
                 <li><a href="#food">Food Photography</a></li>
-                <li data-keep><a href="#web-development">Web Development</a></li>
+                <li><a href="#web-development">Web Development</a></li>
               </ul>
             </nav>
             <div class="price-steps" data-price-steps data-drone-away="on" hidden>
