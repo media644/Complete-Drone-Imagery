@@ -2233,7 +2233,7 @@ main > section.who { z-index: auto; }
 .order-section[data-at="done"] .how-order { display: none; }
 .how-order { margin-top: 14px; padding: clamp(24px, 3.4vw, 40px); border-radius: var(--radius); background: var(--white); color: #0d0d0d; }
 .how-order h2 { margin-bottom: 24px; font-size: clamp(1.15rem, 1rem + 0.7vw, 1.6rem); }
-.how-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 36px; margin: 0; padding: 0; list-style: none; counter-reset: how; }
+.how-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 24px 36px; margin: 0; padding: 0; list-style: none; counter-reset: how; }
 .how-steps li { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-content: start; counter-increment: how; }
 .how-steps li::before { content: counter(how); grid-row: 1 / span 2; font-family: var(--display); font-size: 1.5rem; line-height: 1; }
 .how-steps h3 { margin: 0 0 6px; font-size: 1rem; }
