@@ -3,3 +3,7 @@ app/
 api/
 admin/
 storage/
+# Only for work on the site, or for other hosting: not served.
+tools/
+.htaccess
+README.md
