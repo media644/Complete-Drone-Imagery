@@ -1,6 +1,31 @@
 {
   "headers": [
     {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'sha256-M6aPVVee47uTfVhZreB2LuYVAlHvjQ6bH2m9d7pxmcA=' 'sha256-p3J7mLrgvi+rPV8ppFvAr0r25z4oGmiBEJWcM1rlxqk=' https://cdn.jsdelivr.net/npm/three@0.160.0/ https://js.stripe.com https://*.js.stripe.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://complete-drone-imagery-admin.vercel.app https://*.stripe.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; font-src 'self'; connect-src 'self' data: blob: https://complete-drone-imagery-admin.vercel.app https://cdn.jsdelivr.net/npm/three@0.160.0/ https://*.stripe.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://fonts.googleapis.com; frame-src https://*.stripe.com https://*.js.stripe.com; worker-src 'self' blob:; media-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://complete-drone-imagery-admin.vercel.app; frame-ancestors 'none'; upgrade-insecure-requests"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), usb=(), payment=(self \"https://js.stripe.com\")"
+        }
+      ]
+    },
+    {
       "source": "/assets/photos/(.*)",
       "headers": [
         {
@@ -150,6 +175,21 @@
     {
       "source": "/commercial-real-estate-media",
       "destination": "/services.html#commercial",
+      "permanent": true
+    },
+    {
+      "source": "/privacy-policy/",
+      "destination": "/privacy.html",
+      "permanent": true
+    },
+    {
+      "source": "/privacy-policy",
+      "destination": "/privacy.html",
+      "permanent": true
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html",
       "permanent": true
     }
   ]

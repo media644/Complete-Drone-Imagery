@@ -3,17 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Drone, Photo &amp; Video in Northeast Florida | Complete Drone Imagery</title>
-  <meta name="description" content="Drone, real estate, event, sports, food and headshot photography and video across Northeast Florida. Veteran owned and operated. Book your shoot online.">
+  <meta name="description" content="Drone, real estate, event, sports, food and headshot photography and video across Northeast Florida. Disabled veteran-owned and operated. Book your shoot online.">
   <link rel="canonical" href="https://completedroneimagery.com/">
   <meta name="cdi-api" content="https://complete-drone-imagery-admin.vercel.app/"><!-- booking system address; empty when it is on this same site -->
   <meta property="og:type" content="website">
   <meta property="og:locale" content="en_US">
   <meta property="og:site_name" content="Complete Drone Imagery">
   <meta property="og:title" content="Drone, Photo &amp; Video in Northeast Florida | Complete Drone Imagery">
-  <meta property="og:description" content="Drone, real estate, event, sports, food and headshot photography and video across Northeast Florida. Veteran owned and operated. Book your shoot online.">
+  <meta property="og:description" content="Drone, real estate, event, sports, food and headshot photography and video across Northeast Florida. Disabled veteran-owned and operated. Book your shoot online.">
   <meta property="og:url" content="https://completedroneimagery.com/">
   <meta property="og:image" content="https://completedroneimagery.com/assets/img/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Complete Drone Imagery">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#000000">
   <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
@@ -24,22 +28,22 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/michroma-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/css/styles.css?v=f69aea1d">
-  <script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js" crossorigin fetchpriority="low">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js" crossorigin fetchpriority="low">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js" crossorigin fetchpriority="low">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js" crossorigin fetchpriority="low">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js" crossorigin fetchpriority="low">
+  <link rel="stylesheet" href="assets/css/styles.css?v=c3162b36">
+  <script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}, "integrity": {"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js": "sha256-PmkKx9GAsKrfCJG+o57sZD4p4tPnXJmxholRhmX2m6Y=", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js": "sha256-4h9Bt+8gFvKYSl0nhQtC3/p5emoZShOOKIsGV212Wns=", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js": "sha256-0grq9wd8RZqNlS0hVzjXtE+6AoRAu4YthLYio08MgLs=", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js": "sha256-0HO0OOagfhNZdB3V1sdslTQgzA1P2E6xvd6UMVVA5qM=", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js": "sha256-m+BB6WMId10A4mlcxgdkW5qbZP18DnWd2PfACo2Svss="}}</script>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js" integrity="sha256-PmkKx9GAsKrfCJG+o57sZD4p4tPnXJmxholRhmX2m6Y=" crossorigin fetchpriority="low">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js" integrity="sha256-4h9Bt+8gFvKYSl0nhQtC3/p5emoZShOOKIsGV212Wns=" crossorigin fetchpriority="low">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js" integrity="sha256-0grq9wd8RZqNlS0hVzjXtE+6AoRAu4YthLYio08MgLs=" crossorigin fetchpriority="low">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js" integrity="sha256-0HO0OOagfhNZdB3V1sdslTQgzA1P2E6xvd6UMVVA5qM=" crossorigin fetchpriority="low">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js" integrity="sha256-m+BB6WMId10A4mlcxgdkW5qbZP18DnWd2PfACo2Svss=" crossorigin fetchpriority="low">
   <script type="module" src="assets/js/drone3d.js?v=97a3cdbe" fetchpriority="low"></script>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "LocalBusiness", "@id": "https://completedroneimagery.com/#business", "name": "Complete Drone Imagery, LLC", "alternateName": "Complete Drone Imagery", "url": "https://completedroneimagery.com/", "email": "media@completedroneimagery.com", "telephone": "+19046749984", "image": "https://completedroneimagery.com/assets/img/share.jpg", "logo": "https://completedroneimagery.com/assets/img/icon-512.png", "description": "Drone, photo and video for residential and commercial real estate, construction progress, events, sports, business promos, food and professional headshots across Northeast Florida. Veteran owned and operated.", "slogan": "From ground to sky with standards high", "founder": {"@type": "Person", "name": "Fadi"}, "foundingDate": "2024", "address": {"@type": "PostalAddress", "addressRegion": "FL", "addressCountry": "US"}, "areaServed": [{"@type": "AdministrativeArea", "name": "Northeast Florida"}, {"@type": "AdministrativeArea", "name": "South Georgia"}, {"@type": "City", "name": "Palm Coast, Florida"}], "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], "opens": "09:00", "closes": "17:00"}], "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Photography, drone and video services", "itemListElement": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Residential real estate photography", "url": "https://completedroneimagery.com/services.html#residential"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Commercial real estate photography", "url": "https://completedroneimagery.com/services.html#commercial"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Construction progress photography", "url": "https://completedroneimagery.com/services.html#construction"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Event photography", "url": "https://completedroneimagery.com/services.html#events"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Sports photography", "url": "https://completedroneimagery.com/services.html#sports"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Business promo photo and video", "url": "https://completedroneimagery.com/services.html#business"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Food photography", "url": "https://completedroneimagery.com/services.html#food"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Professional headshots", "url": "https://completedroneimagery.com/services.html#headshots"}}]}, "sameAs": ["https://facebook.com/completedroneimagery", "https://www.instagram.com/completedroneimagery"]}</script>
-  <script src="assets/js/content.js?v=0aab51a2" defer></script>
-  <script src="assets/js/main.js?v=8400d877" defer></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "LocalBusiness", "@id": "https://completedroneimagery.com/#business", "name": "Complete Drone Imagery, LLC", "alternateName": "Complete Drone Imagery", "url": "https://completedroneimagery.com/", "email": "media@completedroneimagery.com", "telephone": "+19046749984", "image": "https://completedroneimagery.com/assets/img/share.jpg", "logo": "https://completedroneimagery.com/assets/img/icon-512.png", "description": "Drone, photo and video for residential and commercial real estate, construction progress, events, sports, business promos, food and professional headshots across Northeast Florida. Disabled veteran-owned and operated.", "slogan": "From ground to sky with standards high", "founder": {"@type": "Person", "name": "Fadi"}, "foundingDate": "2024", "address": {"@type": "PostalAddress", "addressRegion": "FL", "addressCountry": "US"}, "areaServed": [{"@type": "AdministrativeArea", "name": "Northeast Florida"}, {"@type": "AdministrativeArea", "name": "South Georgia"}, {"@type": "City", "name": "Palm Coast, Florida"}], "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], "opens": "09:00", "closes": "17:00"}], "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Photography, drone and video services", "itemListElement": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Residential real estate photography", "url": "https://completedroneimagery.com/services.html#residential"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Commercial real estate photography", "url": "https://completedroneimagery.com/services.html#commercial"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Construction progress photography", "url": "https://completedroneimagery.com/services.html#construction"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Event photography", "url": "https://completedroneimagery.com/services.html#events"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Sports photography", "url": "https://completedroneimagery.com/services.html#sports"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Business promo photo and video", "url": "https://completedroneimagery.com/services.html#business"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Food photography", "url": "https://completedroneimagery.com/services.html#food"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Professional headshots", "url": "https://completedroneimagery.com/services.html#headshots"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Web development", "url": "https://completedroneimagery.com/services.html#web-development"}}]}, "sameAs": ["https://facebook.com/completedroneimagery", "https://www.instagram.com/completedroneimagery"]}</script>
+  <script src="assets/js/content.js?v=6b2f8529" defer></script>
+  <script src="assets/js/main.js?v=cab8a7ab" defer></script>
   <script src="assets/js/creative.js?v=815b98f3" defer></script>
-  <script src="assets/js/analytics.js?v=193a899c" defer></script>
-  <script src="assets/js/motion.js?v=1f3055df" defer></script>
-  <script src="assets/js/depth.js?v=a4fa77e1" defer></script>
-  <script type="speculationrules">{"prefetch": [{"where": {"and": [{"href_matches": "/*.html*"}, {"not": {"selector_matches": "[target=_blank]"}}]}, "eagerness": "moderate"}]}</script>
+  <script src="assets/js/analytics.js?v=86c0852f" defer></script>
+  <script src="assets/js/motion.js?v=4b50dc2b" defer></script>
+  <script src="assets/js/depth.js?v=b5b92f21" defer></script>
+  <script type="speculationrules">{"prefetch": [{"where": {"href_matches": "/*.html*"}, "eagerness": "moderate"}]}</script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -80,7 +84,7 @@
           <span class="line" aria-hidden="true" data-edit="index.hero.label1">From ground to sky</span>
           <span class="line" aria-hidden="true" data-edit="index.hero.label2">with standards high</span>
         </h1>
-        <p class="hero-sub" data-edit="index.hero.text1">Drone, photo and video for real estate, businesses, events and more. Veteran owned and operated.</p>
+        <p class="hero-sub" data-edit="index.hero.text1">Drone, photo and video for real estate, businesses, events and more. Disabled veteran-owned and operated.</p>
         <div class="btn-row">
           <a class="btn btn-white" href="order.html">Place an order</a>
           <a class="btn btn-line" href="portfolio.html">See our work</a>
@@ -119,14 +123,14 @@
         <div class="who-head">
           <span class="kicker" data-edit="index.who.label1">Who we are</span>
           <h2 class="h-xl" id="who-title" data-edit="index.who.heading1">Much more than a drone company</h2>
-          <p class="lede muted" data-edit="index.who.text1">One veteran owned team for real estate, events, sports, food and headshots, with the same attention to detail on every shoot.</p>
+          <p class="lede muted" data-edit="index.who.text1">We are a professional multi-media service and business support company. We offer more media and business support services under one roof than any other company in the country.</p>
         </div>
         <div class="who-grid">
           <div class="who-col">
             <div class="stat">
               <span class="stat-num">26</span>
               <span class="stat-label" data-edit="index.who.label2">Countries photographed</span>
-              <p data-edit="index.who.text2">Our founder documented his Navy career across 26 countries before going professional.</p>
+              <p data-edit="index.who.text2">Our founder documented his Navy career across 26 countries before turning his passion into a professional media company.</p>
             </div>
             <div class="stat">
               <span class="stat-num">9</span>
@@ -137,9 +141,9 @@
           <div class="who-center" data-drone-anchor></div>
           <div class="who-col">
             <div class="stat">
-              <span class="stat-num">2024</span>
-              <span class="stat-label" data-edit="index.who.label4">Founded</span>
-              <p data-edit="index.who.text4">Started by Fadi after retiring from the U.S. Navy, to capture exceptional imagery professionally.</p>
+              <span class="stat-num">3–5</span>
+              <span class="stat-label" data-edit="index.who.label6">Business days to your media</span>
+              <p data-edit="index.who.text6">Your finished photos and videos arrive by email with a secure download link.</p>
             </div>
             <div class="stat">
               <span class="stat-num">2</span>
@@ -165,7 +169,7 @@
         <div class="statement-close">
           <p data-edit="index.statement.text3">We turn your content into customers.</p>
           <div class="btn-row">
-            <a class="btn btn-white" href="order.html">Place an order</a>
+            <a class="btn btn-black" href="order.html">Place an order</a>
             <a class="btn btn-line" href="contact.html">Book a discovery call</a>
           </div>
         </div>
@@ -176,7 +180,7 @@
       <div class="wrap">
         <div class="services-head">
           <div>
-            <span class="kicker" data-edit="index.services.label1">What we create</span>
+            <span class="kicker" data-edit="index.services.label1">What we specialize in</span>
             <h2 class="h-xl" id="svc-title" data-edit="index.services.heading1">One company for every project</h2>
           </div>
           <p class="muted" data-edit="index.services.text1">Already know what you need? Order online in a few minutes. Want to talk it through first? We'll set up a discovery call.</p>
@@ -187,11 +191,11 @@
               <h3 id="stack-residential" data-edit="index.stack-residential.heading1">Residential real estate</h3>
               <p data-edit="index.stack-residential.text1">Photos, virtual tours and floor plans that show a home at its best. Built for agents, brokers, builders and homeowners.</p>
               <ul class="chips">
-                <li><a href="order.html#residential"><span data-edit="index.stack-residential.item1">Interior and exterior photography</span></a></li>
-                <li><a href="order.html#residential"><span data-edit="index.stack-residential.item2">Detail shots of finishes and features</span></a></li>
-                <li><a href="order.html#residential"><span data-edit="index.stack-residential.item3">Twilight exteriors</span></a></li>
-                <li><a href="order.html#residential"><span data-edit="index.stack-residential.item4">Virtual tours</span></a></li>
-                <li><a href="order.html#residential"><span data-edit="index.stack-residential.item5">Floor plans</span></a></li>
+                <li><span data-edit="index.stack-residential.item1">Interior and exterior photography</span></li>
+                <li><span data-edit="index.stack-residential.item2">Detail shots of finishes and features</span></li>
+                <li><span data-edit="index.stack-residential.item3">Twilight exteriors</span></li>
+                <li><span data-edit="index.stack-residential.item4">Virtual tours</span></li>
+                <li><span data-edit="index.stack-residential.item5">Floor plans</span></li>
               </ul>
               <div class="btn-row">
                 <a class="btn btn-black" href="order.html#residential">Order residential real estate</a>
@@ -203,11 +207,11 @@
           <article class="stack-card" style="--i:1" aria-labelledby="stack-commercial">
             <div class="stack-text">
               <h3 id="stack-commercial" data-edit="index.stack-commercial.heading1">Commercial real estate</h3>
-              <p data-edit="index.stack-commercial.text1">Show tenants, buyers and customers what a property offers, from the street to the finished space inside.</p>
+              <p data-edit="index.stack-commercial.text1">Show potential tenants, buyers and customers what a property offers, from the street to the finished space inside.</p>
               <ul class="chips">
-                <li><a href="order.html#commercial"><span data-edit="index.stack-commercial.item1">Exterior and street level photography</span></a></li>
-                <li><a href="order.html#commercial"><span data-edit="index.stack-commercial.item2">Photos of the site, parking and access</span></a></li>
-                <li><a href="order.html#commercial"><span data-edit="index.stack-commercial.item3">Interior photography of finished spaces</span></a></li>
+                <li><span data-edit="index.stack-commercial.item1">Exterior street level photography</span></li>
+                <li><span data-edit="index.stack-commercial.item2">Photos of the site, parking and access</span></li>
+                <li><span data-edit="index.stack-commercial.item3">Interior photography of finished spaces</span></li>
               </ul>
               <div class="btn-row">
                 <a class="btn btn-black" href="order.html#commercial">Order commercial real estate</a>
@@ -219,11 +223,10 @@
           <article class="stack-card" style="--i:2" aria-labelledby="stack-construction">
             <div class="stack-text">
               <h3 id="stack-construction" data-edit="index.stack-construction.heading1">Construction progress</h3>
-              <p data-edit="index.stack-construction.text1">Regular photos from matching angles give owners, lenders and stakeholders a clear record of progress without a site visit.</p>
+              <p data-edit="index.stack-construction.text1">12 or more site visits where we capture photos at precise angles and altitudes give owners, lenders and stakeholders a clear record of progress.</p>
               <ul class="chips">
-                <li><a href="order.html#construction"><span data-edit="index.stack-construction.item1">Baseline photos on day one</span></a></li>
-                <li><a href="order.html#construction"><span data-edit="index.stack-construction.item2">Recurring site visits on a schedule that suits the build</span></a></li>
-                <li><a href="order.html#construction"><span data-edit="index.stack-construction.item3">Matching angles for side by side comparison</span></a></li>
+                <li><span data-edit="index.stack-construction.item1">Baseline photos on day one</span></li>
+                <li><span data-edit="index.stack-construction.item2">Recurring site visits on a schedule that suits the build</span></li>
               </ul>
               <div class="btn-row">
                 <a class="btn btn-black" href="order.html#construction">Order construction progress</a>
@@ -235,11 +238,11 @@
           <article class="stack-card" style="--i:3" aria-labelledby="stack-events">
             <div class="stack-text">
               <h3 id="stack-events" data-edit="index.stack-events.heading1">Events</h3>
-              <p data-edit="index.stack-events.text1">Candid moments, crowds and vendors, so organizers and sponsors have the photos they need afterwards.</p>
+              <p data-edit="index.stack-events.text1">Photo and video coverage of candid moments, guests, decor and vendors, capturing the story of your event for organizers and sponsors to share.</p>
               <ul class="chips">
-                <li><a href="order.html#events"><span data-edit="index.stack-events.item1">Candid and posed event photography</span></a></li>
-                <li><a href="order.html#events"><span data-edit="index.stack-events.item2">Coverage of the venue and crowd</span></a></li>
-                <li><a href="order.html#events"><span data-edit="index.stack-events.item3">Sponsor, vendor and signage coverage</span></a></li>
+                <li><span data-edit="index.stack-events.item1">Media coverage from start to finish</span></li>
+                <li><span data-edit="index.stack-events.item2">Candid moments expertly captured</span></li>
+                <li><span data-edit="index.stack-events.item3">Memories to last a lifetime.</span></li>
               </ul>
               <div class="btn-row">
                 <a class="btn btn-black" href="order.html#events">Order events</a>
@@ -251,11 +254,11 @@
           <article class="stack-card" style="--i:4" aria-labelledby="stack-sports">
             <div class="stack-text">
               <h3 id="stack-sports" data-edit="index.stack-sports.heading1">Sports</h3>
-              <p data-edit="index.stack-sports.text1">Fast, sharp action photography from youth flag football to Friday night lights.</p>
+              <p data-edit="index.stack-sports.text1">Fast, sharp action photos and videos at multiple sporting events, from football to basketball to cheer and more.</p>
               <ul class="chips">
-                <li><a href="order.html#sports"><span data-edit="index.stack-sports.item1">Action photography from the sideline</span></a></li>
-                <li><a href="order.html#sports"><span data-edit="index.stack-sports.item2">Team and player photos</span></a></li>
-                <li><a href="order.html#sports"><span data-edit="index.stack-sports.item3">Highlight videos up to 2 minutes</span></a></li>
+                <li><span data-edit="index.stack-sports.item1">Action photos and videos from the sidelines.</span></li>
+                <li><span data-edit="index.stack-sports.item2">Team and player packages available.</span></li>
+                <li><span data-edit="index.stack-sports.item3">Highlight videos up to 2 minutes</span></li>
               </ul>
               <div class="btn-row">
                 <a class="btn btn-black" href="order.html#sports">Order sports</a>
@@ -269,9 +272,9 @@
               <h3 id="stack-business" data-edit="index.stack-business.heading1">Business promo</h3>
               <p data-edit="index.stack-business.text1">Fresh imagery for your website, listings and social media that shows what it's like to walk through your door.</p>
               <ul class="chips">
-                <li><a href="order.html#business"><span data-edit="index.stack-business.item1">Storefront and interior photography</span></a></li>
-                <li><a href="order.html#business"><span data-edit="index.stack-business.item2">Team and behind the scenes shots</span></a></li>
-                <li><a href="order.html#business"><span data-edit="index.stack-business.item3">Content for your website and social media</span></a></li>
+                <li><span data-edit="index.stack-business.item1">Storefront and interior photography</span></li>
+                <li><span data-edit="index.stack-business.item2">Team and behind the scenes shots</span></li>
+                <li><span data-edit="index.stack-business.item3">Content for your website and social media</span></li>
               </ul>
               <div class="btn-row">
                 <a class="btn btn-black" href="order.html#business">Order business promo</a>
@@ -285,9 +288,9 @@
               <h3 id="stack-food" data-edit="index.stack-food.heading1">Food photography</h3>
               <p data-edit="index.stack-food.text1">Appetizing photos for menus, delivery apps, websites and social posts, shot on location at your restaurant.</p>
               <ul class="chips">
-                <li><a href="order.html#food"><span data-edit="index.stack-food.item1">Plated and overhead dish photography</span></a></li>
-                <li><a href="order.html#food"><span data-edit="index.stack-food.item2">Full menu shoots</span></a></li>
-                <li><a href="order.html#food"><span data-edit="index.stack-food.item3">Images sized for menus, delivery apps and social media</span></a></li>
+                <li><span data-edit="index.stack-food.item1">Plated and overhead dish photography</span></li>
+                <li><span data-edit="index.stack-food.item2">Full menu shoots</span></li>
+                <li><span data-edit="index.stack-food.item3">Images sized for menus, delivery apps and social media</span></li>
               </ul>
               <div class="btn-row">
                 <a class="btn btn-black" href="order.html#food">Order food photography</a>
@@ -301,9 +304,9 @@
               <h3 id="stack-headshots" data-edit="index.stack-headshots.heading1">Professional headshots</h3>
               <p data-edit="index.stack-headshots.text1">Polished portraits that look consistent across your whole team, ready for LinkedIn, your website and marketing.</p>
               <ul class="chips">
-                <li><a href="order.html#headshots"><span data-edit="index.stack-headshots.item1">Individual headshots</span></a></li>
-                <li><a href="order.html#headshots"><span data-edit="index.stack-headshots.item2">Team sessions with a consistent look</span></a></li>
-                <li><a href="order.html#headshots"><span data-edit="index.stack-headshots.item3">Vertical and horizontal crops</span></a></li>
+                <li><span data-edit="index.stack-headshots.item1">Individual headshots</span></li>
+                <li><span data-edit="index.stack-headshots.item2">Team sessions with a consistent look</span></li>
+                <li><span data-edit="index.stack-headshots.item3">Vertical and horizontal crops</span></li>
               </ul>
               <div class="btn-row">
                 <a class="btn btn-black" href="order.html#headshots">Order professional headshots</a>
@@ -317,9 +320,9 @@
               <h3 id="stack-web-development" data-edit="index.stack-web-development.heading1">Web development</h3>
               <p data-edit="index.stack-web-development.text1">Fast, custom websites that turn visitors into customers, from a five page site to a full web app with accounts, payments and booking.</p>
               <ul class="chips">
-                <li><a href="order.html#web-development"><span data-edit="index.stack-web-development.item1">Custom responsive design</span></a></li>
-                <li><a href="order.html#web-development"><span data-edit="index.stack-web-development.item2">A CMS to edit text and photos yourself</span></a></li>
-                <li><a href="order.html#web-development"><span data-edit="index.stack-web-development.item3">Online stores and web apps</span></a></li>
+                <li><span data-edit="index.stack-web-development.item1">Custom responsive design</span></li>
+                <li><span data-edit="index.stack-web-development.item2">A CMS to edit text and photos yourself</span></li>
+                <li><span data-edit="index.stack-web-development.item3">Online stores and web apps</span></li>
               </ul>
               <div class="btn-row">
                 <a class="btn btn-black" href="order.html#web-development">Start a website project</a>
@@ -345,17 +348,17 @@
         </div>
         <div class="work-stage">
           <div class="work-track">
-            <a class="work-card" href="portfolio.html#residential"><img src="assets/photos/2026/11/PV-Blvd-2-1080.webp" srcset="assets/photos/2026/11/PV-Blvd-2-640.webp 640w, assets/photos/2026/11/PV-Blvd-2-1080.webp 1080w, assets/photos/2026/11/PV-Blvd-2-1920.webp 1920w, assets/photos/2026/11/PV-Blvd-2-2560.webp 2560w" sizes="(max-width: 760px) 74vw, 30vw" width="2560" height="1911" alt="Oceanfront home at dusk, from the air" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRkwAAABXRUJQVlA4IEAAAAAQAgCdASoQAAwAA8BgJYgCdH8AGBThOAsAAP5VaUfYm7yyo6Y+mCK54BroA+qzFpErCPOjGNfW3UZxDflp2WAA) 50%/cover"><span class="work-tag">Residential<span class="visually-hidden">: see more in the portfolio</span></span></a>
-            <a class="work-card" href="portfolio.html#sports"><img src="assets/photos/2026/11/CDI01076-1080.webp" srcset="assets/photos/2026/11/CDI01076-640.webp 640w, assets/photos/2026/11/CDI01076-1080.webp 1080w, assets/photos/2026/11/CDI01076-1920.webp 1920w" sizes="(max-width: 760px) 74vw, 30vw" width="1920" height="1371" alt="Football running back under stadium lights" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAADQAQCdASoQAAsAA8BgJbAC7AEOfUHM4AD+9uDrxYPvkrPuFlB3heXGqOFPuYsJ1hxIrxGoAXdej1vW4BexHquw/DOKOMSLxZG7D2MAAAA=) 50%/cover"><span class="work-tag">Sports<span class="visually-hidden">: see more in the portfolio</span></span></a>
-            <a class="work-card" href="portfolio.html#commercial"><img src="assets/photos/2026/06/BLDG-1-1-NEW-1080.webp" srcset="assets/photos/2026/06/BLDG-1-1-NEW-640.webp 640w, assets/photos/2026/06/BLDG-1-1-NEW-1080.webp 1080w, assets/photos/2026/06/BLDG-1-1-NEW-1920.webp 1920w" sizes="(max-width: 760px) 74vw, 30vw" width="1920" height="1280" alt="Indoor pickleball courts" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRlAAAABXRUJQVlA4IEQAAADwAQCdASoQAAsAA8BgJbACdADPGgNnKwAA+vO9WfS2ZS0mNT7NUUxOz4Evm91Eiz/gWSihhEWvZG8/zAaGcqyvk8AAAA==) 50%/cover"><span class="work-tag">Commercial<span class="visually-hidden">: see more in the portfolio</span></span></a>
-            <a class="work-card" href="portfolio.html#websites"><img src="assets/img/web/showcase/restaurant-02.webp" sizes="(max-width: 760px) 74vw, 30vw" width="1280" height="960" alt="Restaurant website we designed and built" loading="lazy" decoding="async"><span class="work-tag">Web Development<span class="visually-hidden">: see more in the portfolio</span></span></a>
-            <a class="work-card" href="portfolio.html#food"><img src="assets/photos/2026/11/8.-Drunken-Nonna-Angled-1080.webp" srcset="assets/photos/2026/11/8.-Drunken-Nonna-Angled-640.webp 640w, assets/photos/2026/11/8.-Drunken-Nonna-Angled-1080.webp 1080w, assets/photos/2026/11/8.-Drunken-Nonna-Angled-1920.webp 1920w" sizes="(max-width: 760px) 74vw, 30vw" width="1920" height="1279" alt="Square Sicilian style pizza" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAADwAQCdASoQAAsAA8BgJbACdADW9ftFr4AA/uYKbGxbHkxrn6c3pX3vCki/LPkRiZA6jrSTQDI2noQV0VjFo35WdTp5Lt9pEZmGhuQCwyJ0LzQa2rWgAA==) 50%/cover"><span class="work-tag">Food<span class="visually-hidden">: see more in the portfolio</span></span></a>
-            <a class="work-card" href="portfolio.html#events"><img src="assets/photos/2026/11/Drone-1-EDIT-3-1080.webp" srcset="assets/photos/2026/11/Drone-1-EDIT-3-640.webp 640w, assets/photos/2026/11/Drone-1-EDIT-3-1080.webp 1080w, assets/photos/2026/11/Drone-1-EDIT-3-1920.webp 1920w" sizes="(max-width: 760px) 74vw, 30vw" width="1920" height="1080" alt="Fireworks over a crowd at night" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRkoAAABXRUJQVlA4ID4AAADQAQCdASoQAAkAA8BgJaACsAEK6f6QAAD++FH6EaqeI6v+OWpFj0Nl80fZn/Z+8JB1028OzDnml8X/XuQAAA==) 50%/cover"><span class="work-tag">Events<span class="visually-hidden">: see more in the portfolio</span></span></a>
-            <a class="work-card" href="portfolio.html#headshots"><img src="assets/photos/2026/11/Emmy-Caskin-Vertical-1-1080.webp" srcset="assets/photos/2026/11/Emmy-Caskin-Vertical-1-640.webp 640w, assets/photos/2026/11/Emmy-Caskin-Vertical-1-1080.webp 1080w, assets/photos/2026/11/Emmy-Caskin-Vertical-1-1920.webp 1920w" sizes="(max-width: 760px) 74vw, 30vw" width="1920" height="2688" alt="Smiling professional headshot" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRlgAAABXRUJQVlA4IEwAAAAQAgCdASoLABAAA8BgJZQCdAELMp5zBD0gAP4/sFNIAoLSjoaQcn4CCFNb6pbFFlLE1cs78l6NtGptyufG0MTcYDGrWEtKtE4VVAAA) 50%/cover"><span class="work-tag">Headshots<span class="visually-hidden">: see more in the portfolio</span></span></a>
-            <a class="work-card" href="portfolio.html#construction"><img src="assets/photos/2026/06/Birchmeier-Recent-1-1080.webp" srcset="assets/photos/2026/06/Birchmeier-Recent-1-640.webp 640w, assets/photos/2026/06/Birchmeier-Recent-1-1080.webp 1080w, assets/photos/2026/06/Birchmeier-Recent-1-1920.webp 1920w" sizes="(max-width: 760px) 74vw, 30vw" width="1920" height="1438" alt="Aerial of a finished commercial building" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAACwAQCdASoQAAwAA8BgJQBdgBZbvZlAAP7Q8awJEsM6Iy1KPBBmGaJ/yckDAJH+3oUrBgH7YZyayQsNoCNs3irm5YYbq5IoHRm4/KLSPDq00wkUYAA=) 50%/cover"><span class="work-tag">Construction<span class="visually-hidden">: see more in the portfolio</span></span></a>
-            <a class="work-card" href="portfolio.html#residential"><img src="assets/photos/2026/11/CDI02403-1080.webp" srcset="assets/photos/2026/11/CDI02403-640.webp 640w, assets/photos/2026/11/CDI02403-1080.webp 1080w, assets/photos/2026/11/CDI02403-1920.webp 1920w" sizes="(max-width: 760px) 74vw, 30vw" width="1920" height="1280" alt="Grand foyer with a curved staircase" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRlYAAABXRUJQVlA4IEoAAADQAQCdASoQAAsAA8BgJQBdgBmiKR5EAAD+6BcsiS17s4V9/9tapFki67U6Rc/n2a5sPgoOMwV1pVRm3+V7HdG4I1n/bfje5AAAAA==) 50%/cover"><span class="work-tag">Residential<span class="visually-hidden">: see more in the portfolio</span></span></a>
-            <a class="work-card" href="portfolio.html#events"><img src="assets/photos/2026/11/Foam-7-1080.webp" srcset="assets/photos/2026/11/Foam-7-640.webp 640w, assets/photos/2026/11/Foam-7-1080.webp 1080w, assets/photos/2026/11/Foam-7-1920.webp 1920w" sizes="(max-width: 760px) 74vw, 30vw" width="1920" height="1280" alt="Friends at a foam party" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAADQAQCdASoQAAsAA8BgJZQCw7EC9rLzQADbyCb00GcxjfwQl7MAJZCiR9+OfTiz+rhS3yTGTnS825xWs4QyL7SJbYa8za64AAA=) 50%/cover"><span class="work-tag">Events<span class="visually-hidden">: see more in the portfolio</span></span></a>
-            <a class="work-card" href="portfolio.html#commercial"><img src="assets/photos/2026/06/ZMX01961-1080.webp" srcset="assets/photos/2026/06/ZMX01961-640.webp 640w, assets/photos/2026/06/ZMX01961-1080.webp 1080w, assets/photos/2026/06/ZMX01961-1920.webp 1920w" sizes="(max-width: 760px) 74vw, 30vw" width="1920" height="1280" alt="Storefront with arched windows" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRlYAAABXRUJQVlA4IEoAAADQAQCdASoQAAsAA8BgJZQCdADDmq1Z0ADb5XOYVkZ6USenU8bWnS/IV/Jn0BA3o3HidViQlral3cbTa4GXifNj96fIWD2OLYCAAA==) 50%/cover"><span class="work-tag">Commercial<span class="visually-hidden">: see more in the portfolio</span></span></a>
+            <div class="work-card"><a class="work-open" href="portfolio.html#residential"><img src="assets/photos/2026/11/PV-Blvd-2-1080.webp" srcset="assets/photos/2026/11/PV-Blvd-2-640.webp 640w, assets/photos/2026/11/PV-Blvd-2-1080.webp 1080w, assets/photos/2026/11/PV-Blvd-2-1920.webp 1920w, assets/photos/2026/11/PV-Blvd-2-2560.webp 2560w" sizes="(max-width: 760px) 74vw, 30vw" width="2560" height="1911" alt="Oceanfront home at dusk, from the air" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRkwAAABXRUJQVlA4IEAAAAAQAgCdASoQAAwAA8BgJYgCdH8AGBThOAsAAP5VaUfYm7yyo6Y+mCK54BroA+qzFpErCPOjGNfW3UZxDflp2WAA) 50%/cover"><span class="visually-hidden">Residential: see more in the portfolio</span></a><span class="work-tag" aria-hidden="true">Residential</span></div>
+            <div class="work-card"><a class="work-open" href="portfolio.html#sports"><img src="assets/photos/2026/11/CDI01076-1080.webp" srcset="assets/photos/2026/11/CDI01076-640.webp 640w, assets/photos/2026/11/CDI01076-1080.webp 1080w, assets/photos/2026/11/CDI01076-1920.webp 1920w" sizes="(max-width: 760px) 74vw, 30vw" width="1920" height="1371" alt="Football running back under stadium lights" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAADQAQCdASoQAAsAA8BgJbAC7AEOfUHM4AD+9uDrxYPvkrPuFlB3heXGqOFPuYsJ1hxIrxGoAXdej1vW4BexHquw/DOKOMSLxZG7D2MAAAA=) 50%/cover"><span class="visually-hidden">Sports: see more in the portfolio</span></a><span class="work-tag" aria-hidden="true">Sports</span></div>
+            <div class="work-card"><a class="work-open" href="portfolio.html#commercial"><img src="assets/photos/2026/06/BLDG-1-1-NEW-1080.webp" srcset="assets/photos/2026/06/BLDG-1-1-NEW-640.webp 640w, assets/photos/2026/06/BLDG-1-1-NEW-1080.webp 1080w, assets/photos/2026/06/BLDG-1-1-NEW-1920.webp 1920w" sizes="(max-width: 760px) 74vw, 30vw" width="1920" height="1280" alt="Indoor pickleball courts" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRlAAAABXRUJQVlA4IEQAAADwAQCdASoQAAsAA8BgJbACdADPGgNnKwAA+vO9WfS2ZS0mNT7NUUxOz4Evm91Eiz/gWSihhEWvZG8/zAaGcqyvk8AAAA==) 50%/cover"><span class="visually-hidden">Commercial: see more in the portfolio</span></a><span class="work-tag" aria-hidden="true">Commercial</span></div>
+            <div class="work-card"><a class="work-open" href="portfolio.html#websites"><img src="assets/img/web/showcase/restaurant-02.webp" sizes="(max-width: 760px) 74vw, 30vw" width="1280" height="960" alt="Restaurant website we designed and built" loading="lazy" decoding="async"><span class="visually-hidden">Web Development: see more in the portfolio</span></a><span class="work-tag" aria-hidden="true">Web Development</span></div>
+            <div class="work-card"><a class="work-open" href="portfolio.html#food"><img src="assets/photos/2026/11/8.-Drunken-Nonna-Angled-1080.webp" srcset="assets/photos/2026/11/8.-Drunken-Nonna-Angled-640.webp 640w, assets/photos/2026/11/8.-Drunken-Nonna-Angled-1080.webp 1080w, assets/photos/2026/11/8.-Drunken-Nonna-Angled-1920.webp 1920w" sizes="(max-width: 760px) 74vw, 30vw" width="1920" height="1279" alt="Square Sicilian style pizza" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAADwAQCdASoQAAsAA8BgJbACdADW9ftFr4AA/uYKbGxbHkxrn6c3pX3vCki/LPkRiZA6jrSTQDI2noQV0VjFo35WdTp5Lt9pEZmGhuQCwyJ0LzQa2rWgAA==) 50%/cover"><span class="visually-hidden">Food: see more in the portfolio</span></a><span class="work-tag" aria-hidden="true">Food</span></div>
+            <div class="work-card"><a class="work-open" href="portfolio.html#events"><img src="assets/photos/2026/11/Drone-1-EDIT-3-1080.webp" srcset="assets/photos/2026/11/Drone-1-EDIT-3-640.webp 640w, assets/photos/2026/11/Drone-1-EDIT-3-1080.webp 1080w, assets/photos/2026/11/Drone-1-EDIT-3-1920.webp 1920w" sizes="(max-width: 760px) 74vw, 30vw" width="1920" height="1080" alt="Fireworks over a crowd at night" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRkoAAABXRUJQVlA4ID4AAADQAQCdASoQAAkAA8BgJaACsAEK6f6QAAD++FH6EaqeI6v+OWpFj0Nl80fZn/Z+8JB1028OzDnml8X/XuQAAA==) 50%/cover"><span class="visually-hidden">Events: see more in the portfolio</span></a><span class="work-tag" aria-hidden="true">Events</span></div>
+            <div class="work-card"><a class="work-open" href="portfolio.html#headshots"><img src="assets/photos/2026/11/Emmy-Caskin-Vertical-1-1080.webp" srcset="assets/photos/2026/11/Emmy-Caskin-Vertical-1-640.webp 640w, assets/photos/2026/11/Emmy-Caskin-Vertical-1-1080.webp 1080w, assets/photos/2026/11/Emmy-Caskin-Vertical-1-1920.webp 1920w" sizes="(max-width: 760px) 74vw, 30vw" width="1920" height="2688" alt="Smiling professional headshot" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRlgAAABXRUJQVlA4IEwAAAAQAgCdASoLABAAA8BgJZQCdAELMp5zBD0gAP4/sFNIAoLSjoaQcn4CCFNb6pbFFlLE1cs78l6NtGptyufG0MTcYDGrWEtKtE4VVAAA) 50%/cover"><span class="visually-hidden">Headshots: see more in the portfolio</span></a><span class="work-tag" aria-hidden="true">Headshots</span></div>
+            <div class="work-card"><a class="work-open" href="portfolio.html#construction"><img src="assets/photos/2026/06/Birchmeier-Recent-1-1080.webp" srcset="assets/photos/2026/06/Birchmeier-Recent-1-640.webp 640w, assets/photos/2026/06/Birchmeier-Recent-1-1080.webp 1080w, assets/photos/2026/06/Birchmeier-Recent-1-1920.webp 1920w" sizes="(max-width: 760px) 74vw, 30vw" width="1920" height="1438" alt="Aerial of a finished commercial building" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAACwAQCdASoQAAwAA8BgJQBdgBZbvZlAAP7Q8awJEsM6Iy1KPBBmGaJ/yckDAJH+3oUrBgH7YZyayQsNoCNs3irm5YYbq5IoHRm4/KLSPDq00wkUYAA=) 50%/cover"><span class="visually-hidden">Construction: see more in the portfolio</span></a><span class="work-tag" aria-hidden="true">Construction</span></div>
+            <div class="work-card"><a class="work-open" href="portfolio.html#residential"><img src="assets/photos/2026/11/CDI02403-1080.webp" srcset="assets/photos/2026/11/CDI02403-640.webp 640w, assets/photos/2026/11/CDI02403-1080.webp 1080w, assets/photos/2026/11/CDI02403-1920.webp 1920w" sizes="(max-width: 760px) 74vw, 30vw" width="1920" height="1280" alt="Grand foyer with a curved staircase" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRlYAAABXRUJQVlA4IEoAAADQAQCdASoQAAsAA8BgJQBdgBmiKR5EAAD+6BcsiS17s4V9/9tapFki67U6Rc/n2a5sPgoOMwV1pVRm3+V7HdG4I1n/bfje5AAAAA==) 50%/cover"><span class="visually-hidden">Residential: see more in the portfolio</span></a><span class="work-tag" aria-hidden="true">Residential</span></div>
+            <div class="work-card"><a class="work-open" href="portfolio.html#events"><img src="assets/photos/2026/11/Foam-7-1080.webp" srcset="assets/photos/2026/11/Foam-7-640.webp 640w, assets/photos/2026/11/Foam-7-1080.webp 1080w, assets/photos/2026/11/Foam-7-1920.webp 1920w" sizes="(max-width: 760px) 74vw, 30vw" width="1920" height="1280" alt="Friends at a foam party" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAADQAQCdASoQAAsAA8BgJZQCw7EC9rLzQADbyCb00GcxjfwQl7MAJZCiR9+OfTiz+rhS3yTGTnS825xWs4QyL7SJbYa8za64AAA=) 50%/cover"><span class="visually-hidden">Events: see more in the portfolio</span></a><span class="work-tag" aria-hidden="true">Events</span></div>
+            <div class="work-card"><a class="work-open" href="portfolio.html#commercial"><img src="assets/photos/2026/06/ZMX01961-1080.webp" srcset="assets/photos/2026/06/ZMX01961-640.webp 640w, assets/photos/2026/06/ZMX01961-1080.webp 1080w, assets/photos/2026/06/ZMX01961-1920.webp 1920w" sizes="(max-width: 760px) 74vw, 30vw" width="1920" height="1280" alt="Storefront with arched windows" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRlYAAABXRUJQVlA4IEoAAADQAQCdASoQAAsAA8BgJZQCdADDmq1Z0ADb5XOYVkZ6USenU8bWnS/IV/Jn0BA3o3HidViQlral3cbTa4GXifNj96fIWD2OLYCAAA==) 50%/cover"><span class="visually-hidden">Commercial: see more in the portfolio</span></a><span class="work-tag" aria-hidden="true">Commercial</span></div>
           </div>
         </div>
         <div class="work-progress" aria-hidden="true"><span></span></div>
@@ -419,7 +422,7 @@
           <li>
             <div class="step-art sa-media" aria-hidden="true"><img src="assets/photos/2025/07/47-640.webp" alt="" width="150" height="100" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRlgAAABXRUJQVlA4IEwAAADQAQCdASoQAAsAA8BgJZgCdACh6p05GAD81ObzlIb3HFb+MRxtszbIpLVXhRb42TymwoOhRX01Fd5H/i69PZZnsJwdRORbJChxhOAA) 50%/cover"><img src="assets/photos/2026/11/CDI02280-640.webp" alt="" width="150" height="100" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAAAQAgCdASoQAAsAA8BgJbACdAEUejesW53AAP7FppL0K1UR+3w3HuzpblQXUv8appWHCETd03NwmYDFE5C3nhJDT6maxW2njzebFuGEzlserOrnHYC0gAAA) 50%/cover"><img src="assets/photos/2026/11/20.-Chicken-Parm-Angled-640.webp" alt="" width="150" height="100" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAAAwAgCdASoQAAsAA8BgJbACdAEPcaa2tpOHgAD+0gK1cPNFN5hclB9jg7Be9Fd60y2CzDu+dpPxZz0D/bGGtZdtDsM0UT7fxriFCnFOMG6xt9vWEmqIQPtLXSX+kNFQAAA=) 50%/cover"><span class="sa-get"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v9M6 9.4l4 4 4-4"/></svg></span></div>
             <h3 data-edit="index.how.heading4">Get your media</h3>
-            <p data-edit="index.how.text3">We will email you when your completed media is ready to download and share.</p>
+            <p data-edit="index.how.text3">We will email you when your completed media is ready to download and share, within 3–5 business days.</p>
           </li>
         </ol>
         <div class="btn-row steps-go">
@@ -437,7 +440,7 @@
             <h3 data-edit="index.faq.heading2">Still have questions?</h3>
             <p data-edit="index.faq.text2">Email or call and we'll help you work out what you need.</p>
             <div class="btn-row">
-              <a class="btn btn-white" href="mailto:media@completedroneimagery.com">Email us</a>
+              <a class="btn btn-black" href="mailto:media@completedroneimagery.com">Email us</a>
               <a class="btn btn-line" href="tel:+19046749984">Call 904 674 9984</a>
             </div>
           </div>
@@ -454,6 +457,10 @@
             <details>
               <summary data-edit="index.faq.question8">When do I pay?</summary>
               <p data-edit="index.faq.text10">You pay the full amount online when you place your order. Your booking is confirmed once the payment goes through, and your paid invoice comes by email.</p>
+            </details>
+            <details>
+              <summary data-edit="index.faq.question9">When will I get my photos and videos?</summary>
+              <p data-edit="index.faq.text11">Within 3–5 business days. We email you a secure download link, and it stays active for 90 days.</p>
             </details>
             <details>
               <summary data-edit="index.faq.question3">Can we talk before I order?</summary>
@@ -498,14 +505,14 @@
       <div class="footer-grid">
         <div class="footer-about">
           <h2>About</h2>
-          <p>Drone, photo and video for real estate, businesses, events and more across Northeast Florida. Much more than a drone company, and veteran owned and operated.</p>
+          <p>Drone, photo and video for real estate, businesses, events and more across Northeast Florida. Much more than a drone company, and disabled veteran-owned and operated.</p>
           <ul class="footer-contact">
             <li><a href="mailto:media@completedroneimagery.com">media@completedroneimagery.com</a></li>
             <li><a href="tel:+19046749984">904 674 9984</a></li>
           </ul>
           <div class="socials">
-            <a href="https://facebook.com/completedroneimagery" rel="noopener" target="_blank" aria-label="Complete Drone Imagery on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 8.5V6.8c0-.8.5-1.3 1.4-1.3H17V2.2c-.4-.1-1.6-.2-2.9-.2-2.8 0-4.5 1.7-4.5 4.6v1.9H7v3.6h2.6V22H14v-9.9h2.8l.4-3.6H14z"/></svg></a>
-            <a href="https://www.instagram.com/completedroneimagery" rel="noopener" target="_blank" aria-label="Complete Drone Imagery on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg></a>
+            <a href="https://facebook.com/completedroneimagery" rel="noopener" aria-label="Complete Drone Imagery on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 8.5V6.8c0-.8.5-1.3 1.4-1.3H17V2.2c-.4-.1-1.6-.2-2.9-.2-2.8 0-4.5 1.7-4.5 4.6v1.9H7v3.6h2.6V22H14v-9.9h2.8l.4-3.6H14z"/></svg></a>
+            <a href="https://www.instagram.com/completedroneimagery" rel="noopener" aria-label="Complete Drone Imagery on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg></a>
           </div>
         </div>
         <nav aria-label="Company">
@@ -515,6 +522,7 @@
             <li><a href="portfolio.html">Portfolio</a></li>
             <li><a href="resources.html">Client resources</a></li>
             <li><a href="contact.html">Contact</a></li>
+            <li><a href="privacy.html">Privacy Policy</a></li>
           </ul>
         </nav>
         <nav aria-label="Ordering">

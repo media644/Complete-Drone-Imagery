@@ -14,7 +14,8 @@ The previous navy version is kept next to this folder in `Website Code v1 (navy)
 | `order.html` | Book a shoot in five steps: service, package (and size and add ons), an open date and time, details and address, then pay in full by card, Apple Pay, Google Pay, PayPal, bank account or transfer. Residential real estate can also book now and pay later. The confirmation links to the agreement to sign |
 | `portfolio.html` | Filterable gallery of 227 photos with a full-screen viewer |
 | `about.html` | Fadi's story, key facts, our approach and how the company works |
-| `resources.html` | The creative process, the media services agreement and the residential pre shoot checklist, under headings. More are added in the admin |
+| `resources.html` | The creative process, the media services agreement, the privacy policy, a client guide for each service and the residential pre shoot checklist, under headings. More are added in the admin |
+| `privacy.html` | The privacy policy, word for word as in `assets/docs/Privacy-Policy.pdf`. A new version is changed in both |
 | `contact.html` | Email, phone, social links and a contact form |
 
 Shared files live in `assets/`:
@@ -31,7 +32,7 @@ Shared files live in `assets/`:
 - `img/share.jpg`: the picture shown when a page is shared on social media or in a message (1200 by 630)
 - `photos/`: every photo on the site, as WebP in three widths (see "Speed" below)
 - `fonts/`: Archivo and Michroma, served with the site
-- `docs/`: the creative process, the media services agreement and the residential pre shoot checklist (PDF), with a picture of each first page in `docs/preview/`. The same three files are in the Admin Dashboard's `app/docs/`, for emails and signing: change both
+- `docs/`: the client documents (PDF), with a picture of each first page in `docs/preview/` and the pages shown while ordering in `docs/pages/`. The same files are in the Admin Dashboard's `app/docs/`, for emails and signing: change both
 
 `.htaccess` does the same job as `vercel.json` on Apache or LiteSpeed hosting (Hostinger, hosting.com): HTTPS, the old WordPress redirects, caching, and blocking the booking system's private folders (`app/` and `storage/`).
 
@@ -149,7 +150,7 @@ The home page's "Recent work" carousel is a fixed list of 10 photos in `index.ht
 
 The client asked for no dashes anywhere on the site:
 
-- **Text:** no hyphens or dashes in the copy ("veteran owned", "street level", phone shown as 904 674 9984). New copy should follow the same rule.
+- **Text:** no hyphens or dashes in the copy ("street level", phone shown as 904 674 9984). New copy should follow the same rule. The client's own wording is kept as given: "Disabled veteran-owned and operated", "multi-media" and "Pay Later – We Will Contact You".
 - **Lines:** no thin divider lines between list items, sections, services, FAQ answers or in the footer. They are switched off in one block at the end of `styles.css` ("No divider lines"). The borders round cards, buttons and form fields stay, and so do the two progress bars (the recent work carousel and the order steps). The lines between the four "We come to you with" items on the home page also stay: the client asked for those back.
 - **Moving dashes:** the runway under "Ready for takeoff?" has no dashed centre line, and the drone in "Who we are" has no dashed ring round it.
 
