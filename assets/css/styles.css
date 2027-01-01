@@ -2716,6 +2716,8 @@ main > section.who { z-index: auto; }
 .tick a { font-weight: 700; text-decoration: underline; text-underline-offset: 0.22em; }
 .tick i { margin-left: 4px; color: var(--must); font-style: normal; font-weight: 700; }
 .must { color: #ff8a80; font-style: normal; font-weight: 700; }
+.form .must,
+.paper .must { color: #b3261e; }
 .ticks.is-asked .tick input:not(:checked) { border-color: var(--must); animation: tick-ask 0.5s ease; }
 @keyframes tick-ask { 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
 /* a shut button lets a press through, so the page can point at the boxes */
@@ -2856,8 +2858,6 @@ main > section.who { z-index: auto; }
 @keyframes card-dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
 .pay-test { margin: 16px 0 0; padding: 10px 14px; border: 1px dashed rgba(0, 0, 0, 0.4); border-radius: 12px; color: var(--grey-dark); font-size: 0.9rem; }
 .pay-test[hidden] { display: none; }
-.pay-secure { display: flex; align-items: flex-start; gap: 10px; margin: 18px 0 0; color: var(--grey-dark); font-size: 0.9rem; line-height: 1.5; }
-.pay-secure svg { flex-shrink: 0; width: 17px; height: 17px; margin-top: 2px; color: #0d0d0d; }
 /* fields inside a white tile */
 .order-form .pay-way .field label { color: #0d0d0d; }
 .order-form .pay-way .field input,
@@ -2930,36 +2930,41 @@ main > section.who { z-index: auto; }
 .card-brand:empty { display: none; }
 .card-element:empty { display: none; }
 
-/* choosing a bank */
-.bank-search { margin-bottom: 12px; }
-.bank-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.bank-grid.is-all { max-height: 372px; padding: 3px; margin: -3px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(0, 0, 0, 0.4) transparent; }
+/* paying from a bank account */
+.bank-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+.bank-form input { font-variant-numeric: tabular-nums; }
+.bank-found { grid-column: 1 / -1; display: none; margin: 0 0 20px; }
+.bank-found.is-on { display: block; animation: bank-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes bank-in { from { opacity: 0; transform: translateY(-8px); } }
 .bank-tile { position: relative; display: block; cursor: pointer; }
-.bank-tile:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
 .bank-tile input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.bank-tile > span { display: flex; align-items: center; gap: 10px; height: 100%; min-height: 60px; padding: 9px 12px 9px 9px; border: 1px solid rgba(0, 0, 0, 0.18); border-radius: 14px; background: var(--white); transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
-.bank-tile:hover > span { border-color: rgba(0, 0, 0, 0.6); }
+.bank-tile > span { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 12px 16px 12px 12px; border: 1px solid rgba(0, 0, 0, 0.3); border-radius: 14px; background: var(--white); transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+.bank-tile:hover > span { border-color: rgba(0, 0, 0, 0.7); }
 .bank-tile input:checked + span { border-color: #0d0d0d; box-shadow: inset 0 0 0 1.5px #0d0d0d; }
 .bank-tile input:focus-visible + span { outline: 2px solid #0d0d0d; outline-offset: 2px; }
-.bank-tile i,
-.bank-account i { flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ececec; font-size: 0.8rem; font-style: normal; font-weight: 800; }
-.bank-tile input:checked + span i { background: var(--black); color: var(--white); }
-.bank-tile b { min-width: 0; font-size: 0.93rem; font-weight: 650; line-height: 1.25; overflow-wrap: break-word; }
-.bank-tile small { display: block; margin-top: 2px; color: var(--grey-dark); font-size: 0.8rem; font-weight: 500; }
+.bank-logo { flex-shrink: 0; display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid rgba(0, 0, 0, 0.1); border-radius: 12px; background: var(--white) url("../img/bank-logos.webp?v=2fdf1b5d") 0 0 / 800% 800% no-repeat; background-clip: padding-box; }
+.bank-logo.is-plain { border-color: transparent; background: #ececec; }
+.bank-logo svg { width: 24px; height: 24px; }
+.bank-tile b { flex: 1 1 auto; min-width: 0; font-size: 1.05rem; font-weight: 650; line-height: 1.25; overflow-wrap: break-word; }
+.bank-tile small { display: block; margin-top: 3px; color: var(--grey-dark); font-size: 0.88rem; font-weight: 500; }
+.pay-way.is-on .bank-tile .pay-method-tick { position: static; flex-shrink: 0; width: 26px; height: 26px; }
+.pay-way.is-on .bank-tile input:not(:checked) + span .pay-method-tick { border-color: rgba(0, 0, 0, 0.4); background: none; }
+.pay-way.is-on .bank-tile input:not(:checked) + span .pay-method-tick svg { opacity: 0; transform: scale(0.4); }
+.bank-soon { margin: 0 0 16px; padding: 12px 16px; border-radius: 12px; background: var(--light); color: #0d0d0d; font-size: 0.95rem; line-height: 1.5; }
+.bank-soon[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .bank-found.is-on { animation: none; } }
 .bank-more { display: flex; flex-wrap: wrap; gap: 0 26px; margin: 6px 0 14px; }
 .bank-more[hidden] { display: none; }
 .bank-more .way-switch { min-height: 44px; color: #0d0d0d; font-size: 0.95rem; }
 .bank-more .way-switch[hidden] { display: none; }
 .way-switch:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 4px; }
-.bank-linked { outline: none; }
-.bank-account { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; padding: 12px 18px 12px 12px; border-radius: 14px; background: var(--light); color: #0d0d0d; }
-.bank-account i { background: var(--black); color: var(--white); }
-.bank-account p { flex: 1 1 auto; min-width: 0; margin: 0; line-height: 1.35; }
-.bank-account b,
-.bank-account span { display: block; }
-.bank-account span { color: var(--grey-dark); font-size: 0.9rem; }
-.bank-account .way-switch { min-height: 44px; font-size: 0.95rem; }
-.bank-mandate { margin: 0; color: var(--grey-dark); font-size: 0.86rem; line-height: 1.55; }
+.bank-mandate { margin: 0; color: var(--grey-dark); font-size: 0.9rem; line-height: 1.55; }
+.bank-mandate[hidden] { display: none; }
+.bank-mandate summary { padding: 4px 0; cursor: pointer; list-style: none; }
+.bank-mandate summary::-webkit-details-marker { display: none; }
+.bank-mandate summary span { color: #0d0d0d; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.bank-mandate summary:focus-visible { outline: 2px solid #0d0d0d; outline-offset: 3px; border-radius: 4px; }
+.bank-mandate p { margin: 8px 0 0; font-size: 0.86rem; }
 
 /* a QR code to pay on a phone */
 .scan { display: grid; grid-template-columns: 264px minmax(0, 1fr); align-items: start; gap: 24px; }
@@ -3055,13 +3060,10 @@ main > section.who { z-index: auto; }
   .pay-way.is-soon .pay-way-sub { display: none; }
   .express-row { grid-auto-flow: row; gap: 10px; }
   .express-wallets { grid-column: auto; }
-  .bank-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .bank-tile:last-child:nth-child(n) { grid-column: auto; }
-  .bank-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
-  .bank-tile > span { gap: 8px; padding: 8px 8px 8px 7px; }
-  .bank-tile i { width: 34px; height: 34px; border-radius: 9px; font-size: 0.72rem; }
-  .bank-tile b { font-size: 0.88rem; }
-  .bank-tile small { font-size: 0.76rem; }
+  .bank-form { grid-template-columns: minmax(0, 1fr); }
+  .way-facts > div { flex: 1 1 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+  .way-facts dt { flex-shrink: 0; }
+  .way-facts dd { margin: 0; font-size: 0.95rem; text-align: right; }
   .card-box input { padding-right: 16px; }
   /* a country's name needs the whole width here */
   .card-sample .is-wide { grid-column: 1 / -1; }
@@ -3140,6 +3142,8 @@ main > section.who { z-index: auto; }
 .booking-done .order-review .review-price > div { grid-template-columns: minmax(0, 1fr) auto; }
 .done-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .done-actions .btn-line { background: transparent; }
+.done-first { margin: 0 0 32px; }
+.done-first[hidden] { display: none; }
 .booking-done .pay-note { white-space: pre-line; }
 
 @media (max-width: 900px) {
@@ -4437,7 +4441,7 @@ a.stack-media:hover::after, a.stack-media:focus-visible::after { opacity: 1; tra
 .tour-strip h3 { margin: 0 0 10px; font-size: 1.1rem; }
 .tour-strip p { max-width: 36em; margin: 0 0 20px; color: var(--grey-dark); line-height: 1.5; }
 .pricing .tour-strip { margin-top: 0; background: var(--white); }
-.tour-strip + .price-custom, .price-custom + .addons { margin-top: 20px; }
+.tour-strip + .price-custom, .price-custom + .price-custom, .price-custom + .addons { margin-top: 20px; }
 @media (max-width: 640px) {
   .tour-strip { grid-template-columns: minmax(0, 1fr); }
   .tour-strip-art { width: min(100%, 260px); }
