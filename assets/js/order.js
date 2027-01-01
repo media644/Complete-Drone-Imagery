@@ -1108,7 +1108,8 @@
      Left: the full amount or a deposit, the ways to pay, then the buttons for Apple Pay,
      Google Pay and PayPal. Right: the order summary. Amounts come from the
      server (quote.php), with sales tax for the address, and an order is only taken at the
-     total shown here. Card numbers and bank logins go into Stripe's own fields.
+     total shown here. Card numbers go into Stripe's own fields, and bank account numbers
+     straight to Stripe.
 
      Everyone pays while booking, with two exceptions. Residential real estate can also be
      booked now and paid later: the last choice there, never chosen for the customer. And
@@ -1136,6 +1137,7 @@
   var barTotal = $("[data-bar-total]");
   var cardName = $("[data-card-name]");
   var taxNote = $("[data-tax-note]");
+  var tickSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   var lockSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   var arrowSvg = submitBtn.querySelector("svg").outerHTML;
   var copySvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/></svg>';
@@ -1381,7 +1383,7 @@
       out.push({ id: id, sub: sub, tag: soon ? "Opens soon" : tag, soon: soon ? still : "" });
     };
     add("card", p.card, "Visa, Mastercard, American Express, Discover", "Instant", "Card payments open soon.");
-    add("ach", p.ach, "Connect your US bank account", "No card needed", "Bank payments open soon.");
+    add("ach", p.ach, "Pay from your US bank account", "No card needed", "Bank payments open soon.");
     // a code on the screen, scanned with a phone: no use to someone who is on the phone already
     if (!onHandheld.matches || state.payment === "scan") add("scan", p.scan, "Scan a code with your camera", "QR code", "Paying on your phone opens soon.");
     // PayPal is a button below; with nothing else connected it's a choice like the others
@@ -1503,12 +1505,12 @@
       else holder.innerHTML = '<p class="card-handoff">You pay on Stripe\'s secure page next, then come back here.</p>';
     }
     $("[data-card-sample]").hidden = !preview();
-    if (open && state.payment === "ach" && onPage) getStripe().catch(function () {}); // so the bank window opens at once
+    if (open && state.payment === "ach" && onPage) getStripe().catch(function () {}); // so paying doesn't wait for it
     each(root.querySelectorAll("[data-test]"), function (el) {
       el.hidden = !(open && p.test_mode);
       el.textContent = el.closest("[data-pay-panel]").getAttribute("data-pay-panel") === "card"
         ? "Test mode: no real payment is taken. " + (p.card_verify ? "The card 4000 0000 0000 3220 shows the bank's check; 4242 4242 4242 4242 goes straight through." : "Use the card 4242 4242 4242 4242.") + " Any future date and any security code."
-        : "Test mode: no real payment is taken. Choose a test bank in Stripe's window.";
+        : "Test mode: no real payment is taken. Use routing number 110000000 and account number 000123456789.";
     });
     drawBank();
     drawScan();
@@ -1524,7 +1526,7 @@
     var rows = [];
     if (priced()) {
       if (id === "card") rows = [["You pay", money(charge())], ["When", "Today, with your order"]].concat(p.card_verify ? [["Bank check", "Your bank may send you a code"]] : []);
-      if (id === "ach") rows = [["You pay", money(charge())], ["When", "Today, with your order"], ["Bank takes", "Up to 4 business days"]];
+      if (id === "ach") rows = [["You pay", money(charge())], ["Service", state.name]];
       if (id === "scan") rows = [["You pay", money(charge())], ["When", "Today, on your phone"]].concat(p.card_verify ? [["Bank check", "Your bank may send you a code"]] : []);
       if (id === "paypal") rows = [["You pay", money(charge())], ["When", "Today, with your order"]];
       if (id === "paylater") rows = [["Due today", money(0)], ["Your invoice", money(quote.total)], ["Due by", laterDay()]];
@@ -1535,129 +1537,142 @@
   }
 
   /* ---- pay by bank ----
-     The list only finds the bank's name. Signing in happens in Stripe's own window
-     (Financial Connections), which knows every bank it can reach; the payment is then
-     confirmed here, under the words that allow the debit. */
-  var BANKS = ("Chase|Bank of America|Wells Fargo|Citibank|Capital One|U.S. Bank|PNC Bank|Truist|TD Bank|" + // these nine show first
-    "Achieva Credit Union|Addition Financial Credit Union|Alliant Credit Union|Ally Bank|America First Credit Union|American Express|Ameris Bank|Arvest Bank|Associated Bank|Axos Bank|" +
-    "BankUnited|Bank OZK|BECU|BMO|Charles Schwab Bank|Chime|Citizens Bank|City National Bank|Community First Credit Union|Discover|EverBank|Fairwinds Credit Union|Fidelity|" +
-    "Fifth Third Bank|First Citizens Bank|First Federal Bank|First Horizon Bank|First Tech Federal Credit Union|Florida Credit Union|Frost Bank|Golden 1 Credit Union|GTE Financial|" +
-    "Hancock Whitney|Huntington Bank|JAX Federal Credit Union|KeyBank|M&T Bank|Marcus by Goldman Sachs|Mercury|MIDFLORIDA Credit Union|Morgan Stanley|Mountain America Credit Union|" +
-    "Navy Federal Credit Union|Old National Bank|PenFed Credit Union|Regions Bank|Santander Bank|SchoolsFirst Federal Credit Union|Seacoast Bank|SoFi|SouthState Bank|" +
-    "Space Coast Credit Union|State Employees' Credit Union|Suncoast Credit Union|Synchrony Bank|USAA|Valley Bank|VyStar Credit Union|Webster Bank|Zions Bank").split("|");
-  var OTHER_BANK = "Another bank";
-  var bank = "";          // the name chosen
-  var bankAll = false;    // every bank on the list, or the first nine
-  var linked = null;      // the account chosen in Stripe's window: {ref, name, last4}
+     The customer types the routing and account number. The routing number says which bank it
+     is, from a list kept on this website, and that bank is shown to choose. Stripe's script
+     sends the numbers straight to Stripe: they never reach our server, and are never kept in
+     this browser. Stripe then sends the account 1 cent with a code. The payment starts once
+     the customer enters that code. */
+  var banks = null;       // {names, logos: how many of them have one, at: {routing number: name}}
+  var banksAsked = null;
+  var bank = "";          // the routing number of the bank that was chosen
+  var routingEl = $("#f-bank-routing");
+  var accountEl = $("#f-bank-account");
   var bankName = $("#f-bank-name");
-  var bankSearch = $("#f-bank-search");
-  var banksEl = $("[data-banks]");
-  var linkedEl = $("[data-bank-linked]");
-  function isLinked() { return !!(linked && pending && pending.ref === linked.ref); }
-  function initials(name) {
-    if (name === OTHER_BANK) return "+";
-    if (/^[A-Z&.]{2,4}\b/.test(name)) return name.split(" ")[0].replace(/\./g, "").replace(/[^A-Z&]/g, "").slice(0, 4);
-    var w = name.replace(/\b(of|by|and)\b/g, "").split(/\s+/).filter(Boolean);
-    if (w.length > 1 && /^(Bank|Credit)$/.test(w[1])) w.length = 1;
-    return (w.length > 1 ? w[0][0] + w[1][0] : name.slice(0, 2)).toUpperCase();
+  var bankType = $("#f-bank-type");
+  var foundEl = $("[data-bank-found]");
+  var mandateEl = $("[data-bank-mandate]");
+  function digits(el) { return el.value.replace(/\D/g, ""); }
+  function isRouting(n) { // the last digit checks the other eight
+    return /^[0-3]\d{8}$/.test(n) && (3 * (+n[0] + +n[3] + +n[6]) + 7 * (+n[1] + +n[4] + +n[7]) + +n[2] + +n[5] + +n[8]) % 10 === 0;
   }
-  // other names people type for the same bank
-  var ALSO = { "Chase": "jp morgan chase", "Bank of America": "bofa boa", "Citibank": "citigroup", "Truist": "bbt suntrust", "U.S. Bank": "usbank", "BMO": "harris bank of the west", "Charles Schwab Bank": "td ameritrade", "First Citizens Bank": "silicon valley svb", "PenFed Credit Union": "pentagon", "M&T Bank": "mt peoples united" };
-  function plain(t) { return t.toLowerCase().replace(/[^a-z0-9]/g, ""); }
-  function drawBanks() {
-    var q = plain(bankSearch.value);
-    var list = q ? BANKS.filter(function (b) { return plain(b).indexOf(q) > -1 || plain(ALSO[b] || "").indexOf(q) > -1; }) : bankAll ? BANKS.slice() : BANKS.slice(0, 9);
-    if (!q && bank && bank !== OTHER_BANK && list.indexOf(bank) < 0) list.unshift(bank);
-    list.push(OTHER_BANK);
-    banksEl.innerHTML = list.map(function (b) {
-      return '<label class="bank-tile"><input type="radio" name="bank" value="' + esc(b) + '"' + (b === bank ? " checked" : "") + '><span><i aria-hidden="true">' + esc(initials(b)) + "</i><b>" + esc(b) +
-        (b === OTHER_BANK ? "<small>" + (q && list.length === 1 ? "Not on this short list? Find it in the secure window" : "Find yours in the secure window") + "</small>" : "") + "</b></span></label>";
-    }).join("");
-    banksEl.classList.toggle("is-all", bankAll && !q);
-    var all = $("[data-bank-all]");
-    all.hidden = !!q;
-    all.textContent = bankAll ? "Show fewer" : "Show all banks";
-    all.setAttribute("aria-expanded", String(bankAll));
-    if (q) say(list.length === 1 ? "No bank with that name on the list" : (list.length - 1) + " found");
+  function loadBanks() {
+    if (banksAsked) return banksAsked;
+    banksAsked = fetch("assets/js/banks.json?v=2d4fa0c7").then(function (r) { if (!r.ok) throw new Error("No list"); return r.json(); }).then(function (d) {
+      var at = {}, n = 0;
+      d.numbers.split(",").forEach(function (x) { // each is the step from the one before, and its name
+        var p = x.split(" ");
+        n += parseInt(p[0], 36);
+        at[n] = parseInt(p[1], 36);
+      });
+      banks = { names: d.names, logos: d.logos, at: at };
+      drawFound();
+    }).catch(function () { banksAsked = null; }); // without the list the bank has no name here, and can still be paid from
+    return banksAsked;
   }
-  function drawBank() {
-    if (!banksEl.innerHTML) drawBanks();
-    var on = isLinked();
-    $("[data-bank-pick]").hidden = on || !(preview() || (priced() && catalog.payments.ach && catalog.payments.publishable_key));
-    linkedEl.hidden = !on;
-    if (on) {
-      var pay = money(charge());
-      linkedEl.innerHTML = '<div class="bank-account"><i aria-hidden="true">' + esc(initials(linked.name)) + "</i><p><b>" + esc(linked.name) + "</b>" + (linked.last4 ? "<span>Account ending in " + esc(linked.last4) + "</span>" : "") +
-        '</p><button type="button" class="way-switch" data-bank-change>Change</button></div><p class="bank-mandate">By clicking Pay ' + pay + ", you authorize Complete Drone Imagery LLC to debit the bank account specified above for any amount owed for charges arising from your use of Complete Drone Imagery LLC's services and/or purchase of products from Complete Drone Imagery LLC, pursuant to Complete Drone Imagery LLC's website and terms, until this authorization is revoked. You may amend or cancel this authorization at any time by providing notice to Complete Drone Imagery LLC with 30 (thirty) days notice.</p>";
+  function bankOf(n) { // [name, number of its logo or -1]
+    var i = banks ? banks.at[+n.slice(0, 8)] : undefined;
+    return i === undefined ? ["Your bank", -1] : [banks.names[i], i < banks.logos ? i : -1];
+  }
+  var bankSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9.5L12 4l9 5.5"/><path d="M5 10.5v7M9.5 10.5v7M14.5 10.5v7M19 10.5v7M3 20.5h18"/></svg>';
+  function logoOf(i) { // one picture holds every logo, 8 in a row
+    return i < 0 ? '<i class="bank-logo is-plain" aria-hidden="true">' + bankSvg + "</i>"
+      : '<i class="bank-logo" aria-hidden="true" style="background-position:' + (i % 8) * 100 / 7 + "% " + Math.floor(i / 8) * 100 / 7 + '%"></i>';
+  }
+  function drawFound() {
+    var n = digits(routingEl);
+    if (bank && bank !== n) bank = "";
+    var html = "";
+    if (isRouting(n)) {
+      var b = bankOf(n);
+      html = '<label class="bank-tile"><input type="checkbox" value="' + n + '"' + (bank ? " checked" : "") + "><span>" + logoOf(b[1]) + "<b>" + esc(b[0]) + "<small>" + (bank ? "Chosen" : "Tap to choose") + '</small></b><span class="pay-method-tick" aria-hidden="true">' + tickSvg + "</span></span></label>";
+    }
+    if (foundEl.getAttribute("data-is") !== html) { foundEl.setAttribute("data-is", html); foundEl.innerHTML = html; }
+    foundEl.classList.toggle("is-on", !!html);
+    mandateEl.hidden = !bank;
+    if (bank) {
+      $("[data-bank-terms]").textContent = "By clicking Pay " + money(charge()) + ", you authorize Complete Drone Imagery LLC to debit the bank account specified above for any amount owed for charges arising from your use of Complete Drone Imagery LLC's services and/or purchase of products from Complete Drone Imagery LLC, pursuant to Complete Drone Imagery LLC's website and terms, until this authorization is revoked. You may amend or cancel this authorization at any time by providing notice to Complete Drone Imagery LLC with 30 (thirty) days notice.";
     }
   }
-  bankSearch.addEventListener("input", drawBanks);
-  banksEl.addEventListener("change", function (e) { bank = e.target.value; showError(PAY, ""); fieldError(bankSearch, ""); updateSubmit(); });
-  $("[data-bank-all]").addEventListener("click", function () { bankAll = !bankAll; drawBanks(); });
-  bankName.addEventListener("input", function () { if (bankName.getAttribute("aria-invalid")) checkBankName(); });
-  linkedEl.addEventListener("click", function (e) {
-    if (!e.target.closest("[data-bank-change]")) return;
-    linked = null;
-    dropPending().catch(function () {});
-    drawPanels();
-    bankSearch.focus();
+  function soonSession() { // the bank check may not be done before the session
+    if (!state.timed || !state.date) return false;
+    var d = state.date.split("-");
+    return new Date(+d[0], d[1] - 1, +d[2]) - new Date() < 4 * 86400000;
+  }
+  function drawBank() {
+    var on = preview() || (priced() && catalog.payments.ach && !!catalog.payments.publishable_key);
+    $("[data-bank-pick]").hidden = !on;
+    if (!on) return;
+    if (state.payment === "ach") loadBanks();
+    var soon = $("[data-bank-soon]");
+    soon.hidden = !soonSession();
+    soon.textContent = soon.hidden ? "" : "Your session is in a few days. Pay by card to book it right away.";
+    drawFound();
+  }
+  function checkRouting(now) { // while typing: only once it's 9 digits and can't be right
+    var n = digits(routingEl);
+    var msg = isRouting(n) ? "" : n.length < 9 ? (now ? "Enter the 9 digits of your routing number." : "") : "This routing number isn't right. Check its 9 digits.";
+    fieldError(routingEl, msg);
+    return !msg;
+  }
+  function checkAccount() {
+    var ok = /^\d{4,17}$/.test(digits(accountEl));
+    fieldError(accountEl, ok ? "" : "Enter your account number, 4 to 17 digits.");
+    return ok;
+  }
+  routingEl.addEventListener("input", function () { checkRouting(false); drawFound(); updateSubmit(); });
+  routingEl.addEventListener("blur", function () { if (digits(routingEl)) checkRouting(true); });
+  accountEl.addEventListener("input", function () { if (accountEl.getAttribute("aria-invalid")) checkAccount(); });
+  foundEl.addEventListener("change", function (e) {
+    bank = e.target.checked ? e.target.value : "";
+    showError(PAY, "");
+    drawFound();
+    var box = foundEl.querySelector("input"); // drawn again: the keyboard stays where it was
+    if (box) box.focus({ preventScroll: true });
+    updateSubmit();
   });
+  bankName.addEventListener("input", function () { if (bankName.getAttribute("aria-invalid")) checkBankName(); });
   function checkBankName() { // a bank debit needs a first and a last name
     var ok = /\S{2,}\s+(.*\s)?\S{2,}/.test(bankName.value.trim());
     fieldError(bankName, ok ? "" : bankName.getAttribute("data-msg"));
     return ok;
   }
   function checkBank() {
-    if (isLinked()) return true;
-    if (!bank) {
-      fieldError(bankSearch, "Choose your bank first.");
-      var first = banksEl.querySelector("input");
-      if (first) first.focus({ preventScroll: true });
-      bringUp(bankSearch.closest(".field"));
-      return false;
-    }
-    if (checkBankName()) return true;
-    bankName.focus();
+    var bad = [[checkAccount(), accountEl], [checkRouting(true), routingEl], [checkBankName(), bankName]].filter(function (x) { return !x[0]; })[0];
+    if (bad) { bad[1].focus(); return false; }
+    if (bank) return true;
+    showError(PAY, "Choose your bank to continue.");
+    bring(foundEl.querySelector("input"));
     return false;
+  }
+  function forgetBank() { // the numbers don't stay on the page once they are used
+    routingEl.value = accountEl.value = bank = "";
+    drawFound();
   }
 
   function payByBank() {
     var p = null;
-    busy("Connecting your bank");
+    busy("Checking your details");
     getStripe().then(function () { return placeOrder("ach", true); }).then(function (placed) {
       p = placed;
-      if (!p) return false;
+      if (!p) return null;
       if (p.amount !== charge()) throw changedPrice();
-      if (isLinked()) return true;
-      busy("Opening your bank");
-      return stripe.collectBankAccountForPayment({
-        clientSecret: p.secret,
-        params: { payment_method_type: "us_bank_account", payment_method_data: { billing_details: { name: bankName.value.trim(), email: val("email") } } },
-        expand: ["payment_method"]
+      busy("Sending it to your bank");
+      var type = bankType.value.split(" ");
+      return stripe.confirmUsBankAccountPayment(p.secret, {
+        payment_method: {
+          billing_details: { name: bankName.value.trim(), email: val("email") },
+          us_bank_account: { routing_number: digits(routingEl), account_number: digits(accountEl), account_holder_type: type[0], account_type: type[1] }
+        }
       }).then(function (r) {
         if (r.error) throw r.error;
-        if (r.paymentIntent.status === "requires_payment_method") throw new Error("The bank window was closed before you finished. Nothing was charged. Try again, or choose another way to pay.");
-        var us = (r.paymentIntent.payment_method && r.paymentIntent.payment_method.us_bank_account) || {};
-        linked = { ref: p.ref, name: us.bank_name || (bank === OTHER_BANK ? "Your bank account" : bank), last4: us.last4 || "" };
-        busy("");
-        drawPanels();
-        linkedEl.focus({ preventScroll: true });
-        say("Your bank account is connected. Check it, then pay.");
-        return false; // they see the account and the words that allow the debit, then pay
-      });
-    }).then(function (go) {
-      if (!go) return null;
-      busy("Paying " + money(p.amount));
-      return stripe.confirmUsBankAccountPayment(p.secret).then(function (r) {
-        if (r.error) throw r.error;
-        if (/^(processing|succeeded)$/.test(r.paymentIntent.status)) return finish(p.ref, p.token, p.pi);
+        var pi = r.paymentIntent;
+        // almost always: 1 cent is on its way, and its code comes next
+        if (/^(processing|succeeded)$/.test(pi.status) || (pi.next_action && pi.next_action.type === "verify_with_microdeposits")) { forgetBank(); return finish(p.ref, p.token, p.pi); }
         throw new Error("Your bank didn't accept this payment, and nothing was charged. Try another account, or choose another way to pay.");
       });
     }).catch(function (err) {
-      if (err.payment_intent && /^(succeeded|processing)$/.test(err.payment_intent.status)) return finish(p.ref, p.token, p.pi);
-      if (isLinked()) { linked = null; }
+      if (err.payment_intent && (/^(succeeded|processing)$/.test(err.payment_intent.status) || (err.payment_intent.next_action || {}).type === "verify_with_microdeposits")) { forgetBank(); return finish(p.ref, p.token, p.pi); }
       failed(timedOut(err));
-      drawPanels();
     });
   }
 
@@ -1816,10 +1831,9 @@
   function tryOut(way) {
     if (way === "card" && !checkSample()) return;
     if (way === "ach" && !checkBank()) return;
-    var name = bank && bank !== OTHER_BANK ? bank : "your bank";
     told({
       card: "The card form is filled in correctly.",
-      ach: "Stripe's secure window opens here to sign in to " + name + ".",
+      ach: "Your bank details are filled in correctly.",
       scan: "Your order's own QR code appears here, and this page waits for the payment.",
       paypal: "PayPal's secure page opens here.",
       paylater: "Your time is booked here, and your invoice is emailed with " + catalog.payments.paylater_days + " days to pay.",
@@ -1986,7 +2000,7 @@
     if (!quote && !quoteError) words = "Adding up your total";
     else if (soonNote(way) || !priced()) words = "Place order";
     else if (way === "scan") words = scanning() ? "Waiting for your payment" : "Show my QR code";
-    else if (bankPay) words = isLinked() ? "Pay " + money(now) : "Continue with " + (bank && bank !== OTHER_BANK ? bank : "your bank");
+    else if (bankPay) words = "Pay " + money(now) + (state.plan === "deposit" && !isWeb() ? " deposit" : "");
     else if ((way === "card" || way === "ach") && !onPage && !preview()) words = "Continue to secure payment";
     else if (way === "card") words = "Pay " + money(now) + (state.plan === "deposit" && !isWeb() ? " deposit" : "");
     else if (way === "paypal") words = "Pay " + money(now) + " with PayPal";
@@ -2017,7 +2031,6 @@
   function finish(ref, token, paid) {
     drop(DRAFT);
     pending = null;
-    linked = null;
     clearTimeout(scanTimer);
     keep(null);
     working = false;
@@ -2272,6 +2285,7 @@
     var badge = doneEl.querySelector("[data-done-badge]");
     var box = doneEl.querySelector("[data-done-review]");
     var actions = doneEl.querySelector("[data-done-actions]");
+    var first = doneEl.querySelector("[data-done-first]");
     var error = doneEl.querySelector("[data-done-error]");
     var paid = params.get("paid") || "";
     var paypal = params.get("paypal") || "";
@@ -2313,6 +2327,9 @@
       if (b.agreement && b.agreement.status === "to_sign") {
         return ["Sign your agreement", "Your total is " + b.total + ". Read both, sign, then tick the boxes." + (b.can_pay || b.pay_ways.length ? " Then you can pay." : ""), "Waiting for your signature", false];
       }
+      if (b.bank_check) {
+        return ["One step left", "We send 1 cent to your bank account. It arrives in 1 to 2 business days, with a code that starts with SM. Enter the code and " + (dated ? "your time is booked. We hold it" : "your order is booked. It waits") + " until " + b.bank_check.until + ". You get the link by email too.", "Bank check", true];
+      }
       if (b.can_pay) {
         return ["Payment not finished", again + "Pay now to confirm your booking." + (dated ? " We hold your time for a short while." : ""), "Pending", true];
       }
@@ -2349,7 +2366,7 @@
       state.timed = !!b.date;
       // back from Stripe's page after paying an invoice: Stripe may need a few seconds to report it
       var paying = paid.indexOf("cs_") === 0 && b.due_now && ["processing", "refunded", "disputed", "failed"].indexOf(b.payment_status) < 0;
-      var checking = b.status !== "cancelled" && (((paid || paypal) && b.can_pay) || paying) && tries < 5;
+      var checking = b.status !== "cancelled" && (((paid || paypal) && b.can_pay && !b.bank_check) || paying) && tries < 5;
       if (checking) { tries++; setTimeout(load, 2000); }
       var w = words(b, checking);
       title.textContent = w[0];
@@ -2394,20 +2411,25 @@
       box.innerHTML = html + "</div>";
       box.hidden = false;
 
-      var a = "";
+      var a = "", next = "";
       if (!checking) {
         var media = /^https:\/\//.test(b.delivery || "");
         if (media) a += '<a class="btn btn-white" href="' + esc(b.delivery) + '">' + (web ? "Open your website" : "Download your media") + "</a>";
+        var check = b.bank_check && /^https:\/\/([a-z0-9-]+\.)*stripe\.com\//.test(b.bank_check.url) ? b.bank_check.url : "";
+        if (check) next += '<a class="btn btn-white" href="' + esc(check) + '">Enter your code</a>';
         (toSign ? [] : b.pay_ways).forEach(function (way, i) { // signed first, then paid
-          a += '<button type="button" class="btn ' + (i || media ? "btn-line" : "btn-white") + '" data-pay-again="' + way + '">' +
-            (way === "card" ? "Pay " + esc(b.due_now) + (b.pay_bank ? " by card or bank" : " by card") : "Pay with PayPal") + "</button>";
+          var btn = '<button type="button" class="btn ' + (i || media || check ? "btn-line" : "btn-white") + '" data-pay-again="' + way + '">' +
+            (way === "card" ? (b.bank_check ? "Pay by card instead" : "Pay " + esc(b.due_now) + (b.pay_bank ? " by card or bank" : " by card")) : "Pay with PayPal") + "</button>";
+          if (b.bank_check) next += btn; else a += btn;
         });
         if (sign && sign.pdf) a += '<a class="btn btn-line" href="' + esc(sign.pdf) + '">View your agreement</a>';
         if (inv) a += '<a class="btn btn-line" href="' + esc(inv.pdf) + '">Invoice PDF</a>';
         a += '<a class="btn btn-line" href="order.html">' + (b.status === "cancelled" ? (b.date ? "Choose a new time" : "Place a new order") : "Place another order") + "</a>";
       }
       actions.innerHTML = a;
-      each(actions.querySelectorAll("[data-pay-again]"), function (btn) {
+      first.innerHTML = next; // what's left to do comes before the order itself
+      first.hidden = !next;
+      each(doneEl.querySelectorAll("[data-pay-again]"), function (btn) {
         btn.addEventListener("click", function () { payAgain(btn.getAttribute("data-pay-again"), btn); });
       });
       if (!checking && said !== w[0]) say(w[0] + ". " + w[1]);
@@ -2524,7 +2546,7 @@
     if (placed) return write(SIGNING, { ref: placed.ref, sign: signature() });
     if (root.hidden || !state.service) return;
     var fields = {};
-    each(form.elements, function (x) { if (x.id && x.type !== "radio") fields[x.id] = x.value; });
+    each(form.elements, function (x) { if (x.id && x.type !== "radio" && !x.hasAttribute("data-private")) fields[x.id] = x.value; });
     write(DRAFT, { at: Date.now(), step: step, reached: reached, state: state, fields: fields, signKey: signKey, sign: signature(),
       policies: policyBoxes.filter(isTicked).map(function (x) { return x.getAttribute("data-policy"); }), company: laterCompany.value });
   }
