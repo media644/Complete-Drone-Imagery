@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Contact Us | Complete Drone Imagery, Northeast Florida</title>
   <meta name="description" content="Email media@completedroneimagery.com or call 904 674 9984. Open Monday to Saturday, 9 AM to 5 PM, serving Northeast Florida, South Georgia and Palm Coast.">
   <meta name="cdi-api" content="https://complete-drone-imagery-admin.vercel.app/"><!-- booking system address; empty when it is on this same site -->
@@ -14,6 +15,9 @@
   <meta property="og:description" content="Email media@completedroneimagery.com or call 904 674 9984. Open Monday to Saturday, 9 AM to 5 PM, serving Northeast Florida, South Georgia and Palm Coast.">
   <meta property="og:url" content="https://completedroneimagery.com/contact.html">
   <meta property="og:image" content="https://completedroneimagery.com/assets/img/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Complete Drone Imagery">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#000000">
   <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
@@ -24,21 +28,22 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/michroma-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/css/styles.css?v=f69aea1d">
-  <script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js" crossorigin fetchpriority="low">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js" crossorigin fetchpriority="low">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js" crossorigin fetchpriority="low">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js" crossorigin fetchpriority="low">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js" crossorigin fetchpriority="low">
+  <link rel="stylesheet" href="assets/css/styles.css?v=c3162b36">
+  <script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}, "integrity": {"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js": "sha256-PmkKx9GAsKrfCJG+o57sZD4p4tPnXJmxholRhmX2m6Y=", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js": "sha256-4h9Bt+8gFvKYSl0nhQtC3/p5emoZShOOKIsGV212Wns=", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js": "sha256-0grq9wd8RZqNlS0hVzjXtE+6AoRAu4YthLYio08MgLs=", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js": "sha256-0HO0OOagfhNZdB3V1sdslTQgzA1P2E6xvd6UMVVA5qM=", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js": "sha256-m+BB6WMId10A4mlcxgdkW5qbZP18DnWd2PfACo2Svss="}}</script>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js" integrity="sha256-PmkKx9GAsKrfCJG+o57sZD4p4tPnXJmxholRhmX2m6Y=" crossorigin fetchpriority="low">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js" integrity="sha256-4h9Bt+8gFvKYSl0nhQtC3/p5emoZShOOKIsGV212Wns=" crossorigin fetchpriority="low">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js" integrity="sha256-0grq9wd8RZqNlS0hVzjXtE+6AoRAu4YthLYio08MgLs=" crossorigin fetchpriority="low">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js" integrity="sha256-0HO0OOagfhNZdB3V1sdslTQgzA1P2E6xvd6UMVVA5qM=" crossorigin fetchpriority="low">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js" integrity="sha256-m+BB6WMId10A4mlcxgdkW5qbZP18DnWd2PfACo2Svss=" crossorigin fetchpriority="low">
   <script type="module" src="assets/js/drone3d.js?v=97a3cdbe" fetchpriority="low"></script>
-  <script src="assets/js/content.js?v=0aab51a2" defer></script>
-  <script src="assets/js/main.js?v=8400d877" defer></script>
+  <script src="assets/js/content.js?v=6b2f8529" defer></script>
+  <script src="assets/js/main.js?v=cab8a7ab" defer></script>
   <script src="assets/js/creative.js?v=815b98f3" defer></script>
-  <script src="assets/js/analytics.js?v=193a899c" defer></script>
-  <script src="assets/js/motion.js?v=1f3055df" defer></script>
-  <script src="assets/js/depth.js?v=a4fa77e1" defer></script>
-  <script type="speculationrules">{"prefetch": [{"where": {"and": [{"href_matches": "/*.html*"}, {"not": {"selector_matches": "[target=_blank]"}}]}, "eagerness": "moderate"}]}</script>
+  <script src="assets/js/analytics.js?v=86c0852f" defer></script>
+  <script src="assets/js/motion.js?v=4b50dc2b" defer></script>
+  <script src="assets/js/depth.js?v=b5b92f21" defer></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://completedroneimagery.com/"}, {"@type": "ListItem", "position": 2, "name": "Contact", "item": "https://completedroneimagery.com/contact.html"}]}</script>
+  <script type="speculationrules">{"prefetch": [{"where": {"href_matches": "/*.html*"}, "eagerness": "moderate"}]}</script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -131,13 +136,13 @@
             <li><span class="label">Email</span><a href="mailto:media@completedroneimagery.com">media@completedroneimagery.com</a></li>
             <li><span class="label">Phone</span><a href="tel:+19046749984">904 674 9984</a></li>
             <li><span class="label">Hours</span><span class="contact-text">Monday to Saturday, 9:00 AM to 5:00 PM</span></li>
-            <li><span class="label">Service area</span><span class="contact-text">Northeast Florida, plus South Georgia, Palm Coast and other locations farther out for an added travel fee</span></li>
+            <li><span class="label">Service area</span><span class="contact-text">Northeast Florida. All other locations will incur a travel fee, which will be determined during our discovery call.</span></li>
           </ul>
           <p><strong data-edit="contact.top-of-the-page.label1">Not sure which services fit?</strong> Email us and we'll set up a discovery call to plan your project together.</p>
           <p style="margin-top:28px;font-weight:700" data-edit="contact.top-of-the-page.text1">Follow our work</p>
           <div class="socials">
-            <a href="https://facebook.com/completedroneimagery" rel="noopener" target="_blank" aria-label="Complete Drone Imagery on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 8.5V6.8c0-.8.5-1.3 1.4-1.3H17V2.2c-.4-.1-1.6-.2-2.9-.2-2.8 0-4.5 1.7-4.5 4.6v1.9H7v3.6h2.6V22H14v-9.9h2.8l.4-3.6H14z"/></svg></a>
-            <a href="https://www.instagram.com/completedroneimagery" rel="noopener" target="_blank" aria-label="Complete Drone Imagery on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg></a>
+            <a href="https://facebook.com/completedroneimagery" rel="noopener" aria-label="Complete Drone Imagery on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 8.5V6.8c0-.8.5-1.3 1.4-1.3H17V2.2c-.4-.1-1.6-.2-2.9-.2-2.8 0-4.5 1.7-4.5 4.6v1.9H7v3.6h2.6V22H14v-9.9h2.8l.4-3.6H14z"/></svg></a>
+            <a href="https://www.instagram.com/completedroneimagery" rel="noopener" aria-label="Complete Drone Imagery on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg></a>
           </div>
         </div>
       </div>
@@ -154,14 +159,14 @@
       <div class="footer-grid">
         <div class="footer-about">
           <h2>About</h2>
-          <p>Drone, photo and video for real estate, businesses, events and more across Northeast Florida. Much more than a drone company, and veteran owned and operated.</p>
+          <p>Drone, photo and video for real estate, businesses, events and more across Northeast Florida. Much more than a drone company, and disabled veteran-owned and operated.</p>
           <ul class="footer-contact">
             <li><a href="mailto:media@completedroneimagery.com">media@completedroneimagery.com</a></li>
             <li><a href="tel:+19046749984">904 674 9984</a></li>
           </ul>
           <div class="socials">
-            <a href="https://facebook.com/completedroneimagery" rel="noopener" target="_blank" aria-label="Complete Drone Imagery on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 8.5V6.8c0-.8.5-1.3 1.4-1.3H17V2.2c-.4-.1-1.6-.2-2.9-.2-2.8 0-4.5 1.7-4.5 4.6v1.9H7v3.6h2.6V22H14v-9.9h2.8l.4-3.6H14z"/></svg></a>
-            <a href="https://www.instagram.com/completedroneimagery" rel="noopener" target="_blank" aria-label="Complete Drone Imagery on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg></a>
+            <a href="https://facebook.com/completedroneimagery" rel="noopener" aria-label="Complete Drone Imagery on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 8.5V6.8c0-.8.5-1.3 1.4-1.3H17V2.2c-.4-.1-1.6-.2-2.9-.2-2.8 0-4.5 1.7-4.5 4.6v1.9H7v3.6h2.6V22H14v-9.9h2.8l.4-3.6H14z"/></svg></a>
+            <a href="https://www.instagram.com/completedroneimagery" rel="noopener" aria-label="Complete Drone Imagery on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg></a>
           </div>
         </div>
         <nav aria-label="Company">
@@ -171,6 +176,7 @@
             <li><a href="portfolio.html">Portfolio</a></li>
             <li><a href="resources.html">Client resources</a></li>
             <li><a href="contact.html">Contact</a></li>
+            <li><a href="privacy.html">Privacy Policy</a></li>
           </ul>
         </nav>
         <nav aria-label="Ordering">

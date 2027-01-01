@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Book a Shoot Online | Complete Drone Imagery</title>
   <meta name="description" content="Book drone, photo and video online in Northeast Florida. Choose a service, package, date and time. Shoots Monday to Saturday, 9 AM to 5 PM.">
   <meta name="cdi-api" content="https://complete-drone-imagery-admin.vercel.app/"><!-- booking system address; empty when it is on this same site -->
@@ -14,6 +15,9 @@
   <meta property="og:description" content="Book drone, photo and video online in Northeast Florida. Choose a service, package, date and time. Shoots Monday to Saturday, 9 AM to 5 PM.">
   <meta property="og:url" content="https://completedroneimagery.com/order.html">
   <meta property="og:image" content="https://completedroneimagery.com/assets/img/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Complete Drone Imagery">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#000000">
   <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
@@ -24,24 +28,25 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/michroma-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/css/styles.css?v=f69aea1d">
-  <script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js" crossorigin fetchpriority="low">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js" crossorigin fetchpriority="low">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js" crossorigin fetchpriority="low">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js" crossorigin fetchpriority="low">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js" crossorigin fetchpriority="low">
+  <link rel="stylesheet" href="assets/css/styles.css?v=c3162b36">
+  <script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}, "integrity": {"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js": "sha256-PmkKx9GAsKrfCJG+o57sZD4p4tPnXJmxholRhmX2m6Y=", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js": "sha256-4h9Bt+8gFvKYSl0nhQtC3/p5emoZShOOKIsGV212Wns=", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js": "sha256-0grq9wd8RZqNlS0hVzjXtE+6AoRAu4YthLYio08MgLs=", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js": "sha256-0HO0OOagfhNZdB3V1sdslTQgzA1P2E6xvd6UMVVA5qM=", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js": "sha256-m+BB6WMId10A4mlcxgdkW5qbZP18DnWd2PfACo2Svss="}}</script>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js" integrity="sha256-PmkKx9GAsKrfCJG+o57sZD4p4tPnXJmxholRhmX2m6Y=" crossorigin fetchpriority="low">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js" integrity="sha256-4h9Bt+8gFvKYSl0nhQtC3/p5emoZShOOKIsGV212Wns=" crossorigin fetchpriority="low">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js" integrity="sha256-0grq9wd8RZqNlS0hVzjXtE+6AoRAu4YthLYio08MgLs=" crossorigin fetchpriority="low">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js" integrity="sha256-0HO0OOagfhNZdB3V1sdslTQgzA1P2E6xvd6UMVVA5qM=" crossorigin fetchpriority="low">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js" integrity="sha256-m+BB6WMId10A4mlcxgdkW5qbZP18DnWd2PfACo2Svss=" crossorigin fetchpriority="low">
   <script type="module" src="assets/js/drone3d.js?v=97a3cdbe" fetchpriority="low"></script>
-  <script src="assets/js/content.js?v=0aab51a2" defer></script>
-  <script src="assets/js/main.js?v=8400d877" defer></script>
+  <script src="assets/js/content.js?v=6b2f8529" defer></script>
+  <script src="assets/js/main.js?v=cab8a7ab" defer></script>
   <script src="assets/js/creative.js?v=815b98f3" defer></script>
-  <script src="assets/js/analytics.js?v=193a899c" defer></script>
-  <script src="assets/js/motion.js?v=1f3055df" defer></script>
-  <script src="assets/js/depth.js?v=a4fa77e1" defer></script>
-  <script src="assets/js/qr.js?v=2915545f" defer></script>
-  <script src="assets/js/sign.js?v=f695b696" defer></script>
-  <script src="assets/js/order.js?v=34858ee5" defer></script>
-  <script type="speculationrules">{"prefetch": [{"where": {"and": [{"href_matches": "/*.html*"}, {"not": {"selector_matches": "[target=_blank]"}}]}, "eagerness": "moderate"}]}</script>
+  <script src="assets/js/analytics.js?v=86c0852f" defer></script>
+  <script src="assets/js/motion.js?v=4b50dc2b" defer></script>
+  <script src="assets/js/depth.js?v=b5b92f21" defer></script>
+  <script src="assets/js/qr.js?v=4607a3f7" defer></script>
+  <script src="assets/js/sign.js?v=09776e20" defer></script>
+  <script src="assets/js/order.js?v=cf581a3d" defer></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://completedroneimagery.com/"}, {"@type": "ListItem", "position": 2, "name": "Place an order", "item": "https://completedroneimagery.com/order.html"}]}</script>
+  <script type="speculationrules">{"prefetch": [{"where": {"href_matches": "/*.html*"}, "eagerness": "moderate"}]}</script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -92,7 +97,7 @@
             <ol class="progress-steps" aria-label="Booking steps">
             <li class="is-active"><button type="button" class="progress-step" data-step-to="0" aria-current="step"><span class="progress-dot"><span class="progress-num">1</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="progress-label">Service</span></button></li>
             <li><button type="button" class="progress-step" data-step-to="1" disabled><span class="progress-dot"><span class="progress-num">2</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="progress-label">Package</span></button></li>
-            <li><button type="button" class="progress-step" data-step-to="2" disabled><span class="progress-dot"><span class="progress-num">3</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="progress-label">Time</span></button></li>
+            <li><button type="button" class="progress-step" data-step-to="2" disabled><span class="progress-dot"><span class="progress-num">3</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="progress-label"><span data-timed="yes">Time</span><span data-timed="no" hidden>Timeline</span></span></button></li>
             <li><button type="button" class="progress-step" data-step-to="3" disabled><span class="progress-dot"><span class="progress-num">4</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="progress-label">Details</span></button></li>
             <li><button type="button" class="progress-step" data-step-to="4" disabled><span class="progress-dot"><span class="progress-num">5</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="progress-label">Agreement</span></button></li>
             <li><button type="button" class="progress-step" data-step-to="5" disabled><span class="progress-dot"><span class="progress-num">6</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="progress-label">Payment</span></button></li>
@@ -188,7 +193,7 @@
                 </button>
               </li>
               <li class="mission full">
-                <button type="button" class="mission-btn" data-project="web" data-name="Web development" aria-pressed="false">
+                <button type="button" class="mission-btn" data-service="web-development" data-name="Web development" aria-pressed="false">
                   <img src="assets/img/web/showcase/store-06.webp" width="1280" height="960" alt="" loading="lazy" decoding="async">
                   <span class="vf" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
                   <span class="mission-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> Selected</span>
@@ -215,20 +220,22 @@
                 <p class="group-error" data-error="1" role="alert" hidden></p>
                 <button type="button" class="btn btn-line" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> <span class="back-word">Back</span></button>
                 <p class="running-total" data-running-total aria-live="polite"></p>
-                <button type="button" class="btn btn-white" data-next>Choose a time <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+                <button type="button" class="btn btn-white" data-next><span data-timed="yes">Choose a time</span><span data-timed="no" hidden>Continue</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
               </div>
             </section>
 
             <section class="wizard-step order-card" data-step="2" aria-labelledby="step-time" hidden>
               <div class="step-photo" aria-hidden="true"><img src="assets/img/favicon.png" alt="" width="48" height="48" data-picked-photo></div>
               <div class="step-head">
-                <h2 id="step-time" tabindex="-1">Choose a date and time that works best for you.</h2>
+                <h2 id="step-time" tabindex="-1"><span data-timed="yes">Choose a date and time that works best for you.</span><span data-timed="no" hidden>Your project timeline</span></h2>
                 <div class="picked">
                   <span class="picked-text"><strong data-picked-name></strong><span class="picked-pack" data-picked-pack></span></span>
                   <button type="button" class="picked-change" data-step-to="1">Change<span class="visually-hidden"> service or package</span></button>
                 </div>
+                <p class="step-hint" data-only="web" data-timed="yes">For your first meeting, about 30 minutes.</p>
               </div>
-              <div class="when">
+              <p class="later-note is-timeline" data-timed="no" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5.2 3.8h3.6l1.8 4.6-2.3 1.7a12 12 0 0 0 5.6 5.6l1.7-2.3 4.6 1.8v3.6a1.8 1.8 0 0 1-1.9 1.8C10.3 20 4 13.7 3.4 5.7a1.8 1.8 0 0 1 1.8-1.9z"/></svg><span>We will contact you shortly after receiving your order to discuss the timeline for your project.</span></p>
+              <div class="when" data-timed="yes">
               <div class="cal" data-calendar>
                 <div class="cal-head">
                   <button type="button" class="strip-btn" data-month="-1" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
@@ -236,9 +243,11 @@
                   <button type="button" class="strip-btn" data-month="1" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
                 </div>
                 <div class="cal-grid" role="grid" aria-labelledby="step-time" data-days></div>
+                <p class="cal-key" data-cal-key hidden><i aria-hidden="true"></i>Already booked</p>
               </div>
               <div class="times is-empty" data-times-wrap>
                 <h3 class="times-title" id="times-title" data-times-title></h3>
+                <div class="day-note" role="status" data-day-note hidden></div>
                 <p class="times-sub" data-times-sub></p>
                 <div class="pill-grid" role="radiogroup" aria-labelledby="times-title" data-times></div>
               </div>
@@ -265,29 +274,43 @@
                   <legend>Contact</legend>
                   <div class="field-grid">
                     <div class="field span-3"><label for="b-name">Full name</label><input id="b-name" name="name" autocomplete="name" required data-msg="Enter your name."></div>
-                    <div class="field span-3"><label for="b-company">Company or brokerage <span class="opt">(optional)</span></label><input id="b-company" name="company" autocomplete="organization"></div>
+                    <div class="field span-3"><label for="b-company"><span data-only="shoot">Company or brokerage</span><span data-only="web">Business name</span> <span class="opt">(optional)</span></label><input id="b-company" name="company" autocomplete="organization"></div>
                     <div class="field span-3"><label for="b-email">Email</label><input id="b-email" name="email" type="email" autocomplete="email" required data-msg="Enter a valid email address."></div>
-                    <div class="field span-3"><label for="b-phone">Phone</label><input id="b-phone" name="phone" type="tel" autocomplete="tel" required data-msg="Enter a phone number we can reach you on."></div>
+                    <div class="field span-3"><label for="b-phone">Phone</label><input id="b-phone" name="phone" type="tel" autocomplete="tel" required data-msg="Enter a phone number we can reach you on." aria-describedby="b-phone-note"><p class="field-note" id="b-phone-note" data-texts hidden>We text your payment updates to this number. Message and data rates may apply. Reply STOP to stop.</p></div>
                   </div>
                 </fieldset>
                 <fieldset class="group">
-                  <legend>Service address</legend>
+                  <legend><span data-only="shoot">Service address</span><span data-only="web">Business address</span></legend>
                   <div class="field-grid">
                     <div class="field span-4"><label for="b-street">Street address</label><input id="b-street" name="street" autocomplete="address-line1" required data-msg="Enter the street address."></div>
                     <div class="field span-2"><label for="b-unit">Unit <span class="opt">(optional)</span></label><input id="b-unit" name="unit" autocomplete="address-line2"></div>
                     <div class="field span-3"><label for="b-city">City</label><input id="b-city" name="city" autocomplete="address-level2" required data-msg="Enter the city."></div>
-                    <div class="field span-1"><label for="b-state">State</label><select id="b-state" name="state" autocomplete="address-level1" required data-msg="Choose the state."><option value="FL">FL</option><option value="GA">GA</option><option value="Other">Other</option></select></div>
+                    <div class="field span-1"><label for="b-state">State</label><select id="b-state" name="state" autocomplete="address-level1" required data-msg="Choose the state."><option value="FL">FL</option><option value="GA">GA</option><option value="AL">AL</option><option value="AK">AK</option><option value="AZ">AZ</option><option value="AR">AR</option><option value="CA">CA</option><option value="CO">CO</option><option value="CT">CT</option><option value="DE">DE</option><option value="DC">DC</option><option value="HI">HI</option><option value="ID">ID</option><option value="IL">IL</option><option value="IN">IN</option><option value="IA">IA</option><option value="KS">KS</option><option value="KY">KY</option><option value="LA">LA</option><option value="ME">ME</option><option value="MD">MD</option><option value="MA">MA</option><option value="MI">MI</option><option value="MN">MN</option><option value="MS">MS</option><option value="MO">MO</option><option value="MT">MT</option><option value="NE">NE</option><option value="NV">NV</option><option value="NH">NH</option><option value="NJ">NJ</option><option value="NM">NM</option><option value="NY">NY</option><option value="NC">NC</option><option value="ND">ND</option><option value="OH">OH</option><option value="OK">OK</option><option value="OR">OR</option><option value="PA">PA</option><option value="RI">RI</option><option value="SC">SC</option><option value="SD">SD</option><option value="TN">TN</option><option value="TX">TX</option><option value="UT">UT</option><option value="VT">VT</option><option value="VA">VA</option><option value="WA">WA</option><option value="WV">WV</option><option value="WI">WI</option><option value="WY">WY</option></select></div>
                     <div class="field span-2"><label for="b-zip">ZIP code</label><input id="b-zip" name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="10" required pattern="[0-9]{5}(-[0-9]{4})?" data-msg="Enter a 5 digit ZIP code."></div>
                   </div>
                 </fieldset>
-                <fieldset class="group" data-areas-group>
-                  <legend>Which area is it in?</legend>
-                  <div class="chip-set" role="radiogroup" aria-label="Area" data-areas></div>
-                  <p class="area-note" role="status" data-area-note></p>
+                <fieldset class="group meet-way" data-only="web">
+                  <legend>How should we meet?</legend>
+                  <div class="chip-set" role="radiogroup" aria-label="How we meet" data-meeting>
+                    <label class="check-chip"><input type="radio" name="meeting" value="phone" checked><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Phone call <em>We call you</em></span></label>
+                    <label class="check-chip"><input type="radio" name="meeting" value="video"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Video call <em>We email you the link</em></span></label>
+                  </div>
+                </fieldset>
+                <fieldset class="group" data-only="web">
+                  <legend>Your website <span class="opt">(optional)</span></legend>
+                  <div class="field-grid">
+                    <div class="field span-3"><label for="b-site">Current website</label><input id="b-site" name="site" inputmode="url" autocomplete="url" maxlength="300" placeholder="www.yourbusiness.com"></div>
+                    <div class="field span-3"><label for="b-like">A website you like</label><input id="b-like" name="like" inputmode="url" autocomplete="off" maxlength="300" placeholder="www.example.com"></div>
+                  </div>
                 </fieldset>
                 <fieldset class="group">
-                  <legend>Property or project details <span class="opt">(optional)</span></legend>
-                  <div class="field"><label class="visually-hidden" for="b-details">Property or project details</label><textarea id="b-details" name="details" maxlength="3000" placeholder="Gate code, parking, rooms to highlight"></textarea></div>
+                  <legend><span data-only="shoot">Property or project details</span><span data-only="web">What do you need?</span> <span class="opt">(optional)</span></legend>
+                  <div class="field"><label class="visually-hidden" for="b-details"><span data-only="shoot">Property or project details</span><span data-only="web">What do you need?</span></label><textarea id="b-details" name="details" maxlength="3000" placeholder="Gate code, parking, rooms to highlight" data-web-placeholder="Pages, features, an online store, a launch date"></textarea></div>
+                </fieldset>
+                <fieldset class="group" data-coupon hidden>
+                  <legend>Coupon code <span class="opt">(optional)</span></legend>
+                  <div class="field coupon-row"><label class="visually-hidden" for="b-coupon">Coupon code</label><input id="b-coupon" type="text" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="b-coupon-says"><button type="button" class="btn btn-line" data-coupon-apply>Apply</button></div>
+                  <p class="coupon-says" id="b-coupon-says" role="status" data-coupon-says hidden></p>
                 </fieldset>
                 <div class="hp" aria-hidden="true"><label for="b-website">Leave this empty</label><input id="b-website" name="website" tabindex="-1" autocomplete="off"></div>
               </form>
@@ -308,15 +331,15 @@
               <div class="sheet" data-sheet>
                 <p class="sheet-wait" data-sheet-wait role="status" hidden></p>
                 <div class="papers" data-papers>
-                <article class="paper" aria-labelledby="paper-process" data-paper="process">
+                <article class="paper" aria-labelledby="paper-process" data-paper="process" data-kind="shoot">
                   <header class="paper-bar">
                     <h3 id="paper-process">Our Creative Process</h3>
                     <button class="paper-zoom" type="button" data-zoom aria-pressed="false">Zoom in</button>
                   </header>
                   <div class="paper-view" tabindex="0" role="region" aria-labelledby="paper-process">
                     <div class="pages" data-pages aria-hidden="true">
-                      <div class="page" data-page="1"><img src="assets/docs/pages/Creative-Process-1.webp" alt="" width="1700" height="2200" loading="lazy" decoding="async"></div>
-                      <div class="page" data-page="2"><img src="assets/docs/pages/Creative-Process-2.webp" alt="" width="1700" height="2200" loading="lazy" decoding="async"></div>
+                      <div class="page" data-page="1"><img src="assets/docs/pages/Creative-Process-1.webp?v=18" alt="" width="1700" height="2200" loading="lazy" decoding="async"></div>
+                      <div class="page" data-page="2"><img src="assets/docs/pages/Creative-Process-2.webp?v=18" alt="" width="1700" height="2200" loading="lazy" decoding="async"></div>
                     </div>
                     <div class="visually-hidden" data-paper-body>
                     <p>Every project, regardless of size, follows the same streamlined process. Here is the 9-step process you can expect when you work with us.</p>
@@ -333,7 +356,7 @@
                     <h4>6. Editing</h4>
                     <p>This is where our team brings your vision to life! Your media is professionally edited to the highest possible standard then personally quality-checked by our owner.</p>
                     <h4>7. Delivery</h4>
-                    <p>A secure download link is emailed to you containing all your completed media. Please allow up to 72 hours for photo delivery and up to 96 hours for video delivery. Download links stay active for 90 days, so please be sure to download and save your media as soon as possible.</p>
+                    <p>A secure download link containing all your completed media will be emailed to you within 3-5 business days. Download links stay active for 90 days, so please be sure to download and save your media as soon as possible.</p>
                     <p>As a thank you for choosing us, we will email you a 10% off coupon code to use on your next service.</p>
                     <h4>8. Feedback</h4>
                     <p>Please let us know within 72 hours of receiving your media if there are any revision requests. 2 revisions are included at no extra cost, any further revisions will cost $100 each.</p>
@@ -345,18 +368,18 @@
                     </div>
                     <p class="paper-other" data-paper-other hidden>Open the PDF below to read it.</p>
                   </div>
-                  <p class="paper-foot"><a class="text-link" href="assets/docs/Creative-Process.pdf" target="_blank" rel="noopener" data-paper-pdf>Open the PDF<span class="visually-hidden"> of the Creative Process, opens in a new tab</span></a></p>
+                  <p class="paper-foot"><a class="text-link" href="assets/docs/Creative-Process.pdf" data-paper-pdf>Open the PDF<span class="visually-hidden"> of the Creative Process</span></a></p>
                 </article>
-                <article class="paper" aria-labelledby="paper-agreement" data-paper="agreement">
+                <article class="paper" aria-labelledby="paper-agreement" data-paper="agreement" data-kind="shoot">
                   <header class="paper-bar">
                     <h3 id="paper-agreement">Media Services Agreement</h3>
                     <button class="paper-zoom" type="button" data-zoom aria-pressed="false">Zoom in</button>
                   </header>
                   <div class="paper-view" tabindex="0" role="region" aria-labelledby="paper-agreement">
                     <div class="pages" data-pages aria-hidden="true">
-                      <div class="page" data-page="1"><img src="assets/docs/pages/Media-Services-Agreement-1.webp" alt="" width="1700" height="2200" loading="lazy" decoding="async"></div>
-                      <div class="page" data-page="2"><img src="assets/docs/pages/Media-Services-Agreement-2.webp" alt="" width="1700" height="2200" loading="lazy" decoding="async"></div>
-                      <div class="page" data-page="3"><img src="assets/docs/pages/Media-Services-Agreement-3.webp" alt="" width="1700" height="2200" loading="lazy" decoding="async"></div>
+                      <div class="page" data-page="1"><img src="assets/docs/pages/Media-Services-Agreement-1.webp?v=22" alt="" width="1700" height="2200" loading="lazy" decoding="async"></div>
+                      <div class="page" data-page="2"><img src="assets/docs/pages/Media-Services-Agreement-2.webp?v=22" alt="" width="1700" height="2200" loading="lazy" decoding="async"></div>
+                      <div class="page" data-page="3"><img src="assets/docs/pages/Media-Services-Agreement-3.webp?v=22" alt="" width="1700" height="2200" loading="lazy" decoding="async"></div>
                     </div>
                     <div class="visually-hidden" data-paper-body>
                     <h4>1. Parties</h4>
@@ -380,7 +403,7 @@
                     <h4>7. Client Responsibilities</h4>
                     <p>Client confirms they have any permission needed (from the owner, manager, venue, organizer or participants) for CDI to access the location and capture media there, and will get any consent needed from people who will appear in the media. Client will have the location, food, people or subjects ready and accessible at the scheduled time, and will make sure the location is safe for CDI's team to work in. Client will tell CDI in advance about any access instructions, restrictions, pets or safety concerns, and anything that should stay out of the shot.</p>
                     <h4>8. Delivery and Revisions</h4>
-                    <p>Client will be notified via email when media is ready for download. Edited media will be delivered via secure online link, with photos delivered within 72 hours and videos within 96 hours, unless agreed otherwise. Download links remain active for 90 days, and Client should save copies promptly.</p>
+                    <p>A secure download link containing all of Client's completed media will be emailed to Client within 3-5 business days, unless agreed otherwise. Download links remain active for 90 days, and Client should save copies promptly.</p>
                     <p>CDI strives for 100% client satisfaction and wants to ensure Client loves their media. Client has 72 hours from delivery to request revisions. CDI offers no more than 2 rounds of revisions at no charge; further revisions cost $100 each. Revisions cover editing changes, not reshoots; a reshoot requested by Client is billed as a new service.</p>
                     <h4>9. Ownership and Use of Media</h4>
                     <p>CDI keeps the copyright to all media it creates. Once paid in full, Client may use the media for marketing and promotional purposes for Client's brand or business, including Client's website, the MLS, social media, print, etc. Real estate media may not be sold, transferred or shared with other agents, builders or third parties for their own use without CDI's written permission. CDI may use the media in its portfolio, website and marketing unless Client has requested in writing for CDI not to do so. Raw, unedited video files are not included in any of CDI's service offerings. If Client would like color-graded video files, separate from the final edited video(s) delivered, to use for future posts on social media or Client's website, Client should let CDI know prior to the date of service and CDI will provide a custom quote.</p>
@@ -393,7 +416,95 @@
                     </div>
                     <p class="paper-other" data-paper-other hidden>Open the PDF below to read it.</p>
                   </div>
-                  <p class="paper-foot"><a class="text-link" href="assets/docs/Media-Services-Agreement.pdf" target="_blank" rel="noopener" data-agreement data-paper-pdf>Open the PDF<span class="visually-hidden"> of the Media Services Agreement with your details, opens in a new tab</span></a></p>
+                  <p class="paper-foot"><a class="text-link" href="assets/docs/Media-Services-Agreement.pdf" data-agreement data-paper-pdf>Open the PDF<span class="visually-hidden"> of the Media Services Agreement with your details</span></a></p>
+                </article>
+                <article class="paper" aria-labelledby="paper-web-process" data-paper="process" data-kind="web" hidden>
+                  <header class="paper-bar">
+                    <h3 id="paper-web-process">Our Web Development Process</h3>
+                    <button class="paper-zoom" type="button" data-zoom aria-pressed="false">Zoom in</button>
+                  </header>
+                  <div class="paper-view" tabindex="0" role="region" aria-labelledby="paper-web-process">
+                    <div class="pages" data-pages aria-hidden="true">
+                      <div class="page" data-page="1"><img src="assets/docs/pages/Web-Development-Process-1.webp" alt="" width="1700" height="2200" loading="lazy" decoding="async"></div>
+                      <div class="page" data-page="2"><img src="assets/docs/pages/Web-Development-Process-2.webp" alt="" width="1700" height="2200" loading="lazy" decoding="async"></div>
+                    </div>
+                    <div class="visually-hidden" data-paper-body>
+                    <p>Every website, regardless of size, follows the same streamlined process. Here is the 9-step process you can expect when you work with us.</p>
+                    <h4>1. Choose Your Package</h4>
+                    <p>Choose the package that fits your website on the order page. If you need a custom quote or have detailed questions, schedule a discovery call with us using the link on the order page.</p>
+                    <h4>2. Plan Your First Meeting</h4>
+                    <p>Tell us if you prefer a phone or a video call. After you place your order, we plan the date and time with you.</p>
+                    <h4>3. Sign Your Agreement</h4>
+                    <p>You will review and sign your Web Development Agreement at the time of booking. This agreement MUST be signed to complete your booking, and no work will commence without it.</p>
+                    <h4>4. Pay</h4>
+                    <p>Select your payment method, then pay in full or make the first payment now and pay the rest before your website goes live. You will receive a confirmation email shortly after your payment has processed.</p>
+                    <h4>5. Meet</h4>
+                    <p>We talk through your business, your pages and the features you need. After the meeting, we confirm the final scope, price and timeline with you in writing.</p>
+                    <h4>6. Design and Build</h4>
+                    <p>This is where our team brings your vision to life! You send us your text, logo and photos, and we design and build your website for phones, tablets and computers.</p>
+                    <h4>7. Review</h4>
+                    <p>We email you when your website is ready for review. Please let us know within 72 hours if there are any revision requests. 2 revisions are included at no extra cost, any further revisions will cost $100 each.</p>
+                    <h4>8. Launch</h4>
+                    <p>Once you have approved your website and paid the rest, we put it live. If you would like monthly maintenance, it starts then.</p>
+                    <h4>9. Show Us Some Love!</h4>
+                    <p>Enjoyed working with us? We'd be grateful if you shared your experience with a Google review. Whenever you're ready to leave us a review, simply copy and paste the review link below into your browser.</p>
+                    <p>https://g.page/r/CSuvML-5KBjYEBM/review</p>
+                    <h4>Questions?</h4>
+                    <p>We are happy to help.<br>media@completedroneimagery.com<br>(904) 674-9984</p>
+                    </div>
+                    <p class="paper-other" data-paper-other hidden>Open the PDF below to read it.</p>
+                  </div>
+                  <p class="paper-foot"><a class="text-link" href="assets/docs/Web-Development-Process.pdf" data-paper-pdf>Open the PDF<span class="visually-hidden"> of the Web Development Process</span></a></p>
+                </article>
+                <article class="paper" aria-labelledby="paper-web-agreement" data-paper="agreement" data-kind="web" hidden>
+                  <header class="paper-bar">
+                    <h3 id="paper-web-agreement">Web Development Agreement</h3>
+                    <button class="paper-zoom" type="button" data-zoom aria-pressed="false">Zoom in</button>
+                  </header>
+                  <div class="paper-view" tabindex="0" role="region" aria-labelledby="paper-web-agreement">
+                    <div class="pages" data-pages aria-hidden="true">
+                      <div class="page" data-page="1"><img src="assets/docs/pages/Web-Development-Agreement-1.webp" alt="" width="1700" height="2200" loading="lazy" decoding="async"></div>
+                      <div class="page" data-page="2"><img src="assets/docs/pages/Web-Development-Agreement-2.webp" alt="" width="1700" height="2200" loading="lazy" decoding="async"></div>
+                      <div class="page" data-page="3"><img src="assets/docs/pages/Web-Development-Agreement-3.webp" alt="" width="1700" height="2200" loading="lazy" decoding="async"></div>
+                    </div>
+                    <div class="visually-hidden" data-paper-body>
+                    <h4>1. Parties</h4>
+                    <p>This agreement is entered into as of <b data-fact="today"></b> between <strong>Complete Drone Imagery, LLC</strong> ("CDI") and <b data-fact="client"></b> ("Client").</p>
+                    <p>This agreement is made in the State of Florida.</p>
+                    <h4>2. Services</h4>
+                    <p>CDI agrees to design and build a website for Client:</p>
+                    <p><b data-fact="services"></b></p>
+                    <h4>3. Address and First Meeting</h4>
+                    <p>Client's address is <b data-fact="place"></b>.</p>
+                    <p>The first meeting is a phone or video call. CDI and Client plan it together after booking.</p>
+                    <h4>4. Fees and Payment</h4>
+                    <p>Client agrees to pay CDI <b data-fact="amount"></b> for the services above. Package prices are starting prices.</p>
+                    <p>After the first meeting, CDI confirms the final scope and price in writing. Nothing is added to the price unless Client agrees to it in writing. If Client does not accept the final price, Client may cancel and CDI will refund the amount paid.</p>
+                    <p>Client pays the full amount at booking, or the first payment shown at booking and the rest before the website goes live. <strong>No work starts before the first payment is received and this agreement is signed.</strong></p>
+                    <h4>5. Rescheduling and Cancellation</h4>
+                    <p>Client may reschedule the first meeting at no charge with at least 24 hours' notice. Cancellations and reschedule requests must be in writing. If Client cancels before work starts, CDI will refund the amount paid. Once work has started, the first payment is not refundable, and if Client paid in full at booking, CDI will refund 50%. Refunds will be processed immediately after receipt of a cancellation request, and may take 3-5 business days to reflect in Client's credit card or bank account.</p>
+                    <p>If CDI must reschedule the first meeting, CDI will notify Client and offer a new date. If CDI cannot complete the website, Client will be refunded the amount paid for the part that was not delivered.</p>
+                    <h4>6. Timeline</h4>
+                    <p>The timeline shown with Client's package is an estimate. It starts once CDI has the first payment and the content it needs from Client. Late content, feedback or approvals move the launch date.</p>
+                    <h4>7. Client Responsibilities</h4>
+                    <p>Client will provide the text, logos, photos and access needed for the website (such as the domain, hosting and existing accounts) in good time, and confirms they have the right to use everything they provide. Client will name one person who gives feedback and approvals. Client is responsible for the facts, prices and legal texts on the website, such as its privacy policy and terms.</p>
+                    <h4>8. Revisions and Approval</h4>
+                    <p>Client will be notified via email when the website is ready for review. CDI strives for 100% client satisfaction and wants to ensure Client loves their website. Client has 72 hours from then to request revisions, unless agreed otherwise. CDI offers no more than 2 rounds of revisions at no charge; further revisions cost $100 each. Revisions cover changes to the agreed design and content. New pages or features are quoted separately, and CDI starts on them once Client agrees in writing.</p>
+                    <h4>9. Launch and Maintenance</h4>
+                    <p>The website goes live once Client has approved it and paid in full. The domain, hosting and third party services (such as payment processors, plugins and email tools) are in Client's name and paid by Client, unless agreed otherwise in writing. CDI does not promise search rankings, visitors or sales.</p>
+                    <p>Monthly maintenance is optional. It starts once the website is live, is billed monthly at the price agreed in writing, and can be ended by Client or CDI in writing.</p>
+                    <h4>10. Ownership and Use</h4>
+                    <p>Once paid in full, Client owns the finished website and the design, text and code made for it. CDI keeps its own tools and reusable code, which Client may use as part of the website. Open source software, fonts, plugins and stock images keep their own licenses. Client owns everything they provide. Photos and videos made by CDI are covered by the Media Services Agreement. CDI may use the website in its portfolio, website and marketing unless Client has requested in writing for CDI not to do so.</p>
+                    <h4>11. Limitation of Liability</h4>
+                    <p>To the extent allowed by law, CDI's total liability for all claims relating to a service is limited to the amount Client paid for that service. This limit applies to all claims, whether based in contract, negligence (including CDI's own negligence) or any other legal theory. CDI is not liable for indirect or consequential losses, including lost profits, revenue or business opportunities.</p>
+                    <p>CDI is not liable for delay or failure to perform caused by events beyond its reasonable control, including outages at hosting and other companies, illness or equipment failure that regular maintenance could not have prevented. Nothing in this agreement limits liability that cannot be limited by law.</p>
+                    <h4>12. General Terms</h4>
+                    <p>This agreement also applies to Client's use of completedroneimagery.com. This agreement is governed by the laws of the State of Florida, and any dispute will be handled in the courts of St. Johns County, Florida. This agreement is the entire agreement between CDI and Client and can only be changed in writing. CDI may update this agreement as needed; the version in effect when Client books applies to that booking. Electronic signatures are as valid as handwritten ones.</p>
+                    <p><strong>By signing this agreement, you confirm that you have read, understand and agree to all of the terms written above.</strong></p>
+                    </div>
+                    <p class="paper-other" data-paper-other hidden>Open the PDF below to read it.</p>
+                  </div>
+                  <p class="paper-foot"><a class="text-link" href="assets/docs/Web-Development-Agreement.pdf" data-paper-pdf>Open the PDF<span class="visually-hidden"> of the Web Development Agreement with your details</span></a></p>
                 </article>
                 </div>
                 <div class="paper sign-paper" data-sign-part>
@@ -410,8 +521,8 @@
                     </div>
                   </div>
                   <div class="ticks" role="group" aria-label="What you agree to">
-                    <label class="tick"><input type="checkbox" required data-agree="process"><span>I have read and agree to the <a href="assets/docs/Creative-Process.pdf" target="_blank" rel="noopener"><span data-agree-name>Creative Process</span><span class="visually-hidden">, opens in a new tab</span></a><i aria-hidden="true">*</i></span></label>
-                    <label class="tick"><input type="checkbox" required data-agree="agreement"><span>I have read and agree to the <a href="assets/docs/Media-Services-Agreement.pdf" target="_blank" rel="noopener"><span data-agree-name>Media Services Agreement</span><span class="visually-hidden">, opens in a new tab</span></a><i aria-hidden="true">*</i></span></label>
+                    <label class="tick"><input type="checkbox" required data-agree="process"><span>I have read and agree to the <a href="assets/docs/Creative-Process.pdf"><span data-agree-name>Creative Process</span></a><i aria-hidden="true">*</i></span></label>
+                    <label class="tick"><input type="checkbox" required data-agree="agreement"><span>I have read and agree to the <a href="assets/docs/Media-Services-Agreement.pdf"><span data-agree-name>Media Services Agreement</span></a><i aria-hidden="true">*</i></span></label>
                   </div>
                 </div>
               </div>
@@ -437,47 +548,22 @@
                       <div class="pay-methods" data-plan></div>
                       <p class="plan-note" data-plan-note hidden></p>
                     </fieldset>
-                    <div class="group express" data-express hidden>
-                      <p class="group-title">Express checkout</p>
-                      <div class="express-row">
-                        <div class="express-wallets is-empty" data-wallets></div>
-                        <button type="button" class="express-btn" data-soon-pay="Apple Pay" hidden>Apple Pay</button>
-                        <button type="button" class="express-btn" data-soon-pay="Google Pay" hidden>Google Pay</button>
-                        <button type="button" class="express-btn" data-paypal hidden><span class="visually-hidden">Pay with </span>PayPal</button>
-                      </div>
-                      <p class="express-note" data-express-note role="status" hidden></p>
-                    </div>
                     <fieldset class="group pay-group" data-pay-group hidden>
-                      <legend data-pay-legend>How would you like to pay?</legend>
+                      <legend>How would you like to pay?</legend>
                       <p class="pay-wait" data-pay-wait hidden></p>
                       <div class="pay-ways" data-pay>
-                        <div class="pay-way" data-way="paylater" hidden>
+                        <div class="pay-way" data-way="contact" hidden>
                           <label class="pay-way-head">
-                            <input type="radio" name="payment" value="paylater" aria-controls="way-paylater" aria-describedby="way-paylater-sub">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 2.8v4M16 2.8v4M8.5 15l2.4 2.4 4.6-4.8"/></svg>
-                            <span class="pay-way-text"><span class="pay-way-name">Book now, pay later</span><span class="pay-way-sub" id="way-paylater-sub" data-way-sub></span></span>
+                            <input type="radio" name="payment" value="contact" aria-controls="way-contact" aria-describedby="way-contact-sub">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5.2 3.8h3.6l1.8 4.6-2.3 1.7a12 12 0 0 0 5.6 5.6l1.7-2.3 4.6 1.8v3.6a1.8 1.8 0 0 1-1.9 1.8C10.3 20 4 13.7 3.4 5.7a1.8 1.8 0 0 1 1.8-1.9z"/></svg>
+                            <span class="pay-way-text"><span class="pay-way-name">Pay Later – We Will Contact You</span><span class="pay-way-sub" id="way-contact-sub" data-way-sub></span></span>
                             <span class="pay-way-tag" data-way-tag></span>
                             <span class="pay-method-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
                             <svg class="pay-way-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
                           </label>
-                          <div class="pay-way-body" id="way-paylater" data-pay-panel="paylater"><div class="pay-way-clip"><div class="pay-way-pad">
+                          <div class="pay-way-body" id="way-contact" data-pay-panel="contact"><div class="pay-way-clip"><div class="pay-way-pad">
                             <dl class="way-facts" data-way-facts></dl>
-                            <p class="panel-note" data-later-note></p>
-                            <div class="field"><label for="f-later-company">Your brokerage</label><input id="f-later-company" type="text" autocomplete="organization" maxlength="160" data-msg="Enter the name of your brokerage."></div>
-                          </div></div></div>
-                        </div>
-                        <div class="pay-way" data-way="invoice" hidden>
-                          <label class="pay-way-head">
-                            <input type="radio" name="payment" value="invoice" aria-controls="way-invoice" aria-describedby="way-invoice-sub">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 2.5h8.5L19 7v14.5H6z"/><path d="M14 2.5V7h5M9.5 12h6M9.5 16h6"/></svg>
-                            <span class="pay-way-text"><span class="pay-way-name">We contact you to pay</span><span class="pay-way-sub" id="way-invoice-sub" data-way-sub></span></span>
-                            <span class="pay-way-tag" data-way-tag></span>
-                            <span class="pay-method-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-                            <svg class="pay-way-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-                          </label>
-                          <div class="pay-way-body" id="way-invoice" data-pay-panel="invoice"><div class="pay-way-clip"><div class="pay-way-pad">
-                            <dl class="way-facts" data-way-facts></dl>
-                            <p class="panel-note" data-contact-note></p>
+                            <p class="panel-note">Place your order without paying. We contact you to discuss your project timeline and payment details.</p>
                           </div></div></div>
                         </div>
                         <div class="pay-way" data-way="card" hidden>
@@ -525,7 +611,7 @@
                             <div data-bank-pick data-when-open>
                               <div class="field bank-search"><label for="f-bank-search">Choose your bank</label><input id="f-bank-search" type="search" autocomplete="off" placeholder="Search US banks"></div>
                               <div class="bank-grid" role="radiogroup" aria-label="Your bank" data-banks></div>
-                              <p class="bank-more"><button type="button" class="way-switch" data-bank-all aria-expanded="false">Show all banks</button> <button type="button" class="way-switch" data-switch="transfer" data-bank-transfer>Send a bank transfer or wire</button></p>
+                              <p class="bank-more"><button type="button" class="way-switch" data-bank-all aria-expanded="false">Show all banks</button></p>
                               <div class="field"><label for="f-bank-name">Name on the account</label><input id="f-bank-name" type="text" autocomplete="name" maxlength="120" data-msg="Enter the first and last name on the bank account."></div>
                               <p class="panel-note">Sign in through Stripe's secure window. We never see your bank login.</p>
                             </div>
@@ -538,7 +624,7 @@
                           <label class="pay-way-head">
                             <input type="radio" name="payment" value="scan" aria-controls="way-scan" aria-describedby="way-scan-sub">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2"/><path d="M14 14h2.5v2.5M20.5 14v2.5M14 20.5h2.5M20.5 20.5H19V19"/></svg>
-                            <span class="pay-way-text"><span class="pay-way-name">QR code</span><span class="pay-way-sub" id="way-scan-sub" data-way-sub></span></span>
+                            <span class="pay-way-text"><span class="pay-way-name">Pay on your phone</span><span class="pay-way-sub" id="way-scan-sub" data-way-sub></span></span>
                             <span class="pay-way-tag" data-way-tag></span>
                             <span class="pay-method-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
                             <svg class="pay-way-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
@@ -562,33 +648,6 @@
                             <p class="pay-secure"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Opens your order on Stripe's secure page.</span></p>
                           </div></div></div>
                         </div>
-                        <div class="pay-way" data-way="transfer" hidden>
-                          <label class="pay-way-head">
-                            <input type="radio" name="payment" value="transfer" aria-controls="way-transfer" aria-describedby="way-transfer-sub">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8.5h15M15 4.5l4 4-4 4M20 15.5H5M9 11.5l-4 4 4 4"/></svg>
-                            <span class="pay-way-text"><span class="pay-way-name">Bank or wire transfer</span><span class="pay-way-sub" id="way-transfer-sub" data-way-sub></span></span>
-                            <span class="pay-way-tag" data-way-tag></span>
-                            <span class="pay-method-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-                            <svg class="pay-way-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-                          </label>
-                          <div class="pay-way-body" id="way-transfer" data-pay-panel="transfer"><div class="pay-way-clip"><div class="pay-way-pad">
-                            <p class="way-soon" data-way-soon hidden></p>
-                            <dl class="way-facts" data-way-facts></dl>
-                            <div class="way-pair">
-                              <div>
-                                <h3>Bank transfer</h3>
-                                <p>Send it as ACH. Takes 1 to 3 business days.</p>
-                              </div>
-                              <div>
-                                <h3>Wire transfer</h3>
-                                <p>Usually arrives the same day.</p>
-                              </div>
-                            </div>
-                            <div class="transfer-sample" data-transfer-sample hidden></div>
-                            <h3 class="panel-title">How it works</h3>
-                            <ol class="panel-steps" data-transfer-steps></ol>
-                          </div></div></div>
-                        </div>
                         <div class="pay-way" data-way="paypal" hidden>
                           <label class="pay-way-head">
                             <input type="radio" name="payment" value="paypal" aria-controls="way-paypal" aria-describedby="way-paypal-sub">
@@ -603,14 +662,38 @@
                             <p class="panel-note">Pay on PayPal, then come back here.</p>
                           </div></div></div>
                         </div>
+                        <div class="pay-way" data-way="paylater" hidden>
+                          <label class="pay-way-head">
+                            <input type="radio" name="payment" value="paylater" aria-controls="way-paylater" aria-describedby="way-paylater-sub">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 2.8v4M16 2.8v4M8.5 15l2.4 2.4 4.6-4.8"/></svg>
+                            <span class="pay-way-text"><span class="pay-way-name">Book now, pay later</span><span class="pay-way-sub" id="way-paylater-sub" data-way-sub></span></span>
+                            <span class="pay-way-tag" data-way-tag></span>
+                            <span class="pay-method-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+                            <svg class="pay-way-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                          </label>
+                          <div class="pay-way-body" id="way-paylater" data-pay-panel="paylater"><div class="pay-way-clip"><div class="pay-way-pad">
+                            <dl class="way-facts" data-way-facts></dl>
+                            <p class="panel-note" data-later-note></p>
+                            <div class="field"><label for="f-later-company">Your brokerage <i class="must" aria-hidden="true">*</i></label><input id="f-later-company" type="text" aria-required="true" autocomplete="organization" maxlength="160" data-msg="Enter the name of your brokerage."></div>
+                          </div></div></div>
+                        </div>
                       </div>
                     </fieldset>
+                    <div class="group express" data-express hidden>
+                      <p class="group-title">Other payment options</p>
+                      <div class="express-row">
+                        <div class="express-wallets is-empty" data-wallets></div>
+                        <button type="button" class="express-btn" data-soon-pay="Apple Pay" hidden>Apple Pay</button>
+                        <button type="button" class="express-btn" data-soon-pay="Google Pay" hidden>Google Pay</button>
+                        <button type="button" class="express-btn" data-paypal hidden><span class="visually-hidden">Pay with </span>PayPal</button>
+                      </div>
+                      <p class="express-note" data-express-note role="status" hidden></p>
+                    </div>
                     <div class="agree-box">
                       <p class="read-first" data-read-first hidden></p>
                       <p class="agreed" data-agreed><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-agreed-words></span> <button type="button" class="way-switch" data-step-to="4">View it</button></p>
                       <div class="ticks is-dark" role="group" aria-label="What you agree to">
-                        <label class="tick"><input type="checkbox" required data-policy="website"><span>I have read and agree to the <a href="resources.html" target="_blank" rel="noopener">website policies<span class="visually-hidden">, opens in a new tab</span></a><i aria-hidden="true">*</i></span></label>
-                        <label class="tick"><input type="checkbox" required data-policy="payment"><span>I have read and agree to the <a href="assets/docs/Media-Services-Agreement.pdf" target="_blank" rel="noopener" data-policy-pay>payment policies<span class="visually-hidden">, opens in a new tab</span></a><i aria-hidden="true">*</i></span></label>
+                        <label class="tick"><input type="checkbox" required data-policy="agreement"><span>I have viewed, signed and agree with the terms in the <a href="assets/docs/Media-Services-Agreement.pdf"><span data-policy-name>Media Services Agreement</span></a><i aria-hidden="true">*</i></span></label>
                       </div>
                     </div>
                   </div>
@@ -633,55 +716,6 @@
             </div>
           </div>
 
-          <section class="order-card web-request order-form" data-web data-drone-away="on" aria-labelledby="web-title" hidden>
-            <div class="step-photo" aria-hidden="true"><img src="assets/img/web/showcase/store-06.webp" alt="" width="48" height="48" loading="lazy"></div>
-            <div class="step-head">
-              <h2 id="web-title" tabindex="-1">Your website project</h2>
-              <div class="picked">
-                <span class="picked-text"><strong>Web development</strong></span>
-                <button type="button" class="picked-change" data-web-change>Change</button>
-              </div>
-            </div>
-            <p class="step-hint web-hint">Nothing to pay now. We call you, then send a fixed quote.</p>
-            <form class="book-form" data-web-form novalidate>
-              <fieldset class="group pack-group">
-                <legend>Starting package</legend>
-                <div class="pack-grid cols-3" role="radiogroup" aria-label="Starting package">
-                    <label class="pack-card"><input type="radio" name="package" value="Stand Out" data-price="$3,000"><span class="pack-body"><span class="pack-top"><span class="pack-title">Stand Out</span><span class="pack-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></span><span class="pack-price"><span class="pack-from">Starting at</span> $3,000</span><span class="pack-list"><span>5 to 10 pages</span><span>Custom responsive design</span><span>Contact form, basic SEO and a simple CMS</span><span>Timeline: 3 to 6 weeks</span><span>Optional maintenance from $100 a month</span></span></span></label>
-                    <label class="pack-card"><input type="radio" name="package" value="Blow Them Away" data-price="$8,000"><span class="pack-body"><span class="pack-top"><span class="pack-title">Blow Them Away</span><span class="pack-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></span><span class="pack-price"><span class="pack-from">Starting at</span> $8,000</span><span class="pack-list"><span>11 to 20 pages with custom layouts</span><span>Blog and full CMS</span><span>CRM, email, payment and booking integrations</span><span>Timeline: 2 to 4 months</span><span>Optional maintenance from $250 a month</span></span></span></label>
-                    <label class="pack-card"><input type="radio" name="package" value="Out of This World" data-price="$15,000"><span class="pack-body"><span class="pack-top"><span class="pack-title">Out of This World</span><span class="pack-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></span><span class="pack-price"><span class="pack-from">Starting at</span> $15,000</span><span class="pack-list"><span>Web app features: accounts, dashboards, portals</span><span>Ecommerce with custom checkout</span><span>Custom backend, 3D and advanced animation</span><span>Timeline: 4 to 6 months or more</span><span>Optional maintenance from $500 a month</span></span></span></label>
-                </div>
-              </fieldset>
-              <fieldset class="group">
-                <legend>Contact</legend>
-                <div class="field-grid">
-                  <div class="field span-3"><label for="w-name">Full name</label><input id="w-name" name="name" autocomplete="name" required data-msg="Enter your name."></div>
-                  <div class="field span-3"><label for="w-company">Business name <span class="opt">(optional)</span></label><input id="w-company" name="company" autocomplete="organization"></div>
-                  <div class="field span-3"><label for="w-email">Email</label><input id="w-email" name="email" type="email" autocomplete="email" required data-msg="Enter a valid email address."></div>
-                  <div class="field span-3"><label for="w-phone">Phone</label><input id="w-phone" name="phone" type="tel" autocomplete="tel" required data-msg="Enter a phone number we can reach you on."></div>
-                </div>
-              </fieldset>
-              <fieldset class="group">
-                <legend>Your project</legend>
-                <div class="field"><label for="w-site">Current website <span class="opt">(optional)</span></label><input id="w-site" name="site" type="url" inputmode="url" autocomplete="url" placeholder="https://"></div>
-                <div class="field"><label for="w-details">What do you need? <span class="opt">(optional)</span></label><textarea id="w-details" name="details" maxlength="3000" placeholder="Pages, features, an online store, bookings, a date you'd like to launch, anything we should know."></textarea></div>
-              </fieldset>
-              <div class="hp" aria-hidden="true"><label for="w-website">Leave this empty</label><input id="w-website" name="website" tabindex="-1" autocomplete="off"></div>
-            </form>
-            <p class="group-error" data-web-error role="alert" hidden></p>
-            <div class="step-actions">
-              <button type="button" class="btn btn-line" data-web-change><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> Back</button>
-              <button type="button" class="btn btn-white" data-web-send>Send request <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-            </div>
-          </section>
-
-          <section class="order-card booking-done" data-web-done aria-labelledby="web-done-title" tabindex="-1" hidden>
-            <div class="done-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-            <h2 id="web-done-title">Request sent</h2>
-            <p class="done-lede" data-web-done-lede>Thanks. We'll email you within one business day.</p>
-            <div class="done-actions"><a class="btn btn-white" href="portfolio.html#websites">See websites we've built</a><a class="btn btn-line" href="index.html">Back to home</a></div>
-          </section>
-
           <section class="order-card booking-done" data-done aria-labelledby="done-title" tabindex="-1" hidden>
             <div class="done-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
             <h2 id="done-title" data-done-title>Loading your order</h2>
@@ -702,25 +736,25 @@
         <section class="how-order" aria-labelledby="how-order-title" data-how data-drone-away="on">
           <h2 id="how-order-title" data-edit="order.how-ordering-works.heading1">How it works</h2>
           <ol class="how-steps">
-            <li><h3 data-edit="order.how-order.heading5">Place your order</h3><p data-edit="order.how-order.text2">Choose your service and time, then sign online.</p></li>
+            <li><h3 data-edit="order.how-order.heading5">Place your order</h3><p data-edit="order.how-order.text2">Choose your service, add your details, then sign online.</p></li>
             <li><h3 data-edit="order.how-order.heading8">Pay</h3><p data-how-pay data-noedit>Choose how to pay on the last step.</p></li>
-            <li><h3 data-edit="order.how-order.heading9">Get your media</h3><p data-edit="order.how-order.text3">We will email you when your completed media is ready.</p></li>
+            <li data-only="shoot"><h3 data-edit="order.how-order.heading9">Get your media</h3><p data-edit="order.how-order.text3">We will email you when your completed media is ready, within 3–5 business days.</p></li>
+            <li data-only="web"><h3 data-edit="order.how-order.heading10">Get your website</h3><p data-edit="order.how-order.text4">We meet, build your site and put it live once you approve it.</p></li>
           </ol>
           <details class="when-more" data-when-more hidden>
           <summary data-edit="order.how-order.question1">When you pay</summary>
           <dl class="when-list">
             <div data-when="card paypal" hidden><dt><span data-when="card" data-edit="order.how-order.label1">Card</span><span data-when="wallets" data-edit="order.how-order.label2">, Apple Pay, Google Pay</span><span data-when="paypal" data-edit="order.how-order.label3"> or PayPal</span></dt><dd data-edit="order.how-order.heading1">When you order.</dd></div>
             <div data-when="ach" hidden><dt data-edit="order.how-order.heading2">Bank account (ACH)</dt><dd data-edit="order.how-order.heading3">When you order. The bank takes up to 4 business days.</dd></div>
-            <div data-when="transfer" hidden><dt data-edit="order.how-order.heading4">Bank or wire transfer</dt><dd data-how-transfer></dd></div>
+            <div data-how-contact hidden><dt data-noedit>Pay Later – We Will Contact You</dt><dd data-noedit>$0 today. We contact you to discuss payment.</dd></div>
             <div data-how-later hidden><dt data-noedit>Book now, pay later</dt><dd data-how-later-text></dd></div>
-            <div data-when="invoice" hidden><dt data-noedit>Any other order</dt><dd data-how-invoice data-edit="order.how-order.text1">At booking. We contact you to take the payment.</dd></div>
             <div data-how-rest hidden><dt data-edit="order.how-order.heading6">The rest after a deposit</dt><dd data-edit="order.how-order.heading7">Before delivery. The deposit is not refundable.</dd></div>
           </dl>
           </details>
         </section>
 
         <div class="order-help" data-drone-away="on">
-          <div class="help-light">
+          <div>
             <h2 data-edit="order.need-a-custom-quote.heading1">Need a custom quote?</h2>
             <a class="btn btn-black" href="contact.html">Book a discovery call</a>
           </div>
@@ -743,14 +777,14 @@
       <div class="footer-grid">
         <div class="footer-about">
           <h2>About</h2>
-          <p>Drone, photo and video for real estate, businesses, events and more across Northeast Florida. Much more than a drone company, and veteran owned and operated.</p>
+          <p>Drone, photo and video for real estate, businesses, events and more across Northeast Florida. Much more than a drone company, and disabled veteran-owned and operated.</p>
           <ul class="footer-contact">
             <li><a href="mailto:media@completedroneimagery.com">media@completedroneimagery.com</a></li>
             <li><a href="tel:+19046749984">904 674 9984</a></li>
           </ul>
           <div class="socials">
-            <a href="https://facebook.com/completedroneimagery" rel="noopener" target="_blank" aria-label="Complete Drone Imagery on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 8.5V6.8c0-.8.5-1.3 1.4-1.3H17V2.2c-.4-.1-1.6-.2-2.9-.2-2.8 0-4.5 1.7-4.5 4.6v1.9H7v3.6h2.6V22H14v-9.9h2.8l.4-3.6H14z"/></svg></a>
-            <a href="https://www.instagram.com/completedroneimagery" rel="noopener" target="_blank" aria-label="Complete Drone Imagery on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg></a>
+            <a href="https://facebook.com/completedroneimagery" rel="noopener" aria-label="Complete Drone Imagery on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 8.5V6.8c0-.8.5-1.3 1.4-1.3H17V2.2c-.4-.1-1.6-.2-2.9-.2-2.8 0-4.5 1.7-4.5 4.6v1.9H7v3.6h2.6V22H14v-9.9h2.8l.4-3.6H14z"/></svg></a>
+            <a href="https://www.instagram.com/completedroneimagery" rel="noopener" aria-label="Complete Drone Imagery on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg></a>
           </div>
         </div>
         <nav aria-label="Company">
@@ -760,6 +794,7 @@
             <li><a href="portfolio.html">Portfolio</a></li>
             <li><a href="resources.html">Client resources</a></li>
             <li><a href="contact.html">Contact</a></li>
+            <li><a href="privacy.html">Privacy Policy</a></li>
           </ul>
         </nav>
         <nav aria-label="Ordering">

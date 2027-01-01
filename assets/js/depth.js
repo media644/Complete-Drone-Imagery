@@ -198,11 +198,11 @@
       ctx.clearRect(0, 0, c.width, c.height);
       // rim and a soft lit side
       var grd = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
-      grd.addColorStop(0, "rgba(255,255,255,0.10)");
-      grd.addColorStop(1, "rgba(255,255,255,0.0)");
+      grd.addColorStop(0, "rgba(0,0,0,0.05)");
+      grd.addColorStop(1, "rgba(0,0,0,0.0)");
       ctx.fillStyle = grd;
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,0.22)";
+      ctx.strokeStyle = "rgba(0,0,0,0.22)";
       ctx.lineWidth = dpr;
       ctx.stroke();
       var tilt = 0.38 + pointer.sy * 0.12;
@@ -215,15 +215,15 @@
         var a = front ? 0.25 + z * 0.55 : 0.07;
         var sx = cx + x * R, sy = cy - y * R;
         if (p[3]) {
-          ctx.fillStyle = "rgba(255,255,255," + (front ? 1 : 0.18) + ")";
+          ctx.fillStyle = "rgba(0,0,0," + (front ? 1 : 0.18) + ")";
           ctx.beginPath(); ctx.arc(sx, sy, (front ? 2.2 : 1.2) * dpr, 0, Math.PI * 2); ctx.fill();
           if (front && !reduce) {
             var ph = (time * 0.7 + i * 0.37) % 1;
-            ctx.strokeStyle = "rgba(255,255,255," + (0.5 * (1 - ph) * z).toFixed(3) + ")";
+            ctx.strokeStyle = "rgba(0,0,0," + (0.5 * (1 - ph) * z).toFixed(3) + ")";
             ctx.beginPath(); ctx.arc(sx, sy, (2 + ph * 7) * dpr, 0, Math.PI * 2); ctx.stroke();
           }
         } else {
-          ctx.fillStyle = "rgba(255,255,255," + a.toFixed(3) + ")";
+          ctx.fillStyle = "rgba(0,0,0," + a.toFixed(3) + ")";
           ctx.fillRect(sx - 0.7 * dpr, sy - 0.7 * dpr, 1.4 * dpr, 1.4 * dpr);
         }
       }

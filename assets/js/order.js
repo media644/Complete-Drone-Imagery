@@ -1,18 +1,24 @@
-/* Order page: book a shoot in six steps, all on this page.
+/* Order page: book a shoot or a website in six steps, all on this page.
    1. Service   the photo tiles
    2. Package   packages, property size and add ons, from the booking system (api/)
-   3. Time      open dates and start times, worked out from business hours and the
-                bookings already made
-   4. Details   contact, shoot address and where the shoot is (for any travel fee)
+   3. Time      open dates and start times: each package (and property size) has its own
+                first and last start and its own calendar block, around the bookings made
+   4. Details   contact and shoot address
    5. Agreement both documents with the order's details filled in, and the customer's
                 signature, drawn or from a photo (sign.js)
-   6. Payment   the order summary, the full amount or a deposit, then Apple Pay, Google
-                Pay, PayPal, card or bank account (Stripe's fields on this page), or a
-                bank or wire transfer. Which ones show is set in the admin.
+   6. Payment   the order summary, the full amount or a deposit, then card or bank account
+                (Stripe's fields on this page), Apple Pay, Google Pay or PayPal. Which
+                ones show is set in the admin.
    Afterwards the same page shows the order, its payment and invoice (PDF), and buttons to
    pay what is owed online (order.html?booking=REF&t=TOKEN).
    Prices always come from the server; the "Current total" shown on the way is the same
    calculation, for the customer to see as they choose.
+   Web development and construction progress have no date to choose: step 3 says that we
+   contact the customer about the timeline. They can also be ordered without paying ("Pay
+   Later – We Will Contact You"), which no other service has. A website goes the same way for the rest: its
+   address is the business's, so there is no travel, it has an agreement of its own, and
+   it's paid in full or with a first payment and the rest before launch. Words that differ
+   are in the page twice, marked data-only="shoot" and data-only="web".
    order.html#residential opens straight on that service, and
    order.html?package=Premium+Package#residential also chooses the package. */
 (function () {
@@ -30,27 +36,38 @@
   var progressItems = progress.querySelectorAll("li");
   var viewport = root.querySelector(".wizard-viewport");
   var stepEls = root.querySelectorAll(".wizard-step");
-  // shoots booked through the steps below; web development has its own request form
-  var tiles = Array.prototype.slice.call(root.querySelectorAll(".mission-btn:not([data-project])"));
+  var tiles = Array.prototype.slice.call(root.querySelectorAll(".mission-btn"));
   var missions = root.querySelector(".missions");
   var doneEl = wizard.querySelector("[data-done]");
   var unavailable = wizard.querySelector("[data-unavailable]");
   var last = stepEls.length - 1;
-  var SIGN = 4, PAY = 5; // the steps that need the server's total
+  var TIME = 2, SIGN = 4, PAY = 5; // the last two need the server's total
   var params = new URLSearchParams(window.location.search);
-  var wantPackage = (params.get("package") || "").toLowerCase();
+  var wantPackage = (params.get("package") || "").toLowerCase().replace(/^web development,\s*/, "");
   var wantFor = window.location.hash.replace("#", "");
   var step = 0;
   var reached = 0;
   var moving = false;
 
   var catalog = null;
-  var state = { service: null, name: "", pkg: null, size: null, addons: [], date: null, time: null, area: null, plan: "full", payment: null };
+  var state = { service: null, name: "", kind: "shoot", timed: true, monthly: false, meeting: "phone", pkg: null, size: null, addons: [], date: null, time: null, plan: "full", payment: null, coupon: null };
   var monthCache = {};
   var month = null; // "YYYY-MM" on screen
   var monthInfo = null;
 
   /* ---------- small helpers ---------- */
+  function isWeb() { return state.kind === "web"; }
+  // Web development and construction progress aren't done in one day: they are ordered without
+  // a date and time (the service says so), and that step says how it's planned instead
+  function setTimed(on) {
+    state.timed = on;
+    each(wizard.querySelectorAll("[data-timed]"), function (el) { el.hidden = (el.getAttribute("data-timed") === "yes") !== on; });
+  }
+  // shows the words for a shoot or for a website
+  function setKind(kind) {
+    state.kind = kind;
+    wizard.closest(".order-section").setAttribute("data-kind", kind);
+  }
   function each(list, fn) { Array.prototype.forEach.call(list, fn); }
   function $(sel, el) { return (el || root).querySelector(sel); }
   function esc(s) {
@@ -82,6 +99,11 @@
     if (!el) return;
     el.textContent = msg || "";
     el.hidden = !msg;
+    if (msg && n === PAY) bringUp(el); // on a phone the button stays in view, this text may not
+  }
+  function bringUp(el) {
+    var r = el.getBoundingClientRect();
+    if (r.top < 100 || r.bottom > window.innerHeight - 96) el.scrollIntoView({ behavior: behavior, block: "center" });
   }
   /* "I have read and agree to ..." boxes. The button after them stays shut until all are
      ticked; a press on the shut button shows which ones are left. */
@@ -134,6 +156,7 @@
     if (h) h.focus({ preventScroll: true });
   }
 
+  var still = false; // straight to a step, without moving: back on the page
   function go(to) {
     if (to === step || to < 0 || to > last) return;
     if (moving) {
@@ -142,7 +165,7 @@
     }
     if (working) return; // a payment is going through
     if (pending && to < PAY) dropPending().catch(function () {}); // changing the order frees the unpaid one
-    if (to === 2) openCalendar();
+    if (to === TIME && state.timed) openCalendar();
     if (to >= SIGN) loadQuote();
     document.documentElement.classList.toggle("has-pay-bar", to === PAY);
     wizard.setAttribute("data-drone-away", to > 0 ? "on" : "off"); // nothing flies in front of the form
@@ -153,9 +176,9 @@
     step = to;
     reached = Math.max(reached, to);
     drawProgress();
-    scrollToTop();
+    if (!still) scrollToTop();
 
-    if (reduceMotion || !from.animate) {
+    if (still || reduceMotion || !from.animate) {
       from.hidden = true;
       next.hidden = false;
       focusStep(next);
@@ -199,10 +222,12 @@
 
   /* ---------- the catalog ---------- */
   // a dropped connection gets one more try before the page says booking is unavailable
-  var ready = api("catalog.php").catch(function () {
-    return new Promise(function (go) { setTimeout(go, 1200); }).then(function () { return api("catalog.php"); });
+  var ready = api("catalog.php?web=1").catch(function () {
+    return new Promise(function (go) { setTimeout(go, 1200); }).then(function () { return api("catalog.php?web=1"); });
   }).then(function (data) {
     catalog = data;
+    $("[data-coupon]").hidden = !(data.payments && data.payments.coupon);
+    each(document.querySelectorAll("[data-texts]"), function (el) { el.hidden = !(data.payments && data.payments.texts); });
     // a service hidden in the admin can't be booked: hide its tile
     var live = data.services.map(function (x) { return x.slug; });
     tiles.forEach(function (t) {
@@ -219,15 +244,13 @@
   // "How ordering works": the numbers and the ways to pay that are on right now
   function drawHow(p) {
     var how = document.querySelector("[data-how]");
-    var any = p.card || p.ach || p.transfer || p.paypal;
+    var any = p.card || p.ach || p.paypal;
     each(how.querySelectorAll("[data-when]"), function (el) {
       el.hidden = !el.getAttribute("data-when").split(" ").some(function (k) { return p[k]; });
     });
-    var pay = !any ? "We contact you to take the payment, then confirm your booking."
-      : p.deposit_percent ? "Pay in full, or a " + p.deposit_percent + "% deposit now. We email your confirmation."
+    var pay = p.deposit_percent ? "Pay in full, or a " + p.deposit_percent + "% deposit now. We email your confirmation."
       : "Pay in full when you order. We email your confirmation.";
     how.querySelector("[data-how-pay]").textContent = pay;
-    how.querySelector("[data-how-transfer]").textContent = "Within " + p.transfer_days + " business days. We hold your time.";
     how.querySelector("[data-how-rest]").hidden = !(any && p.deposit_percent);
     drawWhen();
   }
@@ -239,7 +262,11 @@
   // Book now, pay later is only for the service set in the admin (residential real estate):
   // nothing about it shows for any other service
   function laterOn() { return !!catalog.payments.paylater && state.service === catalog.payments.paylater_service; }
+  // Pay Later – We Will Contact You: only for the services the server names (construction
+  // progress and web development). Nothing is paid; the business calls about it.
+  function contactOn() { return !!catalog.payments.contact && (catalog.payments.contact_services || []).indexOf(state.service) > -1; }
   function drawLater() {
+    document.querySelector("[data-how-contact]").hidden = !contactOn();
     document.querySelector("[data-how-later]").hidden = !laterOn();
     document.querySelector("[data-how-later-text]").textContent = "$0 today. Your invoice is due in " + catalog.payments.paylater_days + " days.";
     drawWhen();
@@ -259,6 +286,12 @@
     if (item.tiers) return size == null ? null : (item.tiers[size] == null ? null : item.tiers[size]);
     return item.price;
   }
+  // the add ons that can be ordered here: one without a price is asked for on a discovery call
+  function extrasOf(cat) { return cat.addons.filter(function (a) { return a.tiers || a.price != null; }); }
+  // what the package already has isn't offered with it: the server never charges it either
+  function isIncluded(pkg, id) { return (pkg.included || []).indexOf(id) > -1; }
+  function callLink(words) { return '<a class="text-link" href="contact.html">' + words + "</a>"; }
+  function soonLine() { return "Online payment opens soon. To book today, " + callLink("schedule a discovery call") + "."; }
   function fromPrice(item) {
     if (!item.tiers) return item.price;
     var known = item.tiers.filter(function (t) { return t != null; });
@@ -266,31 +299,43 @@
   }
 
   /* ---------- step 1: service ---------- */
+  var details = $("#b-details"); // its example text depends on the service
+  details.setAttribute("data-shoot-placeholder", details.placeholder);
   function choose(tile, delay) {
     ready.then(function () {
       if (!catalog) {
         unavailable.scrollIntoView({ behavior: behavior, block: "center" });
         return;
       }
-      tiles.forEach(function (t) { t.setAttribute("aria-pressed", t === tile ? "true" : "false"); });
-      missions.classList.add("has-choice");
-      var slug = tile.getAttribute("data-service");
-      if (state.service !== slug) {
-        state.service = slug;
-        state.name = tile.getAttribute("data-name");
-        state.pkg = null;
-        state.size = null;
-        state.addons = [];
-        clearTime();
-        invalidateFrom(2);
-        var photo = tile.querySelector("img");
-        each(root.querySelectorAll("[data-picked-photo]"), function (img) { img.src = photo.currentSrc || photo.src; });
-        each(root.querySelectorAll("[data-picked-name]"), function (el) { el.textContent = state.name; });
-        drawPackages();
-        drawLater();
-      }
+      pickService(tile);
       setTimeout(function () { go(1); }, delay || (reduceMotion ? 150 : 520));
     });
+  }
+  function pickService(tile) {
+    tiles.forEach(function (t) { t.setAttribute("aria-pressed", t === tile ? "true" : "false"); });
+    missions.classList.add("has-choice");
+    var slug = tile.getAttribute("data-service");
+    if (state.service !== slug) {
+      state.service = slug;
+      state.name = tile.getAttribute("data-name");
+      state.pkg = null;
+      state.size = null;
+      state.addons = [];
+      state.monthly = false;
+      var service = catalog.services.filter(function (x) { return x.slug === slug; })[0] || {};
+      setKind(service.kind || "shoot");
+      setTimed(service.timed !== false);
+      state.plan = isWeb() ? "deposit" : "full"; // a website starts with its first payment
+      state.payment = null; // the first way to pay of this service
+      details.placeholder = details.getAttribute(isWeb() ? "data-web-placeholder" : "data-shoot-placeholder");
+      clearTime();
+      invalidateFrom(2);
+      var photo = tile.querySelector("img");
+      each(root.querySelectorAll("[data-picked-photo]"), function (img) { img.src = photo.currentSrc || photo.src; });
+      each(root.querySelectorAll("[data-picked-name]"), function (el) { el.textContent = state.name; });
+      drawPackages();
+      drawLater();
+    }
   }
 
   tiles.forEach(function (tile) {
@@ -322,13 +367,13 @@
 
     var html = "";
     if (!all.length) {
-      html = '<p class="pack-note">Book your time and we\'ll confirm the price with you before sending an invoice.</p>';
+      html = '<p class="pack-note">Need a custom quote? ' + callLink("Schedule a discovery call") + "</p>";
     }
     cats.forEach(function (c) {
       if (!c.packages.length) return;
       html += '<fieldset class="group pack-group" data-cat="' + c.id + '">';
       html += cats.length > 1 ? "<legend>" + esc(c.title) + "</legend>" : '<legend class="visually-hidden">Packages</legend>';
-      var intro = c.intro.join(" ");
+      var intro = isWeb() ? "We confirm the final price after your first meeting." : c.intro.join(" ");
       // the sizes to choose from say this by themselves
       if (c.sizes.length) intro = (intro.match(/[^.]+\.?/g) || []).filter(function (t) { return !/priced by the size/i.test(t); }).join("").trim();
       else if (intro) html += '<p class="group-hint">' + esc(intro) + "</p>";
@@ -338,7 +383,7 @@
           html += '<label class="check-chip"><input type="radio" name="size" value="' + i + '"' + (state.size === i ? " checked" : "") + "><span>" + check + esc(s) + "</span></label>";
         });
         html += "</div>" + (!intro ? "" : '<p class="size-more">' + (/quote/i.test(intro)
-          ? '<a class="text-link" href="contact.html" target="_blank" rel="noopener">' + esc(intro) + '<span class="visually-hidden"> Opens in a new tab</span></a>' : esc(intro)) + "</p>") + "</div>";
+          ? callLink(esc(intro)) : esc(intro)) + "</p>") + "</div>";
       }
       html += '<div class="pack-grid' + (c.packages.length > 2 ? " cols-3" : "") + '">';
       c.packages.forEach(function (p) {
@@ -353,17 +398,23 @@
         html += "</span></label>";
       });
       html += "</div>";
-      if (c.addons.length) {
+      var extras = extrasOf(c);
+      if (extras.length) {
         html += '<div class="addon-row" data-addons-for="' + c.id + '" hidden><p class="size-label">Add ons <span class="opt">(optional)</span></p><div class="chip-set">';
-        c.addons.forEach(function (a) {
+        extras.forEach(function (a) {
           html += '<label class="check-chip"><input type="checkbox" name="addon" value="' + a.id + '"' + (state.addons.indexOf(a.id) > -1 ? " checked" : "") + "><span>" + check +
             esc(a.name) + ' <em data-addon-price="' + a.id + '"></em></span></label>';
         });
         html += "</div></div>";
       }
+      if (c.packages.some(function (p) { return p.monthly != null; })) {
+        html += '<div class="addon-row" data-monthly hidden><p class="size-label">After your launch <span class="opt">(optional)</span></p><div class="chip-set"><label class="check-chip"><input type="checkbox" name="monthly"' + (state.monthly ? " checked" : "") +
+          "><span>" + check + '<i class="chip-two"><b>Monthly maintenance</b> <em data-monthly-price></em></i></span></label></div><p class="size-more">Nothing to pay for it today. It starts when your site is live.</p></div>';
+      }
       html += "</fieldset>";
     });
-    if (laterOn()) html += '<p class="later-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 2.8v4M16 2.8v4M8.5 15l2.4 2.4 4.6-4.8"/></svg><span><strong>Book now, pay later.</strong> $0 today, ' + catalog.payments.paylater_days + " days to pay.</span></p>";
+    if (laterOn()) html += '<p class="later-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 2.8v4M16 2.8v4M8.5 15l2.4 2.4 4.6-4.8"/></svg><span>Realtors can also book now and pay within ' + catalog.payments.paylater_days + " days.</span></p>";
+    if (all.length && !canPay()) html += '<p class="pack-note">' + soonLine() + "</p>";
     packBox.innerHTML = html;
     showError(1, "");
     updatePackages();
@@ -378,28 +429,35 @@
         if (!el) return;
         var now = priceOf(p, size);
         var from = fromPrice(p);
-        el.textContent = now != null ? money(now) : from != null && p.tiers ? "From " + money(from) : "Price to be confirmed";
+        if (p.starting && now != null) el.innerHTML = '<span class="pack-from">Starting at</span> ' + money(now);
+        else el.textContent = now != null ? money(now) : from != null && p.tiers ? "From " + money(from) : "Custom quote";
       });
-      c.addons.forEach(function (a) {
+      extrasOf(c).forEach(function (a) {
         var el = packBox.querySelector('[data-addon-price="' + a.id + '"]');
         if (!el) return;
         var now = priceOf(a, size);
-        el.textContent = now != null ? money(now) : a.tiers ? "from " + money(fromPrice(a)) : "priced for you";
+        el.textContent = now != null ? money(now) : "from " + money(fromPrice(a));
+        if (found && found.cat.id === c.id) el.closest("label").hidden = isIncluded(found.pkg, a.id);
       });
       var row = packBox.querySelector('[data-addons-for="' + c.id + '"]');
       if (row) row.hidden = !(found && found.cat.id === c.id);
     });
+    var care = packBox.querySelector("[data-monthly]");
+    if (care) {
+      care.hidden = !found || found.pkg.monthly == null;
+      if (!care.hidden) care.querySelector("[data-monthly-price]").textContent = "from " + money(found.pkg.monthly) + " a month";
+    }
     drawTotals();
   }
 
-  // "Current total" on every step, always in step with the package, extras and area
+  // "Current total" on every step, always in step with the package and extras
   function drawTotals() {
     var found = state.pkg ? findPackage(state.pkg) : null;
     var sum = found ? estimate() : null;
     var html = "";
     if (found) {
-      if (sum.known == null) html = found.cat.sizes.length && state.size == null ? "Choose the property size" : "Price confirmed after booking";
-      else html = "<span>Current total</span> <strong>" + money(sum.known) + "</strong>" + (sum.open ? " <small>plus a price to confirm</small>" : "");
+      if (sum == null) html = found.cat.sizes.length && state.size == null ? "Choose the property size" : "Custom quote";
+      else html = "<span>Current total</span> <strong>" + money(sum) + "</strong>";
     }
     each(root.querySelectorAll("[data-running-total]"), function (el) { if (el.innerHTML !== html) el.innerHTML = html; });
     each(root.querySelectorAll("[data-picked-pack]"), function (el) {
@@ -408,27 +466,21 @@
     });
   }
 
-  // package, add ons and travel so far: what is known, and whether a part is still open
+  // what an accepted coupon takes off this amount, like the server does
+  function couponOff(sum) { return state.coupon ? Math.round(sum * state.coupon.percent / 100) : 0; }
+
+  // package and add ons so far; null when the package has no price for this size
   function estimate() {
     var found = findPackage(state.pkg);
     var size = found.cat.sizes.length ? state.size : null;
-    var known = priceOf(found.pkg, size);
-    if (known == null) return { known: null, open: true };
-    var open = false;
+    var sum = priceOf(found.pkg, size);
+    if (sum == null) return null;
     state.addons.forEach(function (id) {
       found.cat.addons.forEach(function (a) {
-        if (a.id !== id) return;
-        var p = priceOf(a, size);
-        if (p == null) open = true;
-        else known += p;
+        if (a.id === id) sum += priceOf(a, size) || 0;
       });
     });
-    if (state.area) {
-      var fee = areaInfo().fee;
-      if (fee == null) open = true;
-      else known += fee;
-    }
-    return { known: known, open: open };
+    return sum - couponOff(sum);
   }
 
   packBox.addEventListener("change", function (e) {
@@ -441,14 +493,21 @@
         state.addons = [];
         each(packBox.querySelectorAll('input[name="addon"]'), function (i) { i.checked = false; });
       }
+      // chosen before for another package, and part of this one
+      state.addons = state.addons.filter(function (x) { return !isIncluded(now.pkg, x); });
+      each(packBox.querySelectorAll('input[name="addon"]'), function (i) { if (isIncluded(now.pkg, Number(i.value))) i.checked = false; });
       if (state.pkg !== id) { state.pkg = id; clearTime(); invalidateFrom(2); }
     } else if (t.name === "size") {
       state.size = Number(t.value);
-      invalidateFrom(4);
+      clearTime(); // each size has its own start times
+      invalidateFrom(2);
     } else if (t.name === "addon") {
       var aid = Number(t.value);
       state.addons = state.addons.filter(function (x) { return x !== aid; });
       if (t.checked) state.addons.push(aid);
+      invalidateFrom(4);
+    } else if (t.name === "monthly") {
+      state.monthly = t.checked;
       invalidateFrom(4);
     }
     showError(1, "");
@@ -457,10 +516,11 @@
 
   function checkPackage() {
     var any = categoriesFor(state.service).some(function (c) { return c.packages.length; });
-    if (!any) return true;
+    if (!any) { showError(1, "This service needs a custom quote. Schedule a discovery call."); return false; }
     var found = state.pkg ? findPackage(state.pkg) : null;
     if (!found) { showError(1, "Choose a package to continue."); bring(packBox.querySelector('[name="package"]')); return false; }
     if (found.cat.sizes.length && state.size == null) { showError(1, "Choose the property size to continue."); bring(packBox.querySelector('[name="size"]')); return false; }
+    if (estimate() == null) { showError(1, "This package needs a custom quote. Schedule a discovery call."); return false; }
     return true;
   }
   // to the choice that is still open
@@ -485,7 +545,7 @@
   }
 
   function slotsUrl(m) {
-    return "slots.php?service=" + encodeURIComponent(state.service) + (state.pkg ? "&package=" + state.pkg : "") + "&month=" + m;
+    return "slots.php?service=" + encodeURIComponent(state.service) + (state.pkg ? "&package=" + state.pkg : "") + (state.size != null ? "&size=" + state.size : "") + "&month=" + m;
   }
 
   function loadMonth(m) {
@@ -549,12 +609,14 @@
     for (var day = 1; day <= count; day++) {
       var key = month + "-" + String(day).padStart(2, "0");
       var open = !!d.days[key];
+      var busy = (d.busy || {})[key]; // hours already booked; with no open time left the day is full
       if (open) openCount++;
-      var label = new Date(y, mo, day).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) + (open ? "" : ", not available");
-      html += '<button type="button" class="cal-day' + (open ? " is-open" : "") + '" data-day="' + key + '"' + (open ? "" : " disabled") +
-        ' aria-pressed="' + (state.date === key) + '" aria-label="' + esc(label) + '">' + day + "</button>";
+      var label = new Date(y, mo, day).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) + (busy ? (open ? ", partly booked" : ", fully booked") : open ? "" : ", not available");
+      html += '<button type="button" class="cal-day' + (open ? " is-open" : busy ? " is-full" : "") + '" data-day="' + key + '"' + (open || busy ? "" : " disabled") +
+        ' aria-pressed="' + (state.date === key) + '" aria-label="' + esc(label) + '">' + day + (busy ? '<i class="cal-bar" aria-hidden="true">' + (open ? spans(key, busy, d) : "<b></b>") + "</i>" : "") + "</button>";
     }
     daysEl.innerHTML = html;
+    $("[data-cal-key]").hidden = !Object.keys(d.busy || {}).length;
     if (!openCount) daysEl.insertAdjacentHTML("beforeend", '<p class="cal-empty">No open times this month. Try the next month.</p>');
     if (state.date && state.date.slice(0, 7) === month) drawTimes();
   }
@@ -569,20 +631,58 @@
   daysEl.addEventListener("click", function (e) {
     var btn = e.target.closest("[data-day]");
     if (!btn || btn.disabled) return;
-    if (state.date !== btn.getAttribute("data-day")) {
-      state.date = btn.getAttribute("data-day");
-      state.time = null;
-      invalidateFrom(3);
-    }
-    each(daysEl.querySelectorAll("[data-day]"), function (b) { b.setAttribute("aria-pressed", String(b === btn)); });
-    showError(2, "");
-    drawTimes();
+    chooseDay(btn.getAttribute("data-day"));
     if (window.innerWidth < 760) timesWrap.scrollIntoView({ behavior: behavior, block: "nearest" });
   });
 
+  function chooseDay(key) {
+    if (state.date !== key) {
+      state.date = key;
+      state.time = null;
+      invalidateFrom(3);
+    }
+    each(daysEl.querySelectorAll("[data-day]"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-day") === key)); });
+    showError(2, "");
+    drawTimes();
+  }
+
+  // the first day after this one with an open time, in this month or a later one
+  function nextOpen(after) {
+    function look(m) {
+      return loadMonth(m).then(function (d) {
+        var day = Object.keys(d.days).sort().filter(function (k) { return k > after; })[0];
+        return day || (m < d.last ? look(shiftMonth(m, 1)) : null);
+      });
+    }
+    return look(after.slice(0, 7));
+  }
+
+  // hours of a day as parts of the hours that matter for this package, for the bars that show what is booked
+  function mins(t) { return Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)); }
+  function hoursOf(key, d) {
+    var p = key.split("-").map(Number);
+    var h = ((d.hours || [])[new Date(p[0], p[1] - 1, p[2]).getDay()] || ["09:00", "17:00"]).slice();
+    ((d.busy || {})[key] || []).forEach(function (s) { // a booking later that day, like an evening event
+      if (allDay(s)) return;
+      if (s[0] < h[0]) h[0] = s[0];
+      if (s[1] > h[1]) h[1] = s[1];
+    });
+    return h;
+  }
+  function allDay(s) { return s[0] === "00:00" && s[1] === "24:00"; }
+  function wholeDay(d) { return d.minutes >= 1440; } // this package takes the entire day
+  function share(t, h) { return Math.max(0, Math.min(100, 100 * (t - h[0]) / (h[1] - h[0]))); }
+  function spans(key, list, d) {
+    var h = hoursOf(key, d).map(mins);
+    return list.map(function (s) {
+      var a = share(mins(s[0]), h), z = share(mins(s[1]), h);
+      return '<b style="left:' + a.toFixed(2) + "%;width:" + (z - a).toFixed(2) + '%"></b>';
+    }).join("");
+  }
+
   function niceTime(t) {
     var h = Number(t.slice(0, 2));
-    return (h % 12 || 12) + ":" + t.slice(3, 5) + " " + (h < 12 ? "AM" : "PM");
+    return (h % 12 || 12) + ":" + t.slice(3, 5) + " " + (h % 24 < 12 ? "AM" : "PM");
   }
   function niceDate(key) {
     var p = key.split("-").map(Number);
@@ -590,10 +690,13 @@
   }
 
   function drawTimes() {
-    var list = (state.date && monthInfo && monthInfo.days[state.date]) || [];
+    var info = state.date && monthCache[state.date.slice(0, 7)];
+    var list = (info && info.days[state.date]) || [];
     timesWrap.classList.toggle("is-empty", !state.date);
-    $("[data-times-title]").textContent = state.date ? niceDate(state.date).replace(/, \d{4}$/, "") : "Start times";
+    $("[data-times-title]").textContent = state.date ? dayName(state.date) : "Start times";
     $("[data-times-sub]").textContent = state.date ? "Start times, Eastern Time" : "Choose a day first.";
+    $("[data-times-sub]").hidden = !!state.date && !list.length;
+    drawBooked(info, list);
     var html = "";
     list.forEach(function (t) {
       html += '<label class="pill-choice"><input type="radio" name="time" value="' + t + '"' + (state.time === t ? " checked" : "") + "><span>" + niceTime(t) + "</span></label>";
@@ -601,57 +704,83 @@
     timesEl.innerHTML = html;
   }
 
+  function dayName(key) { return niceDate(key).replace(/, \d{4}$/, ""); }
+
+  // a day with bookings: from when to when it's booked, and what can still be chosen
+  var noteEl = $("[data-day-note]");
+  function drawBooked(info, list) {
+    var day = state.date;
+    var busy = (info && (info.busy || {})[day]) || [];
+    noteEl.hidden = !busy.length;
+    noteEl.innerHTML = "";
+    if (!busy.length) return;
+    var h = hoursOf(day, info);
+    var last = busy[busy.length - 1][1];
+    var after = list.length && list[0] >= last;
+    noteEl.innerHTML = '<div class="day-bar" aria-hidden="true"><span class="day-track">' + spans(day, busy, info) + '<b class="day-mine" data-day-mine hidden></b></span><span class="day-ends"><span>' + niceTime(h[0]) + "</span><span>" + niceTime(h[1]) + "</span></span></div>" +
+      busy.map(function (s) { return '<p class="day-booked"><i aria-hidden="true"></i>Booked ' + (allDay(s) ? "all day" : niceTime(s[0]) + " to " + niceTime(s[1])) + "</p>"; }).join("") +
+      '<p class="day-say">' + (after ? "You can book from " + niceTime(list[0]) : list.length ? "Choose an open time below" : wholeDay(info) ? "This package needs a full day" : "Not enough time left on this day") + '<span data-day-next></span>.</p>';
+    drawMine();
+    nextOpen(day).then(function (next) {
+      var el = noteEl.querySelector("[data-day-next]");
+      if (!next || !el || state.date !== day) return;
+      el.innerHTML = (list.length ? ", or choose " : ". The next open day is ") + '<button type="button" class="way-switch" data-go-day="' + next + '">' + esc(dayName(next)) + "</button>";
+    }).catch(function () {}); // the calendar is still there to choose from
+  }
+
+  // the chosen time on the bar, as long as it keeps the calendar
+  function drawMine() {
+    var mine = noteEl.querySelector("[data-day-mine]");
+    var info = state.date && monthCache[state.date.slice(0, 7)];
+    if (!mine || !info) return;
+    mine.hidden = !state.time;
+    if (!state.time) return;
+    var h = hoursOf(state.date, info).map(mins);
+    var a = wholeDay(info) ? 0 : share(mins(state.time), h), z = wholeDay(info) ? 100 : share(mins(state.time) + (info.minutes || 60), h);
+    mine.style.left = a.toFixed(2) + "%";
+    mine.style.width = (z - a).toFixed(2) + "%";
+  }
+
+  noteEl.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-go-day]");
+    if (!btn) return;
+    var day = btn.getAttribute("data-go-day");
+    loadMonth(day.slice(0, 7)).then(function (d) {
+      month = day.slice(0, 7);
+      monthInfo = d;
+      chooseDay(day);
+      drawMonth();
+      var first = timesEl.querySelector("input");
+      if (first) first.focus({ preventScroll: true });
+    }).catch(function (err) { showError(2, err.message); });
+  });
+
   drawTimes();
 
   timesEl.addEventListener("change", function (e) {
     if (e.target.name !== "time") return;
     state.time = e.target.value;
+    drawMine();
     showError(2, "");
     invalidateFrom(SIGN); // the date and time are in the agreement
   });
 
+  // how a website's first meeting is held, chosen with the details: a phone or a video call
+  $("[data-meeting]").addEventListener("change", function (e) {
+    if (e.target.name === "meeting") state.meeting = e.target.value;
+  });
+
   function checkTime() {
+    if (!state.timed) return true;
     if (!state.date) { showError(2, "Choose a date to continue."); return false; }
+    if (!state.time && !timesEl.querySelector("input")) { showError(2, "Not enough time left on this day. Choose another day."); return false; }
     if (!state.time) { showError(2, "Choose a start time to continue."); bring(timesEl.querySelector("input")); return false; }
     return true;
   }
 
   /* ---------- step 4: details ---------- */
   var form = $("[data-details]");
-  var areasEl = $("[data-areas]");
-
-  function drawAreas() {
-    if (!catalog || areasEl.childElementCount) return;
-    var html = "";
-    catalog.areas.forEach(function (a) {
-      var fee = a.fee === 0 ? "No travel fee" : a.fee ? money(a.fee) + " travel fee" : "";
-      html += '<label class="check-chip area-chip"><input type="radio" name="area" value="' + a.id + '"><span>' + check + esc(a.name) + (fee ? " <em>" + fee + "</em>" : "") + "</span></label>";
-    });
-    html += '<label class="check-chip area-chip"><input type="radio" name="area" value="other"><span>' + check + "Somewhere else</span></label>";
-    areasEl.innerHTML = html;
-  }
-  function chooseArea(id) {
-    state.area = id;
-    $("[data-area-note]").textContent = areaInfo().fee == null ? "We confirm the travel fee after you book." : "";
-    drawTotals();
-  }
-
-  // A ZIP code listed on an area (in the admin) chooses that area.
-  form.addEventListener("input", function (e) {
-    if (e.target.name !== "zip" || !catalog) return;
-    var zip = e.target.value.replace(/\D/g, "").slice(0, 5);
-    if (zip.length !== 5) return;
-    catalog.areas.forEach(function (a) {
-      if (a.zips.indexOf(zip) < 0) return;
-      var input = areasEl.querySelector('input[value="' + a.id + '"]');
-      if (input) { input.checked = true; chooseArea(String(a.id)); }
-    });
-  });
-
-  form.addEventListener("change", function (e) {
-    if (e.target.name === "area") { chooseArea(e.target.value); showError(3, ""); }
-    invalidateFrom(4);
-  });
+  form.addEventListener("change", function () { invalidateFrom(4); });
   form.addEventListener("submit", function (e) { e.preventDefault(); });
 
   function fieldError(input, msg) {
@@ -698,14 +827,56 @@
       firstBad.focus();
       return false;
     }
-    if (!state.area) {
-      showError(3, "Choose the area of the shoot.");
-      bring(areasEl.querySelector("input"));
-      return false;
-    }
     showError(3, "");
     return true;
   }
+
+  /* ---- the thank you coupon ----
+     For a customer who booked before: the server knows by the email or the phone. It is
+     asked for here, before the agreement, because the agreement has the final amount. */
+  var couponIn = $("#b-coupon");
+  var couponBtn = $("[data-coupon-apply]");
+  var couponSays = $("[data-coupon-says]");
+  function couponTyped() { return couponIn.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+  function sayCoupon(text, good) {
+    couponSays.hidden = !text;
+    couponSays.textContent = text || "";
+    couponSays.classList.toggle("is-good", !!good);
+  }
+  function dropCoupon() {
+    if (state.coupon) { state.coupon = null; drawTotals(); }
+    sayCoupon("");
+  }
+  // asks the server; answers whether the order can go on: a code that works, or none
+  function applyCoupon() {
+    var code = couponTyped();
+    if (!code) { dropCoupon(); return Promise.resolve(true); }
+    if (state.coupon && state.coupon.code === code) return Promise.resolve(true);
+    dropCoupon();
+    if (!validateField(form.elements.email)) { sayCoupon("Enter your email address first, the same one as on your last order."); return Promise.resolve(false); }
+    var body = orderBody();
+    body.coupon = code;
+    couponBtn.disabled = true;
+    couponBtn.textContent = "Checking";
+    return post("quote.php", body).then(function (d) {
+      var c = d.quote.coupon;
+      if (couponTyped() !== code) return false; // changed meanwhile
+      if (!c || !c.ok) { sayCoupon(c ? c.error : "This coupon can't be used right now."); return false; }
+      state.coupon = { code: c.code, percent: c.percent };
+      drawTotals();
+      sayCoupon(c.percent + "% off: " + money(c.off) + " less on this order.", true);
+      return true;
+    }).catch(function (err) { sayCoupon(err.message); return false; }).then(function (ok) {
+      couponBtn.disabled = false;
+      couponBtn.textContent = "Apply";
+      return ok;
+    });
+  }
+  couponBtn.addEventListener("click", applyCoupon);
+  couponIn.addEventListener("input", function () { dropCoupon(); invalidateFrom(4); });
+  couponIn.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); applyCoupon(); } });
+  // it belongs to the person: with another email or phone it's checked again
+  each([form.elements.email, form.elements.phone], function (x) { x.addEventListener("input", function () { if (state.coupon) dropCoupon(); }); });
 
   /* ---------- step 5: the agreement ----------
      The official pages of both documents. What the server writes on the agreement's PDF
@@ -713,8 +884,7 @@
      its pages at the same places, and the customer's signature as soon as it's there. Open
      the PDF makes that very PDF (agreement-draft.php). The customer's signature belongs to exactly these details:
      when the date, the address, the package or the price changes, it's asked for again.
-     An order whose price isn't final yet is signed here too: its amount says "To be
-     confirmed". One that was placed without a signature is signed from its own page (showDone). */
+     An order placed without a signature is signed from its own page (showDone). */
   var sheet = $("[data-sheet]");
   var sheetWait = $("[data-sheet-wait]");
   var signTitle = $("#f-sign-title");
@@ -730,19 +900,27 @@
   var signed = null;  // {image, way, title, key}: what was signed, and for which details
   var signKey = "";   // the details on the sheet now
   var placed = null;  // an order that is already placed and signed from its link: {ref, t, page}
+  var signFail = function () {}; // says on that order's page what is still missing
 
-  function mustSign() { return !!(quote && quote.agreement && quote.total !== 0); } // no total yet: part of the price is still to confirm
+  var policyLink = $("[data-policy] + span a"); // the agreement, named in the box on the payment step
+  var sheetKind = "shoot"; // whose pages are on the sheet
+  var NAMES = { shoot: { process: "Creative Process", agreement: "Media Services Agreement" }, web: { process: "Web Development Process", agreement: "Web Development Agreement" } };
+  function paperOf(name) { return sheet.querySelector('[data-paper="' + name + '"][data-kind="' + sheetKind + '"]'); }
+
+  function mustSign() { return !!(quote && quote.agreement && quote.total !== 0); }
   function keyOf(f) { return JSON.stringify([f.client, f.services, f.place, f.day, f.time, f.amount]); }
 
   // fills in both documents; info is quote.agreement, or the order's own on its page
   function fillSheet(info, name) {
     var f = info.facts;
+    sheetKind = info.kind === "web" ? "web" : "shoot";
+    each(sheet.querySelectorAll("[data-paper]"), function (el) { if (el.getAttribute("data-kind") !== sheetKind) el.hidden = true; });
     each(sheet.querySelectorAll("[data-fact]"), function (el) {
       var k = el.getAttribute("data-fact");
       el.textContent = k === "signer" ? name : f[k] || "";
     });
     [["process", info.process], ["agreement", info]].forEach(function (d) {
-      var paper = sheet.querySelector('[data-paper="' + d[0] + '"]'), doc = d[1];
+      var paper = paperOf(d[0]), doc = d[1];
       paper.hidden = !doc;
       if (!doc) return;
       paper.querySelector("h3").textContent = doc.known ? paper.querySelector("h3").textContent : doc.title;
@@ -753,14 +931,15 @@
       if (/^(https?:|assets\/)/.test(doc.url)) paper.querySelector("[data-paper-pdf]").href = doc.url;
     });
     sheet.querySelector("[data-papers]").classList.toggle("is-one", !info.process);
-    [["process", info.process, "Creative Process"], ["agreement", info, "Media Services Agreement"]].forEach(function (d) {
+    [["process", info.process, NAMES[sheetKind].process], ["agreement", info, NAMES[sheetKind].agreement]].forEach(function (d) {
       var tick = boxFor(d[0]).closest(".tick");
       tick.hidden = !d[1];
       if (!d[1]) return;
       tick.querySelector("[data-agree-name]").textContent = d[1].known ? d[2] : d[1].title;
       if (/^(https?:|assets\/)/.test(d[1].url)) tick.querySelector("a").href = d[1].url;
     });
-    if (/^(https?:|assets\/)/.test(info.url)) $("[data-policy-pay]").href = info.url; // how payment, rescheduling and refunds work is in the agreement
+    if (/^(https?:|assets\/)/.test(info.url)) policyLink.href = info.url; // the same document again, before the last button
+    policyLink.querySelector("[data-policy-name]").textContent = info.known ? NAMES[sheetKind].agreement : info.title;
     drawMarks(info.marks);
   }
 
@@ -775,7 +954,7 @@
     each(sheet.querySelectorAll('[data-paper="agreement"] .page'), function (page) {
       var n = Number(page.getAttribute("data-page")), old = page.querySelector("svg");
       if (old) page.removeChild(old);
-      if (!marks) return;
+      if (!marks || !paperOf("agreement").contains(page)) return;
       var svg = svgEl("svg", { viewBox: "0 0 612 792", focusable: "false" });
       marks.words.forEach(function (w) {
         if (w.page !== n) return;
@@ -833,7 +1012,7 @@
     });
   });
   signSeen.addEventListener("click", function () {
-    var paper = sheet.querySelector('[data-paper="agreement"]'), view = paper.querySelector(".paper-view"), mark = paper.querySelector('[data-mark="client"]');
+    var paper = paperOf("agreement"), view = paper.querySelector(".paper-view"), mark = paper.querySelector('[data-mark="client"]');
     if (!mark) return;
     var v = view.getBoundingClientRect(), m = mark.getBoundingClientRect();
     view.scrollTop += m.top - v.top - view.clientHeight * 0.6;
@@ -842,16 +1021,25 @@
     view.focus({ preventScroll: true });
   });
 
-  /* The agreement's PDF as it is on the page now. The link opens at once, as every link
-     does; its details are posted under the random key in it, so they aren't in the address. */
-  [sheet.querySelector('[data-paper="agreement"] [data-paper-pdf]'), boxFor("agreement").closest(".tick").querySelector("a"), $("[data-policy-pay]")].forEach(function (draftLink) {
-    ["click", "auxclick", "contextmenu"].forEach(function (t) { draftLink.addEventListener(t, function () {
+  /* The agreement's PDF as it is on the page now. Its details are posted first, under the
+     random key in the link, so they aren't in the address; then it opens in this tab, and
+     the back button returns to the order as it was (see "coming back to an order"). */
+  [].slice.call(sheet.querySelectorAll('[data-paper="agreement"] [data-paper-pdf]')).concat([boxFor("agreement").closest(".tick").querySelector("a"), policyLink]).forEach(function (draftLink) {
+    ["click", "auxclick", "contextmenu"].forEach(function (t) { draftLink.addEventListener(t, function (e) {
       var info = placed ? placed.page : quote && quote.agreement;
       if (!info || !info.known) return; // another document: its own file
       var body = placed ? { ref: placed.ref, t: placed.t } : orderBody(), s = pad.get() || {}, key = uuid().replace(/-/g, "");
       body.sign = { image: s.image, way: s.way, title: signTitle.value.trim() };
       draftLink.href = API + "agreement-draft.php?d=" + key;
-      post("agreement-draft.php", { d: key, order: body }).catch(function () { /* the new tab says so */ });
+      var sent = post("agreement-draft.php", { d: key, order: body });
+      if (t !== "click" || e.ctrlKey || e.metaKey || e.shiftKey) { sent.catch(function () { /* the page that opens says so */ }); return; }
+      e.preventDefault();
+      if (draftLink.getAttribute("aria-busy")) return;
+      draftLink.setAttribute("aria-busy", "true");
+      var at = step, tell = function (msg) { if (placed) signFail(msg); else showError(at, msg); };
+      tell("");
+      say("Opening the PDF");
+      sent.then(function () { window.location.href = draftLink.href; }, function (err) { tell(err.message); }).then(function () { draftLink.removeAttribute("aria-busy"); });
     }); });
   });
 
@@ -917,17 +1105,19 @@
   shutButton(signNext, function () { return quote && mustSign() && !allAgreed(); }, function () { askTicks(shownBoxes(), function (msg) { showError(SIGN, msg); }); });
 
   /* ---------- step 6: payment ----------
-     Left: the full amount or a deposit, the express buttons (Apple Pay, Google Pay,
-     PayPal), then the other ways to pay. Right: the order summary. Amounts come from the
+     Left: the full amount or a deposit, the ways to pay, then the buttons for Apple Pay,
+     Google Pay and PayPal. Right: the order summary. Amounts come from the
      server (quote.php), with sales tax for the address, and an order is only taken at the
      total shown here. Card numbers and bank logins go into Stripe's own fields.
 
-     Every order shows every way to pay:
-     - While part of the price isn't final, nothing can be charged. The customer picks how
-       they'd like to pay, and gets the link for it with the final price.
-     - Before Stripe or PayPal is connected, the online ways say "Opens soon" and can't be
-       used. On your own computer, or with ?preview=1 in the address, they show as they will
-       look, for trying out: that preview sends nothing and takes no payment. */
+     Everyone pays while booking, with two exceptions. Residential real estate can also be
+     booked now and paid later: the last choice there, never chosen for the customer. And
+     construction progress and web development can be ordered with "Pay Later – We Will
+     Contact You": the first choice there, and nothing to pay until it was talked through.
+
+     Before Stripe or PayPal is connected, the online ways say "Opens soon" and can't be
+     used. On your own computer, or with ?preview=1 in the address, they show as they will
+     look, for trying out: that preview sends nothing and takes no payment. */
   var reviewEl = $("[data-review]");
   var payMain = $("[data-pay-main]");
   var planGroup = $("[data-plan-group]");
@@ -938,15 +1128,12 @@
   var paypalBtn = $("[data-paypal]");
   var soonBtns = root.querySelectorAll("[data-soon-pay]");
   var expressNote = $("[data-express-note]");
-  var expressTitle = expressEl.querySelector(".group-title");
   var payGroup = $("[data-pay-group]");
-  var payLegend = $("[data-pay-legend]");
   var payEl = $("[data-pay]");
   var policyBoxes = [].slice.call(root.querySelectorAll("[data-policy]")); // asked for with every way to pay
   function policiesOk() { return policyBoxes.every(isTicked); }
   var submitBtn = $("[data-submit]");
   var barTotal = $("[data-bar-total]");
-  var barLabel = $("[data-bar-label]");
   var cardName = $("[data-card-name]");
   var taxNote = $("[data-tax-note]");
   var lockSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
@@ -972,10 +1159,6 @@
     });
   }
 
-  function areaInfo() {
-    var a = catalog.areas.filter(function (x) { return String(x.id) === state.area; })[0];
-    return a ? { name: a.name, fee: a.fee } : { name: "Outside our listed areas", fee: null };
-  }
   function val(name) { return (form.elements[name] && form.elements[name].value.trim()) || ""; }
 
   // the same price lines as the server's, to show while its answer is on the way
@@ -991,31 +1174,38 @@
           if (a.id === id) lines.push({ label: a.name + (a.tiers && sizeLabel ? ", " + sizeLabel : ""), cents: priceOf(a, size) });
         });
       });
+      var sum = lines.reduce(function (t, l) { return l.cents == null ? null : t == null ? t : t + l.cents; }, 0);
+      if (state.coupon && sum) lines.push({ label: "Coupon " + state.coupon.code + ", " + state.coupon.percent + "% off", cents: -couponOff(sum) });
     } else lines.push({ label: state.name, cents: null });
-    var area = areaInfo();
-    if (area.fee !== 0) lines.push({ label: "Travel fee, " + area.name, cents: area.fee });
+    if (state.monthly && found && found.pkg.monthly != null) lines.push({ label: "Monthly maintenance, from " + money(found.pkg.monthly) + " a month", cents: 0, say: "Starts when your site is live" });
     return lines;
   }
 
   function orderBody() {
-    return {
+    var body = {
       service: state.service, package: state.pkg, size: state.size, addons: state.addons,
-      date: state.date, time: state.time, area: state.area,
+      date: state.timed ? state.date : "", time: state.timed ? state.time : "",
       name: val("name"), company: val("company"), email: val("email"), phone: val("phone"),
       street: val("street"), unit: val("unit"), city: val("city"), state: val("state"), zip: val("zip"),
       details: val("details"), website: val("website")
     };
+    if (state.coupon) body.coupon = state.coupon.code;
+    if (isWeb()) {
+      body.monthly = state.monthly;
+      body.web = { meeting: state.meeting, site: val("site"), like: val("like") };
+    }
+    return body;
   }
 
   /* ---- what is due ---- */
   function priced() { return !!(quote && quote.total > 0); }
   // what an online payment takes now, whichever way is chosen
   function charge() { return !priced() ? null : state.plan === "deposit" ? quote.deposit : quote.total; }
-  function billed() { return state.payment === "paylater"; } // nothing today
+  function billed() { return state.payment === "paylater" || state.payment === "contact"; } // nothing today
   function dueNow() { return !quote || quote.total == null ? null : billed() ? 0 : charge(); }
   function online() {
     var p = catalog.payments;
-    return p.card || p.ach || p.transfer || p.paypal;
+    return p.card || p.ach || p.paypal;
   }
   // the preview before anything is connected: on a computer of your own, or with ?preview=1
   var here = /^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(window.location.hostname);
@@ -1024,8 +1214,8 @@
   // opened with ?preview=1, also on the live site: nothing at all is sent, not even an order to pay later
   function lookOnly() { return preview() && params.get("preview") === "1"; }
 
-  // nothing is connected yet: the business contacts the customer to take the payment
-  function byContact() { return !!quote && !online() && !preview(); }
+  // can this service be paid for here today? If not, the page says so with the packages, not at the end
+  function canPay() { return !!online() || preview() || laterOn() || contactOn(); }
 
   function loadQuote() {
     var body = orderBody();
@@ -1037,9 +1227,18 @@
     drawPayment();
     return post("quote.php", body).then(function (d) {
       if (quoteKey !== key) return;
+      if (d.quote.coupon && !d.quote.coupon.ok) { // it can't be used after all: back to where it was typed
+        state.coupon = null;
+        quoteKey = "";
+        drawTotals();
+        sayCoupon(d.quote.coupon.error);
+        go(3);
+        return;
+      }
+      if (d.quote.total == null) { quoteError = "This order needs a custom quote. Please schedule a discovery call."; quoteKey = ""; return drawPayment(); }
       quote = d.quote;
       drawPayment();
-      if (step === PAY) say("Current total " + (quote.total == null ? "confirmed after booking" : money(quote.total)));
+      if (step === PAY) say("Current total " + money(quote.total));
     }).catch(function (err) {
       if (quoteKey !== key) return;
       quoteError = err.message;
@@ -1064,10 +1263,10 @@
   // documents to read before ordering, set on the admin's Documents page for each service
   function drawReadFirst() {
     var box = $("[data-read-first]");
-    var docs = (catalog.requirements || []).filter(function (d) { return !d.services.length || d.services.indexOf(state.service) > -1; });
+    var docs = (catalog.requirements || []).filter(function (d) { return (!d.services.length && !isWeb()) || d.services.indexOf(state.service) > -1; });
     box.hidden = !docs.length;
     box.innerHTML = docs.length ? "Please also read " + docs.map(function (d) {
-      return '<a class="text-link" href="' + esc(/^(https?:|assets\/)/.test(d.url) ? d.url : "resources.html") + '" target="_blank" rel="noopener">' + esc(d.title) + "</a>";
+      return '<a class="text-link" href="' + esc(/^(https?:|assets\/)/.test(d.url) ? d.url : "resources.html") + '">' + esc(d.title) + "</a>";
     }).join(docs.length > 2 ? ", " : " and ") + " before you order." : "";
   }
 
@@ -1082,31 +1281,32 @@
     btn.textContent = sumOpen ? "Hide details" : "Show details";
   });
 
+  function howWeMeet() { return state.meeting === "video" ? "Video call" : "Phone call"; }
+
   function drawSummary() {
     var found = state.pkg ? findPackage(state.pkg) : null;
     var address = [val("street") + (val("unit") ? ", " + val("unit") : ""), val("city"), val("state") + " " + val("zip")].join(", ");
     var rows = [
-      ["Date and time", state.date && state.time ? niceDate(state.date) + "\n" + niceTime(state.time) + " Eastern Time" : "", 2],
-      ["Address", address, 3],
+      state.timed ? [isWeb() ? "First meeting" : "Date and time", state.date && state.time ? niceDate(state.date) + "\n" + niceTime(state.time) + " Eastern Time" + (isWeb() ? "\n" + howWeMeet() : "") : "", TIME]
+        : isWeb() ? ["First meeting", howWeMeet() + "\nWe contact you to plan it", 3] : ["Timeline", "We contact you to discuss it", null],
+      [isWeb() ? "Business address" : "Address", address, 3],
       ["Contact", [val("name"), val("company"), val("email"), val("phone")].filter(Boolean).join("\n"), 3]
     ];
     var html = '<div class="sum-head"><h3>Order summary</h3><button type="button" class="review-edit sum-toggle" data-sum-toggle aria-expanded="' + sumOpen + '" aria-controls="sum-more">' + (sumOpen ? "Hide details" : "Show details") + '</button></div><div class="sum-plan"><div><p class="sum-service">' + esc(state.name) + '</p><p class="sum-package">' +
-      esc(found ? found.pkg.name + (found.cat.sizes.length && state.size != null ? ", " + found.cat.sizes[state.size] : "") : "Price confirmed after booking") +
+      esc(found ? found.pkg.name + (found.cat.sizes.length && state.size != null ? ", " + found.cat.sizes[state.size] : "") : "") +
       '</p></div><button type="button" class="review-edit" data-step-to="1">Change<span class="visually-hidden"> package</span></button></div><div class="sum-more" id="sum-more"><dl class="sum-facts">';
     rows.forEach(function (r) {
-      html += "<div><dt>" + r[0] + "</dt><dd>" + esc(r[1]) + '</dd><button type="button" class="review-edit" data-step-to="' + r[2] + '">Edit<span class="visually-hidden"> ' + r[0].toLowerCase() + "</span></button></div>";
+      html += "<div><dt>" + r[0] + "</dt><dd>" + esc(r[1]) + "</dd>" + (r[2] == null ? "" : '<button type="button" class="review-edit" data-step-to="' + r[2] + '">Edit<span class="visually-hidden"> ' + r[0].toLowerCase() + "</span></button>") + "</div>";
     });
     html += '</dl><dl class="review-price">';
-    var lines = quote ? quote.lines : priceLines(), sure = 0;
+    var lines = quote ? quote.lines : priceLines();
     lines.forEach(function (l) {
-      sure += l.cents || 0;
-      html += "<div><dt>" + esc(l.label) + "</dt><dd>" + (l.cents == null ? '<span class="tbc">To be confirmed</span>' : money(l.cents)) + "</dd></div>";
+      html += "<div><dt>" + esc(l.label) + "</dt><dd>" + (l.cents == null ? '<span class="tbc">Custom quote</span>' : l.say ? '<span class="tbc is-say">' + esc(l.say) + "</span>" : money(l.cents)) + "</dd></div>";
     });
     if (quote && quote.tax > 0) html += "<div><dt>Sales tax</dt><dd>" + money(quote.tax) + "</dd></div>";
-    html += '</dl></div><dl class="review-price sum-total">';
-    if (quote && quote.total == null && sure) html += "<div><dt>Confirmed so far</dt><dd>" + money(sure) + "</dd></div>";
-    html += '<div class="review-total' + (quote && quote.total == null ? " is-unsure" : "") + '"><dt>Current total</dt><dd>' + (quote ? (quote.total == null ? "To be confirmed" : money(quote.total)) : quoteError ? "Not loaded" : '<span class="tbc">Adding it up</span>') + "</dd></div></dl>";
+    html += '</dl></div><dl class="review-price sum-total"><div class="review-total"><dt>Current total</dt><dd>' + (quote ? money(quote.total) : quoteError ? "Not loaded" : '<span class="tbc">Adding it up</span>') + "</dd></div></dl>";
     html += '<div class="sum-due" data-sum-due hidden></div>';
+    if (found && found.pkg.starting) html += '<p class="review-note">We confirm the final price after your first meeting.</p>';
     if (quoteError) html += '<p class="review-note" role="alert">' + esc(quoteError) + ' <button type="button" class="review-edit" data-requote>Try again</button></p>';
     reviewEl.innerHTML = html;
     reviewEl.classList.toggle("is-open", sumOpen);
@@ -1115,30 +1315,25 @@
     if (again) again.addEventListener("click", loadQuote);
   }
 
+  function restWhen() { return isWeb() ? " before your site goes live" : " before we deliver your media"; }
   function drawDue() {
     var due = $("[data-sum-due]");
     if (!due) return; // the summary isn't drawn yet
-    var wait = !!quote && !priced();
-    var now = wait ? 0 : dueNow();
+    var now = dueNow();
     due.hidden = now == null;
     if (now != null) {
-      var rest = wait ? ""
+      var rest = state.payment === "contact" ? "We contact you to discuss payment."
         : state.payment === "paylater" ? money(quote.total) + " on your invoice, due by " + laterDay()
-        : state.payment === "invoice" ? "We contact you to take the payment"
-        : state.plan === "deposit" ? money(quote.total - quote.deposit) + " before we deliver your media"
-        : state.payment === "transfer" ? "Send it within " + catalog.payments.transfer_days + " business days" : "";
-      due.innerHTML = "<p><span>Due today</span><strong>" + money(state.payment === "transfer" ? 0 : now) + "</strong></p>" +
-        (state.payment === "transfer" && !wait ? "<p><span>" + (state.plan === "deposit" ? "Deposit by transfer" : "By transfer") + "</span><strong>" + money(now) + "</strong></p>" : "") +
-        (rest ? "<small>" + rest + "</small>" : "");
+        : state.plan === "deposit" ? money(quote.total - quote.deposit) + restWhen() : "";
+      due.innerHTML = "<p><span>Due today</span><strong>" + money(now) + "</strong></p>" + (rest ? "<small>" + rest + "</small>" : "");
     }
-    barLabel.textContent = state.payment === "transfer" && !wait ? "To transfer" : "Due today";
     barTotal.textContent = now == null ? "" : money(now);
   }
 
   /* ---- the full amount or a deposit ---- */
   function drawPlan() {
     var show = priced() && quote.deposit > 0 && (online() || preview());
-    planGroup.hidden = !show;
+    planGroup.hidden = !show || state.payment === "contact"; // how much now is only a question when something is paid now
     if (!show) { if (quote) state.plan = "full"; return; }
     var pct = quote.deposit_percent;
     var rest = money(quote.total - quote.deposit);
@@ -1146,6 +1341,7 @@
       ["full", "Pay in full", money(quote.total), "Nothing more to pay later"],
       ["deposit", "Pay a " + pct + "% deposit", money(quote.deposit), "Then " + rest + " before delivery"]
     ];
+    if (isWeb()) opts = [["deposit", "Pay " + pct + "% to start", money(quote.deposit), "Then " + rest + " before your site goes live"], opts[0]];
     planEl.innerHTML = opts.map(function (o) {
       return '<label class="pay-method is-plan"><input type="radio" name="plan" value="' + o[0] + '"' + (state.plan === o[0] ? " checked" : "") + '><span class="pay-method-body">' +
         '<span class="pay-method-name">' + o[1] + '</span><span class="plan-price">' + o[2] + '</span><span class="pay-method-sub">' + o[3] + '</span><span class="pay-method-tick" aria-hidden="true">' + check + "</span></span></label>";
@@ -1155,7 +1351,8 @@
   function drawPlanNote() {
     var dep = state.plan === "deposit" && priced();
     planNote.hidden = !dep;
-    if (dep) {
+    if (dep && isWeb()) planNote.textContent = "We start your website once this is paid.";
+    else if (dep) {
       planNote.innerHTML = "<strong>The " + quote.deposit_percent + "% deposit is not refundable.</strong> Pay the other " + money(quote.total - quote.deposit) + " before delivery.";
     }
   }
@@ -1165,40 +1362,35 @@
     showError(PAY, "");
     drawPlanNote();
     drawWays();
+    if (scanning()) dropPending().then(function (paid) { if (!paid) { drawPanels(); autoScan(); } }).catch(failed); // a code is for one amount
   });
 
   /* ---- the ways to pay: each one opens its own details under it ---- */
   var wayEls = payEl.querySelectorAll("[data-way]");
+  var onHandheld = window.matchMedia("(pointer: coarse), (max-width: 700px)"); // a phone or a tablet
   var openWay = null; // the one whose details show: the chosen one, until it's closed again
   function ways() {
     var p = catalog.payments;
     var out = [];
     if (!quote) return out;
+    if (contactOn()) out.push({ id: "contact", sub: "No payment today", tag: "$0 today" });
     var none = !online();   // nothing is connected yet
-    var wait = !priced();   // nothing can be charged yet
     var add = function (id, on, sub, tag, still) {
       if (!on && !none) return;
       var soon = none && !preview();
       out.push({ id: id, sub: sub, tag: soon ? "Opens soon" : tag, soon: soon ? still : "" });
     };
-    if (laterOn() && state.plan !== "deposit") {
-      out.push({ id: "paylater", sub: wait ? "$0 today, " + p.paylater_days + " days to pay" : "$0 today. Your invoice is due in " + p.paylater_days + " days", tag: "Recommended", top: true });
-    }
-    if (byContact()) out.push({ id: "invoice", sub: "We hold your time for you", tag: "" });
     add("card", p.card, "Visa, Mastercard, American Express, Discover", "Instant", "Card payments open soon.");
     add("ach", p.ach, "Connect your US bank account", "No card needed", "Bank payments open soon.");
-    if (!wait || none) {
-      add("scan", p.scan, "Scan and pay on your phone", "On your phone", "QR code payments open soon.");
-      add("transfer", p.transfer, "You send it from your bank", "1 to 3 days", "Bank and wire transfers open soon.");
-    }
-    // PayPal is a button above; with nothing else connected, or nothing to pay yet, it's a choice like the others
-    if (p.paypal && (wait || (!p.card && !p.ach && !p.transfer))) add("paypal", true, "Pay on PayPal's page", "Instant");
+    // a code on the screen, scanned with a phone: no use to someone who is on the phone already
+    if (!onHandheld.matches || state.payment === "scan") add("scan", p.scan, "Scan a code with your camera", "QR code", "Paying on your phone opens soon.");
+    // PayPal is a button below; with nothing else connected it's a choice like the others
+    if (p.paypal && !p.card && !p.ach) add("paypal", true, "Pay on PayPal's page", "Instant");
+    if (laterOn() && state.plan !== "deposit") out.push({ id: "paylater", sub: "For realtors. Your invoice is due in " + p.paylater_days + " days", tag: "Optional" });
     return out;
   }
-  function wayName(id) { return $('[data-way="' + id + '"] .pay-way-name').textContent; }
-  function readyWay() { return ways().filter(function (o) { return !o.soon; })[0]; }
   // still a look at how it will be: these ways can be tried, and send nothing
-  function trying(id) { return preview() && /^(card|ach|scan|transfer)$/.test(id); }
+  function trying(id) { return preview() && /^(card|ach|scan)$/.test(id); }
   function soonNote(id) { // why the chosen way can't be used yet, or ""
     var o = ways().filter(function (w) { return w.id === id; })[0];
     return (o && o.soon) || "";
@@ -1208,12 +1400,13 @@
     var opts = ways();
     payGroup.hidden = !opts.length;
     var wait = $("[data-pay-wait]");
-    wait.hidden = !quote || priced();
-    wait.textContent = "Nothing is charged today. We email you the final price" + (online() || preview() ? ", with a secure link to pay." : " first.");
+    wait.hidden = canPay();
+    if (!wait.hidden) wait.innerHTML = soonLine();
     if (opts.length && !opts.some(function (o) { return o.id === state.payment; })) {
-      var first = readyWay();
-      state.payment = first ? first.id : null;
+      var first = opts[0]; // the first way to pay today; paying later is only ever the customer's own choice
+      state.payment = first.soon || first.id === "paylater" ? null : first.id;
       openWay = state.payment;
+      if (state.payment === "contact") planGroup.hidden = true;
     }
     each(wayEls, function (el) {
       var id = el.getAttribute("data-way");
@@ -1223,13 +1416,12 @@
         el.querySelector("[data-way-sub]").textContent = o.sub;
         el.querySelector("[data-way-tag]").textContent = o.tag;
         el.classList.toggle("is-soon", !!o.soon);
-        el.classList.toggle("is-top", !!o.top);
       }
       var note = el.querySelector("[data-way-soon]");
       if (!note) return;
-      var soon = !!(o && o.soon), other = soon && readyWay();
+      var soon = !!(o && o.soon);
       note.hidden = !soon;
-      note.innerHTML = soon ? esc(o.soon) + (other ? ' To order today, <button type="button" class="way-switch" data-switch="' + other.id + '">choose ' + esc(wayName(other.id)) + "</button>." : "") : "";
+      note.textContent = soon ? o.soon : "";
       var shut = soon || (!priced() && !preview()); // nothing to fill in until there is something to pay
       each(el.querySelectorAll("[data-when-open]"), function (f) { f.hidden = shut; });
     });
@@ -1239,23 +1431,26 @@
 
   function chooseWay(id) {
     var before = $(".pay-way.is-open");
+    var swap = (state.payment === "contact") !== (id === "contact"); // paying now, or not
     state.payment = id;
     openWay = id;
     showError(PAY, "");
     told("");
-    keepInView($('[data-way="' + id + '"]'), before);
+    var at = $('[data-way="' + id + '"]');
+    if (swap) { // the question above opens or closes: this way stays where it was
+      var top = at.getBoundingClientRect().top;
+      drawPlan();
+      window.scrollBy({ top: at.getBoundingClientRect().top - top, behavior: "instant" });
+      drawExpress();
+    }
+    keepInView(at, before);
     drawPanels();
+    if (id === "scan") autoScan();
   }
   payEl.addEventListener("change", function (e) { if (e.target.name === "payment") chooseWay(e.target.value); });
   payEl.addEventListener("input", function () { told(""); });
   // the chosen one again: closes its details, or opens them
   payEl.addEventListener("click", function (e) {
-    var other = e.target.closest("[data-switch]");
-    if (other) {
-      chooseWay(other.getAttribute("data-switch"));
-      $('input[name="payment"]:checked').focus({ preventScroll: true });
-      return;
-    }
     if (e.target.name !== "payment" || e.target.value !== state.payment) return;
     openWay = openWay === state.payment ? null : state.payment;
     drawPanels();
@@ -1270,8 +1465,9 @@
 
   function drawExpress() {
     var p = catalog.payments;
+    if (state.payment === "contact") { expressEl.hidden = true; return; } // those buttons all pay now
     var none = !!quote && !online(); // stand-ins until Stripe and PayPal draw or take over their buttons
-    var paypal = none || (priced() && p.paypal && (p.card || p.ach || p.transfer));
+    var paypal = none || (priced() && p.paypal && (p.card || p.ach));
     var wallets = priced() && p.wallets;
     if (wallets) mountWallets();
     var any = wallets && groups.wallet && groups.wallet.any;
@@ -1284,11 +1480,6 @@
     expressEl.classList.toggle("is-soon", none && !preview());
     expressNote.hidden = !(none && !preview());
     expressNote.textContent = "Apple Pay, Google Pay and PayPal open soon.";
-    // Book now, pay later comes first where it's offered, above the express buttons
-    var first = laterOn() && state.plan !== "deposit";
-    payMain.classList.toggle("later-first", first);
-    expressTitle.textContent = first ? "Or pay today" : "Express checkout";
-    payLegend.textContent = !first && (paypal || any) ? "Or choose another way to pay" : "How would you like to pay?";
   }
 
   function drawPanels() {
@@ -1316,13 +1507,12 @@
     each(root.querySelectorAll("[data-test]"), function (el) {
       el.hidden = !(open && p.test_mode);
       el.textContent = el.closest("[data-pay-panel]").getAttribute("data-pay-panel") === "card"
-        ? "Test mode: no real payment is taken. Use the card 4242 4242 4242 4242 with any future date and any security code."
+        ? "Test mode: no real payment is taken. " + (p.card_verify ? "The card 4000 0000 0000 3220 shows the bank's check; 4242 4242 4242 4242 goes straight through." : "Use the card 4242 4242 4242 4242.") + " Any future date and any security code."
         : "Test mode: no real payment is taken. Choose a test bank in Stripe's window.";
     });
     drawBank();
     drawScan();
-    if (quote) { drawTransfer(); drawTransferSample(); }
-    if (quote) { drawContactNote(); drawLaterNote(); }
+    if (quote) drawLaterNote();
     drawDue();
     updateSubmit();
   }
@@ -1333,36 +1523,15 @@
     var p = catalog.payments;
     var rows = [];
     if (priced()) {
-      if (id === "card") rows = [["You pay", money(charge())], ["When", "Today, with your order"]];
+      if (id === "card") rows = [["You pay", money(charge())], ["When", "Today, with your order"]].concat(p.card_verify ? [["Bank check", "Your bank may send you a code"]] : []);
       if (id === "ach") rows = [["You pay", money(charge())], ["When", "Today, with your order"], ["Bank takes", "Up to 4 business days"]];
-      if (id === "scan") rows = [["You pay", money(charge())], ["When", "Today, on your phone"]];
+      if (id === "scan") rows = [["You pay", money(charge())], ["When", "Today, on your phone"]].concat(p.card_verify ? [["Bank check", "Your bank may send you a code"]] : []);
       if (id === "paypal") rows = [["You pay", money(charge())], ["When", "Today, with your order"]];
-      if (id === "transfer") rows = [["You send", money(charge())], ["When", "Within " + p.transfer_days + " business days"]];
       if (id === "paylater") rows = [["Due today", money(0)], ["Your invoice", money(quote.total)], ["Due by", laterDay()]];
-      if (id === "invoice") rows = [["You pay", money(quote.total)], ["When", "When we contact you"], ["Your booking", "Confirmed once it's paid"]];
+      if (id === "contact") rows = [["Due today", money(0)], ["Order total", money(quote.total)]];
     }
-    if (quote && !priced() && !/^(paylater|invoice)$/.test(id)) rows = [["Due today", money(0)], ["You pay", "Once the price is final"]];
     box.hidden = !rows.length;
     box.innerHTML = rows.map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + esc(r[1]) + "</dd></div>"; }).join("");
-  }
-
-  function drawTransfer() {
-    var p = catalog.payments;
-    $("[data-transfer-steps]").innerHTML = [
-      "Place your order to get our bank details and your payment reference.",
-      "Send " + (priced() ? money(charge()) : "the final amount") + " within " + p.transfer_days + " business days.",
-      "We email you when it arrives."
-    ].map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("");
-  }
-
-  // the preview shows where the bank details will be, with numbers that can't be mistaken for real ones
-  function drawTransferSample() {
-    var box = $("[data-transfer-sample]");
-    box.hidden = !preview();
-    if (!box.hidden && !box.innerHTML) {
-      box.innerHTML = '<h3 class="panel-title">Where to send it</h3>' + detailRows([["Account name", "Complete Drone Imagery LLC"], ["Routing number", "000000000 (sample)"],
-        ["Account number", "0000 0000 0000 (sample)"], ["Payment reference", "Your order number"]]);
-    }
   }
 
   /* ---- pay by bank ----
@@ -1415,7 +1584,6 @@
     if (!banksEl.innerHTML) drawBanks();
     var on = isLinked();
     $("[data-bank-pick]").hidden = on || !(preview() || (priced() && catalog.payments.ach && catalog.payments.publishable_key));
-    $("[data-bank-transfer]").hidden = !ways().some(function (w) { return w.id === "transfer"; });
     linkedEl.hidden = !on;
     if (on) {
       var pay = money(charge());
@@ -1424,7 +1592,7 @@
     }
   }
   bankSearch.addEventListener("input", drawBanks);
-  banksEl.addEventListener("change", function (e) { bank = e.target.value; showError(PAY, ""); updateSubmit(); });
+  banksEl.addEventListener("change", function (e) { bank = e.target.value; showError(PAY, ""); fieldError(bankSearch, ""); updateSubmit(); });
   $("[data-bank-all]").addEventListener("click", function () { bankAll = !bankAll; drawBanks(); });
   bankName.addEventListener("input", function () { if (bankName.getAttribute("aria-invalid")) checkBankName(); });
   linkedEl.addEventListener("click", function (e) {
@@ -1442,8 +1610,10 @@
   function checkBank() {
     if (isLinked()) return true;
     if (!bank) {
-      showError(PAY, "Choose your bank first.");
-      banksEl.querySelector("input").focus();
+      fieldError(bankSearch, "Choose your bank first.");
+      var first = banksEl.querySelector("input");
+      if (first) first.focus({ preventScroll: true });
+      bringUp(bankSearch.closest(".field"));
       return false;
     }
     if (checkBankName()) return true;
@@ -1492,32 +1662,59 @@
   }
 
   /* ---- a QR code: the order is held, and the code opens it on a phone to pay there ---- */
-  var SCAN_FOR = 40 * 60000; // as long as the server holds the time
+  var SCAN_FOR = 30 * 60000; // as long as the server holds the time and Stripe's page is open
   var scanTimer = 0;
+  var scanHeld = false; // it ran out, failed or was put away: the next code is asked for with the button
   function scanning() { return !!(pending && pending.link); }
   function drawScan() {
     var on = scanning(), code = $("[data-scan-code]"), wait = $("[data-scan-wait]");
     var text = on ? pending.link : preview() ? "https://completedroneimagery.com" : "";
     if (code.getAttribute("data-of") !== text) {
       code.setAttribute("data-of", text);
-      code.innerHTML = text ? window.cdiQr(text) + (on ? "" : '<span class="scan-sample">Sample</span>') : '<p>Your code appears here</p>';
+      code.innerHTML = text ? window.cdiQr(text) + (on ? "" : '<span class="scan-sample">Sample</span>') : "";
     }
     code.classList.toggle("is-empty", !text);
+    if (!text) { // no code yet: what is left to do for it, or that it's on its way
+      var ask = making ? '<p><span class="spin" aria-hidden="true"></span><br>Making your code</p>'
+        : '<p>' + (policiesOk() ? "Your code is one press away." : "Tick the box below and your code appears here.") + '</p><button type="button" class="btn btn-black" data-scan-show>' + (policiesOk() ? "Show my QR code" : "Go to the box") + "</button>";
+      if (code.innerHTML !== ask) code.innerHTML = ask;
+    }
     wait.hidden = !(on || preview());
-    if (on) wait.innerHTML = '<span class="spin" aria-hidden="true"></span> <span>Waiting for your payment of <strong>' + money(pending.amount) + "</strong>. We hold your time until " + esc(pending.until) + ".</span>";
+    if (on) wait.innerHTML = '<span class="spin" aria-hidden="true"></span> <span>Waiting for your payment of <strong>' + money(pending.amount) + "</strong>. " + (state.timed ? "We hold your time until " : "You can pay it until ") + esc(pending.until) + ".</span>";
     else wait.textContent = "This is a sample code. Yours is made for each order once the Stripe account is connected.";
     $("[data-scan-actions]").hidden = !on;
   }
+  var making = false;
   function startScan() {
     busy("Making your QR code");
+    making = true;
+    drawScan();
     placeOrder("card", false, true).then(function (p) {
+      making = false;
       if (!p) return;
+      scanHeld = false;
       busy("");
       drawPanels();
       say("Your QR code is ready. Scan it with your phone to pay.");
       watchScan();
-    }).catch(failed);
+    }).catch(function (err) {
+      making = false;
+      scanHeld = true;
+      failed(err);
+      drawScan();
+    });
   }
+  // the code comes by itself once this way is chosen and the box is ticked
+  function autoScan() {
+    if (state.payment !== "scan" || scanHeld || scanning() || working || !priced() || !online() || soonNote("scan") || !policiesOk() || (mustSign() && !signed)) return;
+    if (canOrder()) startScan();
+  }
+  $("[data-scan-code]").addEventListener("click", function (e) {
+    if (!e.target.closest("[data-scan-show]")) return;
+    if (!policiesOk()) return askPolicies();
+    scanHeld = false;
+    if (canOrder()) startScan();
+  });
   // asks now and then whether the phone has paid
   function watchScan() {
     clearTimeout(scanTimer);
@@ -1531,6 +1728,7 @@
           pending = null;
           keep(null);
           lastKey = "";
+          scanHeld = true;
           drawPanels();
           return showError(PAY, "This QR code ran out, and nothing was charged. Make a new one, or choose another way to pay.");
         }
@@ -1550,8 +1748,11 @@
     }, function () { window.prompt("Copy this:", link); });
   });
   $("[data-scan-stop]").addEventListener("click", function () {
+    busy("Closing your code");
     dropPending().then(function (paid) {
       if (paid) return;
+      busy("");
+      scanHeld = true;
       drawPanels();
       $('input[name="payment"]:checked').focus({ preventScroll: true });
     }).catch(failed);
@@ -1620,10 +1821,9 @@
       card: "The card form is filled in correctly.",
       ach: "Stripe's secure window opens here to sign in to " + name + ".",
       scan: "Your order's own QR code appears here, and this page waits for the payment.",
-      transfer: "The order is placed here, and the bank details appear with a payment reference.",
       paypal: "PayPal's secure page opens here.",
       paylater: "Your time is booked here, and your invoice is emailed with " + catalog.payments.paylater_days + " days to pay.",
-      invoice: "Your order is placed here and your time is held. We contact you to take the payment."
+      contact: "Your order is placed here, and we contact you."
     }[way] || way + " opens here on phones and browsers that have it.");
     tellEl.textContent += " This is a preview: no payment was taken and no order was placed.";
   }
@@ -1636,9 +1836,7 @@
     return due.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
   }
   function drawLaterNote() {
-    $("[data-later-note]").textContent = priced()
-      ? "Booked right away. We email your invoice" + (online() || preview() ? " with a link to pay." : ".")
-      : "Your " + catalog.payments.paylater_days + " days start once the price is final.";
+    $("[data-later-note]").textContent = "Booked right away. We email your invoice" + (online() || preview() ? " with a link to pay." : ".");
   }
   function checkLater() {
     var none = !laterCompany.value.trim();
@@ -1649,10 +1847,6 @@
   laterCompany.addEventListener("input", function () { if (laterCompany.value.trim()) fieldError(laterCompany, ""); });
 
   /* ---- nothing is connected yet: the business takes the payment itself ---- */
-  function drawContactNote() {
-    $("[data-contact-note]").hidden = priced(); // the facts above it say the rest
-    $("[data-contact-note]").textContent = "We email the final price first, then contact you to pay.";
-  }
 
   /* ---- Stripe's own fields, styled like the rest of the form ---- */
   var stripeJs = null;
@@ -1679,26 +1873,26 @@
   }
 
   var appearance = {
-    theme: "night",
+    theme: "stripe",
     variables: {
-      colorPrimary: "#ffffff",
-      colorBackground: "#161616",
-      colorText: "#ffffff",
-      colorTextSecondary: "#a7a7a7",
-      colorTextPlaceholder: "#8c8c8c",
-      colorDanger: "#ff8a80",
+      colorPrimary: "#0d0d0d",
+      colorBackground: "#ffffff",
+      colorText: "#0d0d0d",
+      colorTextSecondary: "#5e5e5e",
+      colorTextPlaceholder: "#6f6f6f",
+      colorDanger: "#b3261e",
       fontFamily: "Archivo, system-ui, sans-serif",
       fontSizeBase: "16px",
       borderRadius: "14px",
       spacingUnit: "5px"
     },
     rules: {
-      ".Label": { color: "rgba(255, 255, 255, 0.9)", fontWeight: "600", fontSize: "15px", marginBottom: "7px" },
-      ".Input": { border: "1.5px solid rgba(255, 255, 255, 0.14)", backgroundColor: "#161616", boxShadow: "none", padding: "14px 16px" },
-      ".Input:hover": { borderColor: "rgba(255, 255, 255, 0.4)" },
-      ".Input:focus": { borderColor: "#ffffff", backgroundColor: "#1c1c1c", boxShadow: "0 0 0 4px rgba(255, 255, 255, 0.12)" },
-      ".Input--invalid": { borderColor: "#ff8a80", boxShadow: "none" },
-      ".Error": { color: "#ff8a80", fontWeight: "600", fontSize: "14px" }
+      ".Label": { color: "#0d0d0d", fontWeight: "600", fontSize: "15px", marginBottom: "7px" },
+      ".Input": { border: "1.5px solid #bdbdbd", backgroundColor: "#ffffff", boxShadow: "none", padding: "14px 16px" },
+      ".Input:hover": { borderColor: "#7a7a7a" },
+      ".Input:focus": { borderColor: "#0d0d0d", backgroundColor: "#ffffff", boxShadow: "0 0 0 4px rgba(0, 0, 0, 0.1)" },
+      ".Input--invalid": { borderColor: "#b3261e", boxShadow: "none" },
+      ".Error": { color: "#b3261e", fontWeight: "600", fontSize: "14px" }
     }
   };
 
@@ -1794,9 +1988,8 @@
     else if (way === "scan") words = scanning() ? "Waiting for your payment" : "Show my QR code";
     else if (bankPay) words = isLinked() ? "Pay " + money(now) : "Continue with " + (bank && bank !== OTHER_BANK ? bank : "your bank");
     else if ((way === "card" || way === "ach") && !onPage && !preview()) words = "Continue to secure payment";
-    else if (way === "card") words = "Pay " + money(now) + (state.plan === "deposit" ? " deposit" : "");
+    else if (way === "card") words = "Pay " + money(now) + (state.plan === "deposit" && !isWeb() ? " deposit" : "");
     else if (way === "paypal") words = "Pay " + money(now) + " with PayPal";
-    else if (way === "transfer") words = "Get the bank details";
     else if (way === "paylater") words = "Book now, pay later";
     if (way === "scan" && scanning()) submitBtn.disabled = true;
     submitBtn.innerHTML = /^Pay /.test(words) && way !== "paypal" ? lockSvg + " " + words : esc(words) + " " + arrowSvg;
@@ -1822,6 +2015,7 @@
   }
 
   function finish(ref, token, paid) {
+    drop(DRAFT);
     pending = null;
     linked = null;
     clearTimeout(scanTimer);
@@ -1850,15 +2044,17 @@
     busy("");
     var text = err.message || "Something went wrong. Please try again.";
     // the bank said no: Stripe gives the reason, this adds what to do next
-    if (err.type === "card_error") text += " Nothing was charged. Try another card, or choose another way to pay.";
+    if (err.code === "payment_intent_authentication_failure") text = "Your bank's security check wasn't finished. Nothing was charged. Try again, or choose another way to pay.";
+    else if (err.type === "card_error") text += " Nothing was charged. Try another card, or choose another way to pay.";
     showError(PAY, text);
     if (err.code === "price_changed") {
       // look at the new prices first
       quote = null;
       quoteKey = "";
       api("catalog.php").then(function (d) { catalog = d; }).catch(function () {}).then(loadQuote).then(function () {
+        if (!quote) return;
         // the amount is part of the agreement, so a new one is signed again
-        if (step === PAY && mustSign() && !signed) { go(SIGN); showError(SIGN, (quote.total == null ? "Part of the price has to be confirmed first." : "The total changed to " + money(quote.total) + ".") + " Check it, then sign the agreement again."); }
+        if (step === PAY && mustSign() && !signed) { go(SIGN); showError(SIGN, "The total changed to " + money(quote.total) + ". Check it, then sign the agreement again."); }
       });
     }
     // a time that was just taken: reload the open times
@@ -1891,7 +2087,7 @@
   function placeOrder(way, inPage, scan) {
     var body = orderBody();
     body.payment = way;
-    body.plan = way === "invoice" || way === "paylater" ? "full" : state.plan;
+    body.plan = way === "paylater" || way === "contact" ? "full" : state.plan;
     body.expect = quote.total;
     body.in_page = inPage;
     if (scan) body.scan = true;
@@ -1906,7 +2102,7 @@
       if (paid) return null;
       if (key !== lastKey) { lastKey = key; requestId = uuid(); }
       body.request_id = requestId;
-      busy(scan ? "Making your QR code" : way === "invoice" || way === "paylater" || way === "transfer" || !priced() ? "Placing your order" : "Holding your time");
+      busy(scan ? "Making your QR code" : way === "paylater" || way === "contact" || !priced() || !state.timed ? "Placing your order" : "Holding your time");
       return post("book.php", body).then(function (res) {
         var p = { ref: res.ref, token: res.token, secret: res.client_secret, pi: res.client_secret ? res.client_secret.split("_secret_")[0] : "", amount: res.amount, key: key };
         if (res.redirect) {
@@ -1956,14 +2152,14 @@
   }
 
   function askPolicies() { askTicks(policyBoxes, function (msg) { showError(PAY, msg); }); }
-  policyBoxes.forEach(function (x) { x.addEventListener("change", function () { if (policiesOk()) showError(PAY, ""); updateSubmit(); }); });
+  policyBoxes.forEach(function (x) { x.addEventListener("change", function () { if (policiesOk()) showError(PAY, ""); updateSubmit(); drawScan(); autoScan(); }); });
   shutButton(submitBtn, function () { return quote && !working && !policiesOk(); }, askPolicies);
 
   // everything filled in and agreed to
   function canOrder() {
     if (working) return false;
     if (!checkPackage()) { go(1); return false; }
-    if (!checkTime()) { go(2); return false; }
+    if (!checkTime()) { go(TIME); return false; }
     if (!checkDetails()) { go(3); return false; }
     if (!quote) { showError(PAY, quoteError || "Your total is still loading. Try again in a moment."); return false; }
     if (mustSign() && !signed) { go(SIGN); showError(SIGN, "Sign the agreement first."); return false; }
@@ -1977,7 +2173,7 @@
     placeOrder(way, false).catch(failed);
   }
   function soonExpress(name) { // before they're connected: say so, or show how it goes on
-    if (!preview()) { expressNote.textContent = name + " isn't open yet. Choose another way to pay below."; return true; }
+    if (!preview()) { expressNote.textContent = name + " isn't open yet. Choose another way to pay."; return true; }
     if (canOrder()) tryOut(name === "PayPal" ? "paypal" : name);
     return true;
   }
@@ -1989,8 +2185,8 @@
 
   submitBtn.addEventListener("click", function () {
     var way = state.payment;
-    var soon = soonNote(way), other = soon && readyWay();
-    if (soon) return showError(PAY, soon + (other ? " Choose " + wayName(other.id) + " to place your order today." : ""));
+    var soon = soonNote(way);
+    if (soon) return showError(PAY, soon);
     if (!canOrder()) return;
     if (!way) return showError(PAY, "Choose how you'd like to pay.");
     if (openWay !== way) { openWay = way; drawPanels(); } // what's still missing may be inside
@@ -2048,8 +2244,16 @@
   each(root.querySelectorAll("[data-next]"), function (btn) {
     btn.addEventListener("click", function () {
       if (step === 1 && !checkPackage()) return;
-      if (step === 2 && !checkTime()) return;
-      if (step === 3 && !checkDetails()) return;
+      if (step === TIME && !checkTime()) return;
+      if (step === 3) {
+        if (!checkDetails()) return;
+        applyCoupon().then(function (ok) {
+          if (step !== 3) return;
+          if (ok) go(4);
+          else bringUp(couponSays);
+        });
+        return;
+      }
       if (step === SIGN && !checkSign()) return;
       go(step + 1);
     });
@@ -2072,8 +2276,8 @@
     var paid = params.get("paid") || "";
     var paypal = params.get("paypal") || "";
     var tries = 0, looks = 0, said = "";
-    var onPhone = params.get("pay") === "1"; // the QR code was scanned: go straight to the payment
     keep(null);
+    drop(DRAFT);
 
     function load() {
       api("booking.php?ref=" + encodeURIComponent(ref) + "&t=" + encodeURIComponent(token) + (paid ? "&paid=" + encodeURIComponent(paid) : "") + (paypal ? "&paypal=1" : ""))
@@ -2094,45 +2298,55 @@
       var inv = b.invoice;
       var st = b.payment_status;
       var again = params.get("cancelled") && b.due_now ? "Your payment wasn't finished, and nothing was charged. " : "";
-      var link = "Pay the other " + (b.due_now || "") + " before delivery. We email you the link.";
+      var dated = !!b.date; // an order without a date has no time to hold
+      var web = b.kind === "web", first = web && b.deposit && !b.deposit_paid; // a website's first payment
+      var link = web ? "The other " + (b.due_now || "") + " is due before your website goes live. We email you when it's time."
+        : "Pay the other " + (b.due_now || "") + " before delivery. We email you the link.";
       if (b.status === "cancelled") {
-        return ["This order was cancelled", st === "failed" ? "The payment didn't go through, so the time has been released." : "The time has been released.", "Cancelled", true];
+        return ["This order was cancelled", (st === "failed" ? "The payment didn't go through" + (dated ? ", so the time has been released." : ".") : dated ? "The time has been released." : "Questions? Contact us."), "Cancelled", true];
       }
       if (checking) return ["Confirming your payment", "This takes a few seconds.", "Pending", false];
-      if (onPhone && b.can_pay) return ["Opening your payment", "You pay " + (b.due_now || "") + " on Stripe's secure page.", "Pending", false];
       var billTo = b.email + (b.bill_email ? " and " + b.bill_email : "");
+      if (b.delivery && web) return ["Your website is live", "Open it below. Thank you for choosing us.", "Live", false];
       if (b.delivery) return ["Your media is ready", "Download it below." + (inv && inv.owed ? " Invoice " + inv.number + " is due by " + inv.due + "." : ""), inv && inv.state === "overdue" ? "Invoice overdue" : "Completed", !!inv && inv.state === "overdue"];
       if (b.status === "completed" && st === "paid") return ["This order is complete", "Thank you for choosing us.", "Completed", false];
       if (b.agreement && b.agreement.status === "to_sign") {
         return ["Sign your agreement", "Your total is " + b.total + ". Read both, sign, then tick the boxes." + (b.can_pay || b.pay_ways.length ? " Then you can pay." : ""), "Waiting for your signature", false];
       }
       if (b.can_pay) {
-        return ["Payment not finished", again + "Pay now to confirm your booking. We hold your time for a short while.", "Pending", true];
+        return ["Payment not finished", again + "Pay now to confirm your booking." + (dated ? " We hold your time for a short while." : ""), "Pending", true];
       }
+      if (st === "discuss") return ["You're booked", "Nothing to pay today. We will contact you shortly to discuss your project timeline and payment details. We emailed your confirmation to " + b.email + ".", "Pay later", false];
       if (st === "refunded") return ["This payment was refunded", "Your refund is on its way. Banks can take 5 to 10 business days.", "Refunded", true];
       if (st === "disputed") return ["This payment is being looked at", "Your bank is checking this payment. Questions? Contact us.", "Pending", true];
       if (st === "paid") return ["Payment received", "You're booked, thank you. We emailed your confirmation" + (inv ? " and paid invoice" : "") + " to " + b.email + ".", "Payment received", false];
       if (st === "processing") return ["You're booked, payment pending", "The payment can take up to 4 business days. We email you when it arrives.", "Pending", false];
       if (st === "awaiting_transfer" && b.transfer) return ["You're almost booked", "Send " + b.transfer.amount + " to the account below" + (b.transfer.by ? " by " + b.transfer.by : "") + ", with your payment reference. We emailed you these details too.", "Waiting for your transfer", false];
-      if (st === "expired") return ["We haven't received your transfer", b.pay_ways.length ? "Pay online now to keep your time. Already sent it? Contact us." : "Already sent it? Contact us to keep your time.", "Transfer not received", true];
+      if (st === "expired") return ["We haven't received your transfer", b.pay_ways.length ? "Pay online now to keep your " + (dated ? "time" : "order") + ". Already sent it? Contact us." : "Already sent it? Contact us to keep your " + (dated ? "time." : "order."), "Transfer not received", true];
       if (st === "failed") return ["Your payment didn't go through", "Nothing was taken. " + (b.pay_ways.length ? "Pay another way below to keep your booking." : "Contact us to keep your booking."), "Payment failed", true];
-      if (st === "deposit_paid" || (b.deposit && b.deposit_paid)) return ["Deposit received", again + "You're booked, thank you. " + link, "Deposit paid", false];
-      if (b.terms.request === "requested") return ["Net 30 request received", "Your time is held. We look at each request ourselves, then email your invoice to " + billTo + ".", "Pending", false];
-      if (b.total == null && !inv) return ["Order received", "We hold your time and email the final price to " + billTo + "." + (b.terms.later ? " Then you have " + b.terms.days + " days to pay." : " Payment is due then."), "Price to confirm", false];
+      if (b.rest_open) return [st === "deposit_paid" ? "First payment received" : "You're booked", again + (st === "deposit_paid" ? "You're booked, thank you. " : "") + link, "Booked", false];
+      if (web && b.due_now && inv && b.paid_total !== "$0.00" && !first && inv.state !== "overdue") {
+        return ["Your website is ready", again + "Pay the last " + b.due_now + " and we put it live. " + (b.pay_ways.length ? "You can pay below." : "Call or email us to pay."), "Payment due", false];
+      }
+      if (!web && (st === "deposit_paid" || (b.deposit && b.deposit_paid))) return ["Deposit received", again + "You're booked, thank you. " + link, "Deposit paid", false];
+      if (b.terms.request === "requested") return ["Net 30 request received", (dated ? "Your time is held. " : "") + "We look at each request ourselves, then email your invoice to " + billTo + ".", "Pending", false];
+      if (b.total == null && !inv) return ["Order received", (dated ? "We hold your time and email" : "We email") + " the final price to " + billTo + "." + (b.terms.later ? " Then you have " + b.terms.days + " days to pay." : " Payment is due then."), "Price to confirm", false];
       if (inv && inv.state === "overdue") return ["Your invoice is overdue", "Invoice " + inv.number + " was due on " + inv.due + ". " + (b.pay_ways.length ? "Pay it online below." : "Please pay it now, or contact us."), "Overdue", true];
       if (inv) {
         var atBooking = inv.due === inv.issued, held = b.status === "pending";
         var due = !atBooking ? (b.pay_ways.length ? (b.terms.later ? "Pay it online any time up to " : "Pay it online now, or any time before ") + inv.due + "." : "It's due by " + inv.due + ".")
-          : "Payment is due now" + (b.pay_ways.length ? ". Pay it online below." : b.pay_note ? "." : ". We contact you to take it.");
+          : (first ? "Your first payment of " + b.due_now : "Payment") + " is due now" + (b.pay_ways.length ? ". Pay it online below." : b.pay_note ? "." : ". Call or email us to pay.");
         return [held ? "Order received" : "You're booked", again + (inv.sent ? "Invoice " + inv.number + " was emailed to " + billTo + ". " : "Your invoice " + inv.number + " is below. ") +
           due + (held ? " Your booking is confirmed once it's paid." : ""), b.terms.later ? "Pay by " + inv.due : atBooking ? "Payment due" : "Invoice sent", false];
       }
-      if (b.status === "pending") return [b.agreement && b.agreement.status !== "to_sign" ? "Agreement signed" : "Order received", again + "We hold your time and email your invoice to " + billTo + "." + (b.terms.later ? " You have " + b.terms.days + " days to pay." : " Your booking is confirmed once it's paid."), "Invoice to follow", false];
+      if (b.status === "pending") return [b.agreement && b.agreement.status !== "to_sign" ? "Agreement signed" : "Order received", again + (dated ? "We hold your time and email" : "We email") + " your invoice to " + billTo + "." + (b.terms.later ? " You have " + b.terms.days + " days to pay." : " Your booking is confirmed once it's paid."), "Invoice to follow", false];
       return ["You're booked", "We emailed your confirmation to " + b.email + ". Your invoice is next.", "Pending", false];
     }
 
     function draw(b) {
-      var inv = b.invoice;
+      var inv = b.invoice, web = b.kind === "web";
+      setKind(web ? "web" : "shoot");
+      state.timed = !!b.date;
       // back from Stripe's page after paying an invoice: Stripe may need a few seconds to report it
       var paying = paid.indexOf("cs_") === 0 && b.due_now && ["processing", "refunded", "disputed", "failed"].indexOf(b.payment_status) < 0;
       var checking = b.status !== "cancelled" && (((paid || paypal) && b.can_pay) || paying) && tries < 5;
@@ -2156,7 +2370,7 @@
       }
       html += '<div class="order-review"><h3>Your order</h3><dl>';
       [["Order number", b.ref], ["Service", b.service + (b.package ? "\n" + b.package + (b.size ? ", " + b.size : "") : "")],
-        ["Date and time", b.date + "\n" + b.time + " Eastern Time"], ["Address", b.address], [b.terms.later ? "Payment" : "Paying by", b.pay_wish ? b.pay_wish.charAt(0).toUpperCase() + b.pay_wish.slice(1) + ", once the price is final" : b.payment_way]].concat(sign ? [["Agreement", sign.label]] : []).forEach(function (r) {
+        b.date ? [web ? "First meeting" : "Date and time", b.date + "\n" + b.time + " Eastern Time" + (b.meeting ? "\n" + b.meeting.say : "")] : [web ? "First meeting" : "Dates", b.plan], [web ? "Business address" : "Address", b.address], [b.terms.later || b.payment_method === "contact" ? "Payment" : "Paying by", b.pay_wish ? b.pay_wish.charAt(0).toUpperCase() + b.pay_wish.slice(1) + ", once the price is final" : b.payment_way]].concat(sign ? [["Agreement", sign.label]] : []).forEach(function (r) {
         html += "<div><dt>" + r[0] + "</dt><dd>" + esc(r[1]) + "</dd></div>";
       });
       html += '</dl><h3 class="review-price-title">Price</h3><dl class="review-price">';
@@ -2164,17 +2378,17 @@
         html += "<div><dt>" + esc(i.label) + "</dt><dd>" + (i.amount === "To be confirmed" ? '<span class="tbc">To be confirmed</span>' : esc(i.amount)) + "</dd></div>";
       });
       html += '<div class="review-total"><dt>Total</dt><dd>' + esc(b.total || "To be confirmed") + "</dd></div>";
-      if (b.deposit) html += "<div><dt>Deposit" + (b.deposit_paid ? ", paid" : "") + " (not refundable)</dt><dd>" + esc(b.deposit) + "</dd></div>";
-      if (b.paid_total !== "$0.00" && b.due_now) html += "<div><dt>Still to pay before delivery</dt><dd>" + esc(b.due_now) + "</dd></div>";
+      if (b.deposit) html += "<div><dt>" + (web ? "First payment" : "Deposit") + (b.deposit_paid ? ", paid" : "") + (web ? "" : " (not refundable)") + "</dt><dd>" + esc(b.deposit) + "</dd></div>";
+      if (b.paid_total !== "$0.00" && b.due_now) html += "<div><dt>Still to pay before " + (web ? "launch" : "delivery") + "</dt><dd>" + esc(b.due_now) + "</dd></div>";
       html += "</dl>";
       if (inv) {
         html += '<h3 class="review-price-title">Invoice</h3><dl class="review-price invoice-facts">' +
           "<div><dt>Number</dt><dd>" + esc(inv.number) + "</dd></div>" +
           "<div><dt>Issued</dt><dd>" + esc(inv.issued) + "</dd></div>" +
-          (inv.state === "paid" ? "" : "<div><dt>Due</dt><dd>" + (inv.due === inv.issued ? "At booking" : esc(inv.due) + (b.terms.net30 ? ", Net 30" : "")) + "</dd></div>") +
-          "<div><dt>Status</dt><dd>" + esc(b.payment_status === "processing" ? "Payment on its way" : inv.state === "open" ? "Waiting for payment" : inv.state_label) + "</dd></div>" +
+          (inv.state === "paid" ? "" : "<div><dt>Due</dt><dd>" + (web && b.deposit ? (b.deposit_paid ? esc(b.rest_open ? "Before launch" : inv.due) : "First payment now, the rest before launch") : inv.due === inv.issued ? "At booking" : esc(inv.due) + (b.terms.net30 ? ", Net 30" : "")) + "</dd></div>") +
+          "<div><dt>Status</dt><dd>" + esc(b.payment_status === "processing" ? "Payment on its way" : inv.state === "open" && !b.rest_open ? "Waiting for payment" : inv.state_label) + "</dd></div>" +
           (inv.paid !== "$0.00" ? "<div><dt>Paid</dt><dd>" + esc(inv.paid) + "</dd></div>" : "") +
-          '<div class="review-total"><dt>' + (inv.owed ? "Amount due" : "Paid in full") + "</dt><dd>" + esc(inv.balance) + "</dd></div></dl>";
+          '<div class="review-total"><dt>' + (inv.owed ? (web ? "Still to pay" : "Amount due") : "Paid in full") + "</dt><dd>" + esc(inv.balance) + "</dd></div></dl>";
         if (b.pay_note) html += '<p class="review-note pay-note">' + esc(b.pay_note) + "</p>";
       }
       box.innerHTML = html + "</div>";
@@ -2183,14 +2397,14 @@
       var a = "";
       if (!checking) {
         var media = /^https:\/\//.test(b.delivery || "");
-        if (media) a += '<a class="btn btn-white" href="' + esc(b.delivery) + '" target="_blank" rel="noopener">Download your media<span class="visually-hidden">, opens in a new tab</span></a>';
+        if (media) a += '<a class="btn btn-white" href="' + esc(b.delivery) + '">' + (web ? "Open your website" : "Download your media") + "</a>";
         (toSign ? [] : b.pay_ways).forEach(function (way, i) { // signed first, then paid
           a += '<button type="button" class="btn ' + (i || media ? "btn-line" : "btn-white") + '" data-pay-again="' + way + '">' +
-            (way === "card" ? "Pay " + esc(b.due_now) + (b.pay_bank ? " by card or bank" : " by card") : way === "paypal" ? "Pay with PayPal" : "Contact me to pay") + "</button>";
+            (way === "card" ? "Pay " + esc(b.due_now) + (b.pay_bank ? " by card or bank" : " by card") : "Pay with PayPal") + "</button>";
         });
-        if (sign && sign.pdf) a += '<a class="btn btn-line" href="' + esc(sign.pdf) + '" target="_blank" rel="noopener">View your agreement<span class="visually-hidden">, opens in a new tab</span></a>';
-        if (inv) a += '<a class="btn btn-line" href="' + esc(inv.pdf) + '" target="_blank" rel="noopener">Invoice PDF<span class="visually-hidden">, opens in a new tab</span></a>';
-        a += '<a class="btn btn-line" href="order.html">' + (b.status === "cancelled" ? "Choose a new time" : "Place another order") + "</a>";
+        if (sign && sign.pdf) a += '<a class="btn btn-line" href="' + esc(sign.pdf) + '">View your agreement</a>';
+        if (inv) a += '<a class="btn btn-line" href="' + esc(inv.pdf) + '">Invoice PDF</a>';
+        a += '<a class="btn btn-line" href="order.html">' + (b.status === "cancelled" ? (b.date ? "Choose a new time" : "Place a new order") : "Place another order") + "</a>";
       }
       actions.innerHTML = a;
       each(actions.querySelectorAll("[data-pay-again]"), function (btn) {
@@ -2198,13 +2412,6 @@
       });
       if (!checking && said !== w[0]) say(w[0] + ". " + w[1]);
       if (!checking) said = w[0];
-      var go = onPhone && b.can_pay && actions.querySelector('[data-pay-again="card"]');
-      if (onPhone && !checking) { // once: coming back from the payment page doesn't open it again
-        onPhone = false;
-        params.delete("pay");
-        history.replaceState(null, "", "order.html?" + params.toString());
-      }
-      if (go) payAgain("card", go);
     }
 
     // an order signed after it was placed: the same sheet, on the order's own page
@@ -2213,7 +2420,7 @@
     var signBtn = signBox.querySelector("[data-done-sign-send]");
     var signWords = signBtn.innerHTML;
     var signing = null; // the order on the sheet
-    var signFail = function (msg) { signErr.textContent = msg || ""; signErr.hidden = !msg; };
+    signFail = function (msg) { signErr.textContent = msg || ""; signErr.hidden = !msg; };
     function drawToSign(b) {
       signBox.hidden = !b;
       placed = b && { ref: ref, t: token, page: b.agreement.page };
@@ -2225,6 +2432,7 @@
       if (signing && keyOf(signing.agreement.page.facts) !== keyOf(b.agreement.page.facts)) { pad.clear(); untick(); }
       var first = !signing;
       signing = b;
+      if (first) backToSign(ref);
       drawSignBtn();
       if (first && params.get("sign") === "1") setTimeout(function () { signBox.scrollIntoView({ behavior: behavior, block: "start" }); }, 80);
     }
@@ -2240,6 +2448,7 @@
       signBtn.innerHTML = '<span class="spin" aria-hidden="true"></span> Signing';
       post("sign.php", { ref: ref, t: token, sign: s, seen: signing.agreement.page.facts }).then(function (d) {
         params.delete("sign");
+        drop(SIGNING);
         history.replaceState(null, "", "order.html?" + params.toString());
         draw(d.booking);
         say("Signed. Thank you.");
@@ -2255,7 +2464,7 @@
       var all = actions.querySelectorAll("button");
       each(all, function (x) { x.disabled = true; });
       btn.setAttribute("aria-busy", "true");
-      btn.innerHTML = '<span class="spin" aria-hidden="true"></span> ' + (method === "invoice" ? "One moment" : "Opening secure payment");
+      btn.innerHTML = '<span class="spin" aria-hidden="true"></span> ' + "Opening secure payment";
       error.hidden = true;
       post("pay.php", { ref: ref, t: token, method: method })
         .then(function (res) {
@@ -2280,109 +2489,6 @@
     doneEl.focus({ preventScroll: true });
   }
 
-  /* ---------- web development: a project request, not a booked shoot ----------
-     Websites aren't booked by time slot or paid up front. Its tile opens a short form:
-     a starting package, contact and project details. The request goes to the admin's
-     inquiries (api/contact.php), like a contact form message. */
-  var webTile = root.querySelector('[data-project="web"]');
-  var webBox = document.querySelector("[data-web]");
-  var webDone = document.querySelector("[data-web-done]");
-  var webForm = webBox && webBox.querySelector("[data-web-form]");
-  var webError = webBox && webBox.querySelector("[data-web-error]");
-  var webSend = webBox && webBox.querySelector("[data-web-send]");
-
-  function webShow(on) {
-    progress.hidden = on;
-    root.hidden = on;
-    webBox.hidden = !on;
-    place(on || step > 0 ? "steps" : "start");
-    wizard.setAttribute("data-drone-away", on || step > 0 ? "on" : "off");
-    webDone.hidden = true;
-    if (!on) {
-      webTile.setAttribute("aria-pressed", "false");
-      tiles.forEach(function (t) { t.setAttribute("aria-pressed", t.getAttribute("data-service") === state.service ? "true" : "false"); });
-      missions.classList.toggle("has-choice", !!state.service);
-    }
-    wizard.scrollIntoView({ behavior: behavior, block: "start" });
-    var h = (on ? webBox : stepEls[step]).querySelector("h2");
-    if (h) h.focus({ preventScroll: true });
-  }
-
-  function webChoose(delay) {
-    tiles.forEach(function (t) { t.setAttribute("aria-pressed", "false"); });
-    webTile.setAttribute("aria-pressed", "true");
-    missions.classList.add("has-choice");
-    // from the pricing page the package arrives as "Web development, Stand Out"
-    var want = wantPackage.replace(/^web development,\s*/, "");
-    each(webForm.querySelectorAll('input[name="package"]'), function (i) {
-      if (want && i.value.toLowerCase() === want) i.checked = true;
-    });
-    setTimeout(function () { webShow(true); }, delay || (reduceMotion ? 150 : 520));
-  }
-
-  if (webTile && webBox && webDone) {
-    webTile.addEventListener("click", function () { webChoose(); });
-    each(document.querySelectorAll("[data-web-change]"), function (b) {
-      b.addEventListener("click", function () { webShow(false); });
-    });
-    webForm.addEventListener("submit", function (e) { e.preventDefault(); });
-    webForm.addEventListener("change", function (e) {
-      if (e.target.name === "package") webError.hidden = true;
-    });
-    webForm.addEventListener("blur", function (e) {
-      if (e.target.getAttribute && e.target.getAttribute("aria-invalid")) validateField(e.target);
-    }, true);
-
-    webSend.addEventListener("click", function () {
-      var chosen = webForm.querySelector('input[name="package"]:checked');
-      var firstBad = null;
-      each(webForm.querySelectorAll("[required]"), function (input) {
-        if (!validateField(input) && !firstBad) firstBad = input;
-      });
-      webError.hidden = true;
-      if (!chosen) {
-        webError.textContent = "Choose a starting package.";
-        webError.hidden = false;
-        webForm.querySelector('input[name="package"]').focus();
-        return;
-      }
-      if (firstBad) { firstBad.focus(); return; }
-
-      var f = webForm.elements;
-      var val = function (name) { return f[name].value.trim(); };
-      var lines = ["Package: " + chosen.value + " (starting at " + chosen.getAttribute("data-price") + ")"];
-      if (val("company")) lines.push("Business: " + val("company"));
-      if (val("site")) lines.push("Current website: " + val("site"));
-      lines.push("", "Project details:", val("details") || "Not given");
-      var data = new FormData();
-      data.append("name", val("name"));
-      data.append("email", val("email"));
-      data.append("phone", val("phone"));
-      data.append("service", "Web development");
-      data.append("message", lines.join("\n"));
-      data.append("website", f.website.value);
-
-      var label = webSend.innerHTML;
-      webSend.disabled = true;
-      webSend.textContent = "Sending";
-      api("contact.php", { method: "POST", body: data, headers: { Accept: "application/json" } })
-        .then(function () {
-          webBox.hidden = true;
-          webDone.querySelector("[data-web-done-lede]").textContent = "Thanks, " + val("name").split(/\s+/)[0] +
-            ". We'll email you within one business day about the " + chosen.value + " package.";
-          webDone.hidden = false;
-          place("done");
-          webDone.focus({ preventScroll: true });
-          wizard.scrollIntoView({ behavior: "instant", block: "start" }); // the page just got much shorter: a smooth scroll would be cut off
-        })
-        .catch(function (err) {
-          webError.textContent = err.message + " You can also email media@completedroneimagery.com.";
-          webError.hidden = false;
-        })
-        .then(function () { webSend.disabled = false; webSend.innerHTML = label; });
-    });
-  }
-
   // "Place an order" in the menu of this page: to the form, without losing what is filled in
   each(document.querySelectorAll('a[href="order.html"]'), function (a) {
     a.addEventListener("click", function (e) {
@@ -2392,10 +2498,99 @@
     });
   });
 
+  /* ---------- coming back to an order ----------
+     Every link opens in this same tab: a document, the contact page, a photo. What was
+     filled in is kept in this tab only, for two hours, and it's here again with the back
+     button or when the order page is opened again. Prices, times and the coupon are asked
+     for again, and the signature only stays on exactly the details it was given for. */
+  var DRAFT = "cdi-order-draft", SIGNING = "cdi-sign-draft", DRAFT_FOR = 7200000;
+  function read(key) {
+    try { return JSON.parse(sessionStorage.getItem(key) || "null"); } catch (e) { return null; } // storage is off
+  }
+  function write(key, value) {
+    try { sessionStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage is off or full: nothing is kept */ }
+  }
+  function drop(key) {
+    try { sessionStorage.removeItem(key); } catch (e) { /* storage is off */ }
+  }
+  function ticked() { return agreeBoxes.filter(isTicked).map(function (x) { return x.getAttribute("data-agree"); }); }
+  function signature() { return { pad: pad.keep(), title: signTitle.value, agree: ticked() }; }
+  function putSignature(s) {
+    signTitle.value = s.title || "";
+    pad.back(s.pad);
+    agreeBoxes.forEach(function (x) { x.checked = (s.agree || []).indexOf(x.getAttribute("data-agree")) > -1; });
+  }
+  function leaving() {
+    if (placed) return write(SIGNING, { ref: placed.ref, sign: signature() });
+    if (root.hidden || !state.service) return;
+    var fields = {};
+    each(form.elements, function (x) { if (x.id && x.type !== "radio") fields[x.id] = x.value; });
+    write(DRAFT, { at: Date.now(), step: step, reached: reached, state: state, fields: fields, signKey: signKey, sign: signature(),
+      policies: policyBoxes.filter(isTicked).map(function (x) { return x.getAttribute("data-policy"); }), company: laterCompany.value });
+  }
+  window.addEventListener("pagehide", leaving);
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") leaving(); }); // a phone may close the page without a word
+
+  // the signature on the page of an order that is already placed
+  function backToSign(ref) {
+    var was = read(SIGNING);
+    if (was && was.ref === ref && was.sign) { putSignature(was.sign); drawInk(); }
+  }
+
+  function backToOrder(d) {
+    ready.then(function () {
+      var was = d.state || {};
+      var tile = tiles.filter(function (t) { return t.getAttribute("data-service") === was.service && !t.closest("li").hidden; })[0];
+      if (!catalog || !tile) return;
+      wantPackage = ""; // the choice made after it counts
+      pickService(tile);
+      Object.keys(d.fields || {}).forEach(function (id) { var x = document.getElementById(id); if (x) x.value = d.fields[id]; });
+      state.meeting = was.meeting === "video" ? "video" : "phone";
+      each(root.querySelectorAll('input[name="meeting"]'), function (x) { x.checked = x.value === state.meeting; });
+      laterCompany.value = d.company || "";
+      var found = was.pkg ? findPackage(was.pkg) : null, to = Math.min(d.step || 0, PAY);
+      if (found && found.cat.service === state.service) {
+        state.pkg = was.pkg;
+        state.size = was.size != null && found.cat.sizes[was.size] ? was.size : null;
+        state.addons = (was.addons || []).filter(function (id) { return !isIncluded(found.pkg, id) && extrasOf(found.cat).some(function (a) { return a.id === id; }); });
+        state.monthly = !!was.monthly;
+        state.coupon = was.coupon || null;
+        state.plan = was.plan === "deposit" ? "deposit" : "full";
+        state.payment = was.payment || null;
+        drawPackages();
+      } else to = Math.min(to, 1);
+      if (to > 1 && !checkPackage()) to = 1;
+      reached = Math.max(to, Math.min(d.reached || 0, 3));
+      var day = state.timed && to > 1 ? was.date : null;
+      return (day ? loadMonth(day.slice(0, 7)).then(function (info) {
+        month = day.slice(0, 7);
+        if (!info.days[day]) { state.date = state.time = null; } // booked by someone else meanwhile
+        else { state.date = day; state.time = info.days[day].indexOf(was.time) > -1 ? was.time : null; }
+        showMonth(month);
+        if (!state.date) drawTimes();
+      }).catch(function () { month = null; }) : Promise.resolve()).then(function () {
+        if (to > TIME && state.timed && !state.time) to = reached = TIME;
+        if (to < SIGN) return to;
+        if (d.sign) putSignature(d.sign);
+        signKey = d.signKey || "";
+        return loadQuote().then(function () { return to; });
+      }).then(function (to) {
+        still = true;
+        go(Math.min(to, SIGN));
+        if (to === PAY && quote && checkSign()) {
+          policyBoxes.forEach(function (x) { x.checked = (d.policies || []).indexOf(x.getAttribute("data-policy")) > -1; });
+          go(PAY);
+          updateSubmit();
+        }
+        still = false;
+        wizard.scrollIntoView({ behavior: "auto", block: "start" });
+      });
+    });
+  }
+
   /* ---------- arriving with a service, a package or a booking ---------- */
   function fromHash() {
     var slug = window.location.hash.replace("#", "").replace(/[^a-z-]/g, "");
-    if (slug === "web-development" && webTile && webBox) { webChoose(1); return; }
     var tile = tiles.filter(function (t) { return t.getAttribute("data-service") === slug; })[0];
     if (tile) choose(tile, 1);
   }
@@ -2410,13 +2605,15 @@
     return;
   }
   // left in the middle of paying, then came back: free that order's time
-  try {
-    var open = JSON.parse(sessionStorage.getItem("cdi-open-order") || "null");
-    if (open) { pending = { ref: open.ref, token: open.token, pi: "", key: "" }; dropPending().catch(function () {}); }
-  } catch (e) { /* storage is off */ }
-  if (window.location.hash && "scrollRestoration" in history) history.scrollRestoration = "manual";
+  var open = read("cdi-open-order"), freed = Promise.resolve(false);
+  if (open) { pending = { ref: open.ref, token: open.token, pi: "", key: "" }; freed = dropPending().catch(function () { return false; }); }
+  // a link to a service starts a new order, unless the customer came back to this page
+  var came = (window.performance && performance.getEntriesByType && performance.getEntriesByType("navigation")[0] || {}).type;
+  var draft = came === "back_forward" || came === "reload" || !window.location.hash ? read(DRAFT) : null;
+  if (draft && !(Date.now() - draft.at < DRAFT_FOR)) draft = null;
+  if ((window.location.hash || draft) && "scrollRestoration" in history) history.scrollRestoration = "manual";
   drawProgress();
-  ready.then(drawAreas);
-  fromHash();
+  if (draft) freed.then(function (paid) { if (!paid) backToOrder(draft); });
+  else fromHash();
   window.addEventListener("hashchange", fromHash);
 })();
