@@ -23,11 +23,15 @@
   var CHECK = '<svg aria-hidden="true"><use href="#i-check"/></svg>';
 
   function card(p, c) {
+    var web = c.service === "web-development"; // starting prices, and optional maintenance
     var sized = c.sizes.length && p.tiers;
-    var cls = "price-card" + (sized ? " has-rates" : "") + (p.dark ? " is-dark" : "");
+    var cls = "price-card" + (sized ? " has-rates" : "");
     var first = sized ? p.tiers[0] : p.price;
     var out = '<article class="' + cls + '" data-package="' + esc(p.name) + '"><h3>' + esc(p.title) + "</h3>";
-    out += sized
+    out += web
+      ? '<div class="price-block"><p class="price">' + (p.starting && first != null ? '<span class="price-from">Starting at</span> ' : "") + amount(first) + "</p>" +
+        (p.monthly != null ? '<p class="price-for">Optional monthly maintenance from ' + dollars(p.monthly) + "</p>" : "") + "</div>"
+      : sized
       ? '<div class="price-block"><p class="price">' + amount(first) + '</p><p class="price-for">' + esc(c.sizes[0]) + "</p></div>"
       : '<p class="price">' + amount(first) + "</p>";
     if (p.bullets.length) {
@@ -40,9 +44,18 @@
       c.sizes.forEach(function (s, i) { out += rate(esc(s), p.tiers[i], ' data-size="' + i + '"' + (i === 0 ? ' class="is-on"' : "")); });
       out += "</ul>";
     }
-    out += '<a class="btn ' + (p.dark ? "btn-white" : "btn-black") + '" href="order.html#' + esc(c.service) + '">' + (first == null ? "Book online" : "Order now") +
+    out += '<a class="btn btn-black" href="order.html#' + esc(c.service) + '">' + (web ? "Start a project" : first == null ? "Book online" : "Order now") +
       '<span class="visually-hidden">: ' + esc(p.name) + "</span></a></article>";
     return out;
+  }
+
+  // add ons a package already has, in one sentence above the list
+  function inside(c) {
+    return c.packages.map(function (p) {
+      var names = c.addons.filter(function (a) { return (p.included || []).indexOf(a.id) > -1; }).map(function (a) { return esc(a.name); });
+      if (!names.length) return "";
+      return '<p class="addons-note">' + (names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] + " are" : names[0] + " is") + " already included in the " + esc(p.title) + ".</p>";
+    }).join("");
   }
 
   function panel(c) {
@@ -59,19 +72,19 @@
     out += '<div class="price-grid cols-' + (c.cols === 3 ? 3 : 2) + '">';
     c.packages.forEach(function (p) { out += card(p, c); });
     if (quoteOnly) {
-      out += '<article class="price-card is-dark" data-package="' + esc(c.title) + ' quote"><h3>Need a quote first?</h3><p class="price"><span class="price-soon">Free quote</span></p>' +
+      out += '<article class="price-card" data-package="' + esc(c.title) + ' quote"><h3>Need a quote first?</h3><p class="price"><span class="price-soon">Free quote</span></p>' +
         '<ul class="price-list"><li>' + CHECK + "<span>Tell us about your " + (c.service === "food" ? "menu" : "project") + " and location</span></li><li>" + CHECK + "<span>We reply by email, Monday to Saturday</span></li></ul>" +
-        '<a class="btn btn-white" href="contact.html">Ask for a quote<span class="visually-hidden">: ' + esc(c.title) + "</span></a></article>";
+        '<a class="btn btn-black" href="contact.html">Ask for a quote<span class="visually-hidden">: ' + esc(c.title) + "</span></a></article>";
     }
     out += "</div>";
     if (c.note) {
       out += '<div class="price-custom"><div><h3>' + esc(c.note.title) + "</h3>" + (c.note.text ? "<p>" + esc(c.note.text) + "</p>" : "") +
-        '</div><a class="btn btn-line" href="contact.html">Contact us</a></div>';
+        '</div><a class="btn btn-line" href="contact.html">' + (c.note.text ? "Contact us" : "Schedule a discovery call") + "</a></div>";
     }
     if (c.addons.length) {
       var flat = c.addons.filter(function (a) { return !a.tiers; });
       var tiered = c.addons.filter(function (a) { return a.tiers && c.sizes.length; });
-      out += '<div class="addons" id="' + (c.slug === "real-estate" ? "add-ons" : esc(c.slug) + "-add-ons") + '"><h3>' + esc(c.title.replace(/ Media$/, "")) + ' Add Ons</h3><div class="addon-cols">';
+      out += '<div class="addons" id="' + (c.slug === "real-estate" ? "add-ons" : esc(c.slug) + "-add-ons") + '"><h3>' + esc(c.title.replace(/ Media$/, "")) + ' Add Ons</h3>' + inside(c) + '<div class="addon-cols">';
       if (flat.length) {
         out += '<ul class="rates">';
         flat.forEach(function (a) { out += rate(esc(a.name) + (a.note ? " <small>" + esc(a.note) + "</small>" : ""), a.price); });
@@ -97,8 +110,6 @@
     var panels = root.querySelector(".price-panels");
     var list = root.querySelector(".price-nav ul");
     if (!panels || !list) return;
-    // panels marked data-keep (web development) aren't in the booking system: keep them after the rest
-    var keep = Array.prototype.slice.call(root.querySelectorAll("[data-keep]"));
     // extras that aren't prices (data-extra="category") go back under that category's packages
     var extra = Array.prototype.slice.call(root.querySelectorAll("[data-extra]"));
     panels.innerHTML = cats.map(panel).join("");
@@ -107,7 +118,6 @@
       if (home && home.querySelector(".price-grid")) home.querySelector(".price-grid").insertAdjacentElement("afterend", el);
     });
     list.innerHTML = cats.map(function (c) { return '<li><a href="#' + esc(c.slug) + '">' + esc(c.title) + "</a></li>"; }).join("");
-    keep.forEach(function (el) { (el.tagName === "LI" ? list : panels).appendChild(el); });
   }
 
   // Wait at most 2.5 seconds; after that the prices already in the page stay.
@@ -115,7 +125,7 @@
     var late = false;
     var timer = setTimeout(function () { late = true; resolve(); }, 2500);
     var base = ((document.querySelector('meta[name="cdi-api"]') || {}).content || "").replace(/\/?$/, "/").replace(/^\/$/, "");
-    fetch(base + "api/catalog.php", { headers: { Accept: "application/json" } })
+    fetch(base + "api/catalog.php?web=1", { headers: { Accept: "application/json" } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) { if (data && data.ok && !late) draw(data); })
       .catch(function () {})

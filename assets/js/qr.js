@@ -1,12 +1,15 @@
 /* Makes a QR code as an SVG picture, here in the browser: nothing is sent anywhere.
-   window.cdiQr("https://...") returns the SVG's code. Text up to about 280 letters,
-   with medium error correction (15% of the code can be covered or dirty). ISO 18004. */
+   window.cdiQr("https://...") returns the SVG's code. Text up to about 850 letters. Short
+   texts get medium error correction (15% of the code can be covered or dirty); long ones,
+   like Stripe's payment pages, get low (7%), so the squares stay big enough for a phone's
+   camera. ISO 18004. */
 (function () {
   "use strict";
 
-  // error correction level M, for versions 1 to 13: bytes per block, and blocks
-  var EC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22];
-  var BLOCKS = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9];
+  // for versions 1 to 20: bytes per block, and blocks. Medium up to version 9, then low
+  var MEDIUM = 9;
+  var EC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28];
+  var BLOCKS = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8];
 
   function rawBits(v) {
     var n = (16 * v + 128) * v + 64;
@@ -110,7 +113,7 @@
       }
     }
     var format = function (mask) {
-      var data = mask, r = data; // level M is 00
+      var data = (v > MEDIUM ? 8 : 0) | mask, r = data; // level M is 00, L is 01
       for (var k = 0; k < 10; k++) r = (r << 1) ^ ((r >>> 9) * 0x537);
       var f = ((data << 10) | r) ^ 0x5412;
       var bit = function (k) { return (f >>> k) & 1; };

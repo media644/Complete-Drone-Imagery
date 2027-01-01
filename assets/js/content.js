@@ -73,7 +73,7 @@
     img.loading = "lazy";
     // the files that came with the site have a picture of their first page
     var own = /^assets\/docs\/([\w-]+)\.pdf$/.exec(d.url);
-    if (own) img.src = "assets/docs/preview/" + own[1] + ".jpg";
+    if (own) img.src = "assets/docs/preview/" + own[1] + ".jpg?v=2"; // v: these pictures are kept a month by browsers
     else {
       sheet.classList.add("doc-blank");
       img.src = "assets/img/logo.png";
@@ -90,10 +90,8 @@
     var row = make("div", "btn-row"), word = d.type === "word", get = make("a", "btn " + (word ? "btn-black" : "btn-line"), "Download");
     if (!word) { // browsers show a PDF; a Word file can only be downloaded
       var view = make("a", "btn btn-black", "View");
-      view.href = href;
-      view.target = "_blank";
-      view.rel = "noopener";
-      view.appendChild(make("span", "visually-hidden", " " + d.title + ", opens in a new tab"));
+      view.href = own && own[1] === "Privacy-Policy" ? "privacy.html" : href; // the policy has a page of its own
+      view.appendChild(make("span", "visually-hidden", " " + d.title));
       row.appendChild(view);
     }
     get.href = own ? href : href + (href.indexOf("?") < 0 ? "?" : "&") + "dl=1";
@@ -126,6 +124,7 @@
       }
       groups["g" + name].appendChild(card(d));
     });
+    Array.prototype.forEach.call(list.querySelectorAll(".docs"), function (ul) { ul.classList.toggle("docs-many", ul.children.length > 4); });
   }
 
   function show(data) {

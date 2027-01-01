@@ -143,7 +143,7 @@
     ".price-card", ".addons", ".price-custom"
   ].join(",");
   var TEXT = "h1, h2, h3, p, dd, .chips li, .ticks li";
-  var SMALL = "a:not(.work-card):not(.svc-media):not(.stack-media), button, summary, label, input, textarea, select";
+  var SMALL = "a:not(.work-open):not(.svc-media):not(.stack-media), button, summary, label, input, textarea, select";
 
   var glow = document.createElement("div");
   var shade = document.createElement("div");
