@@ -23,7 +23,7 @@
     ".who-head", ".stat", ".statement-title", ".statement-intro", ".brings > li",
     ".statement-body", ".statement-close", ".services-head", ".stack-text", ".stack-media",
     ".work-head", ".compare-head", ".vs-card", ".section-head", ".steps > li",
-    ".faq-side", ".faq-list details", ".takeoff .wrap > *",
+    ".faq-side", ".faq-list details", ".faq-main > .ask-card", ".takeoff .wrap > *",
     // services, about, resources, contact, order, portfolio
     ".svc-detail > *", ".band", ".facts > div", ".approach > *", ".value",
     ".story > *", ".photo-strip > *", ".contact-side", ".contact-layout .form",

@@ -113,7 +113,7 @@
     // extras that aren't prices (data-extra="category") go back under that category's packages
     var extra = Array.prototype.slice.call(root.querySelectorAll("[data-extra]"));
     panels.innerHTML = cats.map(panel).join("");
-    extra.forEach(function (el) {
+    extra.reverse().forEach(function (el) { // from the last one, so that they stay in the order of the page
       var home = document.getElementById(el.getAttribute("data-extra"));
       if (home && home.querySelector(".price-grid")) home.querySelector(".price-grid").insertAdjacentElement("afterend", el);
     });
