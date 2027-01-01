@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/michroma-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/css/styles.css?v=192ff204">
+  <link rel="stylesheet" href="assets/css/styles.css?v=62e1eb81">
   <script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}, "integrity": {"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js": "sha256-PmkKx9GAsKrfCJG+o57sZD4p4tPnXJmxholRhmX2m6Y=", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js": "sha256-4h9Bt+8gFvKYSl0nhQtC3/p5emoZShOOKIsGV212Wns=", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js": "sha256-0grq9wd8RZqNlS0hVzjXtE+6AoRAu4YthLYio08MgLs=", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js": "sha256-0HO0OOagfhNZdB3V1sdslTQgzA1P2E6xvd6UMVVA5qM=", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js": "sha256-m+BB6WMId10A4mlcxgdkW5qbZP18DnWd2PfACo2Svss="}}</script>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js" integrity="sha256-PmkKx9GAsKrfCJG+o57sZD4p4tPnXJmxholRhmX2m6Y=" crossorigin fetchpriority="low">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js" integrity="sha256-4h9Bt+8gFvKYSl0nhQtC3/p5emoZShOOKIsGV212Wns=" crossorigin fetchpriority="low">
@@ -40,11 +40,11 @@
   <script src="assets/js/main.js?v=cab8a7ab" defer></script>
   <script src="assets/js/creative.js?v=815b98f3" defer></script>
   <script src="assets/js/analytics.js?v=86c0852f" defer></script>
-  <script src="assets/js/motion.js?v=4b50dc2b" defer></script>
+  <script src="assets/js/motion.js?v=53296f5d" defer></script>
   <script src="assets/js/depth.js?v=b5b92f21" defer></script>
   <script src="assets/js/qr.js?v=4607a3f7" defer></script>
   <script src="assets/js/sign.js?v=09776e20" defer></script>
-  <script src="assets/js/order.js?v=cf581a3d" defer></script>
+  <script src="assets/js/order.js?v=49283bed" defer></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://completedroneimagery.com/"}, {"@type": "ListItem", "position": 2, "name": "Place an order", "item": "https://completedroneimagery.com/order.html"}]}</script>
   <script type="speculationrules">{"prefetch": [{"where": {"href_matches": "/*.html*"}, "eagerness": "moderate"}]}</script>
 </head>
@@ -273,20 +273,20 @@
                 <fieldset class="group">
                   <legend>Contact</legend>
                   <div class="field-grid">
-                    <div class="field span-3"><label for="b-name">Full name</label><input id="b-name" name="name" autocomplete="name" required data-msg="Enter your name."></div>
+                    <div class="field span-3"><label for="b-name">Full name <i class="must" aria-hidden="true">*</i></label><input id="b-name" name="name" autocomplete="name" required data-msg="Enter your name."></div>
                     <div class="field span-3"><label for="b-company"><span data-only="shoot">Company or brokerage</span><span data-only="web">Business name</span> <span class="opt">(optional)</span></label><input id="b-company" name="company" autocomplete="organization"></div>
-                    <div class="field span-3"><label for="b-email">Email</label><input id="b-email" name="email" type="email" autocomplete="email" required data-msg="Enter a valid email address."></div>
-                    <div class="field span-3"><label for="b-phone">Phone</label><input id="b-phone" name="phone" type="tel" autocomplete="tel" required data-msg="Enter a phone number we can reach you on." aria-describedby="b-phone-note"><p class="field-note" id="b-phone-note" data-texts hidden>We text your payment updates to this number. Message and data rates may apply. Reply STOP to stop.</p></div>
+                    <div class="field span-3"><label for="b-email">Email <i class="must" aria-hidden="true">*</i></label><input id="b-email" name="email" type="email" autocomplete="email" required data-msg="Enter a valid email address."></div>
+                    <div class="field span-3"><label for="b-phone">Phone <i class="must" aria-hidden="true">*</i></label><input id="b-phone" name="phone" type="tel" autocomplete="tel" required data-msg="Enter a phone number we can reach you on." aria-describedby="b-phone-note"><p class="field-note" id="b-phone-note" data-texts hidden>We text your payment updates to this number. Message and data rates may apply. Reply STOP to stop.</p></div>
                   </div>
                 </fieldset>
                 <fieldset class="group">
                   <legend><span data-only="shoot">Service address</span><span data-only="web">Business address</span></legend>
                   <div class="field-grid">
-                    <div class="field span-4"><label for="b-street">Street address</label><input id="b-street" name="street" autocomplete="address-line1" required data-msg="Enter the street address."></div>
+                    <div class="field span-4"><label for="b-street">Street address <i class="must" aria-hidden="true">*</i></label><input id="b-street" name="street" autocomplete="address-line1" required data-msg="Enter the street address."></div>
                     <div class="field span-2"><label for="b-unit">Unit <span class="opt">(optional)</span></label><input id="b-unit" name="unit" autocomplete="address-line2"></div>
-                    <div class="field span-3"><label for="b-city">City</label><input id="b-city" name="city" autocomplete="address-level2" required data-msg="Enter the city."></div>
-                    <div class="field span-1"><label for="b-state">State</label><select id="b-state" name="state" autocomplete="address-level1" required data-msg="Choose the state."><option value="FL">FL</option><option value="GA">GA</option><option value="AL">AL</option><option value="AK">AK</option><option value="AZ">AZ</option><option value="AR">AR</option><option value="CA">CA</option><option value="CO">CO</option><option value="CT">CT</option><option value="DE">DE</option><option value="DC">DC</option><option value="HI">HI</option><option value="ID">ID</option><option value="IL">IL</option><option value="IN">IN</option><option value="IA">IA</option><option value="KS">KS</option><option value="KY">KY</option><option value="LA">LA</option><option value="ME">ME</option><option value="MD">MD</option><option value="MA">MA</option><option value="MI">MI</option><option value="MN">MN</option><option value="MS">MS</option><option value="MO">MO</option><option value="MT">MT</option><option value="NE">NE</option><option value="NV">NV</option><option value="NH">NH</option><option value="NJ">NJ</option><option value="NM">NM</option><option value="NY">NY</option><option value="NC">NC</option><option value="ND">ND</option><option value="OH">OH</option><option value="OK">OK</option><option value="OR">OR</option><option value="PA">PA</option><option value="RI">RI</option><option value="SC">SC</option><option value="SD">SD</option><option value="TN">TN</option><option value="TX">TX</option><option value="UT">UT</option><option value="VT">VT</option><option value="VA">VA</option><option value="WA">WA</option><option value="WV">WV</option><option value="WI">WI</option><option value="WY">WY</option></select></div>
-                    <div class="field span-2"><label for="b-zip">ZIP code</label><input id="b-zip" name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="10" required pattern="[0-9]{5}(-[0-9]{4})?" data-msg="Enter a 5 digit ZIP code."></div>
+                    <div class="field span-3"><label for="b-city">City <i class="must" aria-hidden="true">*</i></label><input id="b-city" name="city" autocomplete="address-level2" required data-msg="Enter the city."></div>
+                    <div class="field span-1"><label for="b-state">State <i class="must" aria-hidden="true">*</i></label><select id="b-state" name="state" autocomplete="address-level1" required data-msg="Choose the state."><option value="FL">FL</option><option value="GA">GA</option><option value="AL">AL</option><option value="AK">AK</option><option value="AZ">AZ</option><option value="AR">AR</option><option value="CA">CA</option><option value="CO">CO</option><option value="CT">CT</option><option value="DE">DE</option><option value="DC">DC</option><option value="HI">HI</option><option value="ID">ID</option><option value="IL">IL</option><option value="IN">IN</option><option value="IA">IA</option><option value="KS">KS</option><option value="KY">KY</option><option value="LA">LA</option><option value="ME">ME</option><option value="MD">MD</option><option value="MA">MA</option><option value="MI">MI</option><option value="MN">MN</option><option value="MS">MS</option><option value="MO">MO</option><option value="MT">MT</option><option value="NE">NE</option><option value="NV">NV</option><option value="NH">NH</option><option value="NJ">NJ</option><option value="NM">NM</option><option value="NY">NY</option><option value="NC">NC</option><option value="ND">ND</option><option value="OH">OH</option><option value="OK">OK</option><option value="OR">OR</option><option value="PA">PA</option><option value="RI">RI</option><option value="SC">SC</option><option value="SD">SD</option><option value="TN">TN</option><option value="TX">TX</option><option value="UT">UT</option><option value="VT">VT</option><option value="VA">VA</option><option value="WA">WA</option><option value="WV">WV</option><option value="WI">WI</option><option value="WY">WY</option></select></div>
+                    <div class="field span-2"><label for="b-zip">ZIP code <i class="must" aria-hidden="true">*</i></label><input id="b-zip" name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="10" required pattern="[0-9]{5}(-[0-9]{4})?" data-msg="Enter a 5 digit ZIP code."></div>
                   </div>
                 </fieldset>
                 <fieldset class="group meet-way" data-only="web">
@@ -508,7 +508,7 @@
                 </article>
                 </div>
                 <div class="paper sign-paper" data-sign-part>
-                  <h3 class="sign-title">Your signature</h3>
+                  <h3 class="sign-title">Your signature <i class="must" aria-hidden="true">*</i></h3>
                   <div class="sign-sides">
                     <dl class="sign-rows">
                       <div><dt>Name</dt><dd data-fact="signer"></dd></div>
@@ -579,21 +579,20 @@
                             <p class="way-soon" data-way-soon hidden></p>
                             <dl class="way-facts" data-way-facts></dl>
                             <div class="field" data-on-page data-when-open>
-                              <label for="f-card-name">Name on card</label>
+                              <label for="f-card-name">Name on card <i class="must" aria-hidden="true">*</i></label>
                               <input id="f-card-name" type="text" autocomplete="cc-name" data-card-name data-msg="Enter the name on the card.">
                             </div>
                             <div class="card-element" data-fields data-when-open></div>
                             <!-- what the card form looks like before Stripe is connected; Stripe draws the real fields -->
                             <div class="card-sample" data-card-sample hidden>
-                              <div class="field span-all"><label for="s-card">Card number</label><div class="card-box"><input id="s-card" type="text" inputmode="numeric" autocomplete="off" placeholder="1234 1234 1234 1234" maxlength="23"><span class="card-brand" data-card-brand aria-hidden="true"></span></div></div>
-                              <div class="field"><label for="s-exp">Expiry date</label><input id="s-exp" type="text" inputmode="numeric" autocomplete="off" placeholder="MM / YY" maxlength="7"></div>
-                              <div class="field"><label for="s-cvc">Security code</label><input id="s-cvc" type="text" inputmode="numeric" autocomplete="off" placeholder="CVC" maxlength="4"></div>
-                              <div class="field is-wide"><label for="s-country">Country</label><select id="s-country" autocomplete="off"><option>United States</option><option>Canada</option><option>United Kingdom</option><option>Australia</option><option>Germany</option><option>France</option><option>Spain</option><option>Netherlands</option><option>Mexico</option><option>Brazil</option><option>India</option><option>Pakistan</option><option>United Arab Emirates</option></select></div>
-                              <div class="field is-wide"><label for="s-zip" data-zip-label>ZIP code</label><input id="s-zip" type="text" autocomplete="off" placeholder="Billing ZIP" maxlength="10"></div>
+                              <div class="field span-all"><label for="s-card">Card number <i class="must" aria-hidden="true">*</i></label><div class="card-box"><input id="s-card" type="text" inputmode="numeric" autocomplete="off" placeholder="1234 1234 1234 1234" maxlength="23"><span class="card-brand" data-card-brand aria-hidden="true"></span></div></div>
+                              <div class="field"><label for="s-exp">Expiry date <i class="must" aria-hidden="true">*</i></label><input id="s-exp" type="text" inputmode="numeric" autocomplete="off" placeholder="MM / YY" maxlength="7"></div>
+                              <div class="field"><label for="s-cvc">Security code <i class="must" aria-hidden="true">*</i></label><input id="s-cvc" type="text" inputmode="numeric" autocomplete="off" placeholder="CVC" maxlength="4"></div>
+                              <div class="field is-wide"><label for="s-country">Country <i class="must" aria-hidden="true">*</i></label><select id="s-country" autocomplete="off"><option>United States</option><option>Canada</option><option>United Kingdom</option><option>Australia</option><option>Germany</option><option>France</option><option>Spain</option><option>Netherlands</option><option>Mexico</option><option>Brazil</option><option>India</option><option>Pakistan</option><option>United Arab Emirates</option></select></div>
+                              <div class="field is-wide"><label for="s-zip"><span data-zip-label>ZIP code</span> <i class="must" aria-hidden="true">*</i></label><input id="s-zip" type="text" autocomplete="off" placeholder="Billing ZIP" maxlength="10"></div>
                               <p class="pay-test span-all">Test card: 4242 4242 4242 4242. Nothing is sent.</p>
                             </div>
                             <p class="pay-test" data-test hidden></p>
-                            <p class="pay-secure"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Encrypted by Stripe. We never see your card number.</span></p>
                           </div></div></div>
                         </div>
                         <div class="pay-way" data-way="ach" hidden>
@@ -609,15 +608,17 @@
                             <p class="way-soon" data-way-soon hidden></p>
                             <dl class="way-facts" data-way-facts></dl>
                             <div data-bank-pick data-when-open>
-                              <div class="field bank-search"><label for="f-bank-search">Choose your bank</label><input id="f-bank-search" type="search" autocomplete="off" placeholder="Search US banks"></div>
-                              <div class="bank-grid" role="radiogroup" aria-label="Your bank" data-banks></div>
-                              <p class="bank-more"><button type="button" class="way-switch" data-bank-all aria-expanded="false">Show all banks</button></p>
-                              <div class="field"><label for="f-bank-name">Name on the account</label><input id="f-bank-name" type="text" autocomplete="name" maxlength="120" data-msg="Enter the first and last name on the bank account."></div>
-                              <p class="panel-note">Sign in through Stripe's secure window. We never see your bank login.</p>
+                              <p class="bank-soon" data-bank-soon hidden></p>
+                              <div class="bank-form">
+                                <div class="field"><label for="f-bank-account">Account number <i class="must" aria-hidden="true">*</i></label><input id="f-bank-account" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="22" placeholder="4 to 17 digits" data-private></div>
+                                <div class="field"><label for="f-bank-routing">Routing number <i class="must" aria-hidden="true">*</i></label><input id="f-bank-routing" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="11" placeholder="9 digits" data-private></div>
+                                <div class="bank-found" data-bank-found aria-live="polite"></div>
+                                <div class="field"><label for="f-bank-name">Name on the account <i class="must" aria-hidden="true">*</i></label><input id="f-bank-name" type="text" autocomplete="name" maxlength="120" data-msg="Enter the first and last name on the bank account."></div>
+                                <div class="field"><label for="f-bank-type">Account type <i class="must" aria-hidden="true">*</i></label><select id="f-bank-type" autocomplete="off"><option value="individual checking">Personal checking</option><option value="individual savings">Personal savings</option><option value="company checking">Business checking</option><option value="company savings">Business savings</option></select></div>
+                              </div>
+                              <details class="bank-mandate" data-bank-mandate hidden><summary>By clicking Pay, you authorize this bank payment. <span>Read the terms</span></summary><p data-bank-terms></p></details>
                             </div>
-                            <div class="bank-linked" data-bank-linked tabindex="-1" hidden></div>
                             <p class="pay-test" data-test hidden></p>
-                            <p class="pay-secure"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Booked right away. We deliver your media once the payment arrives.</span></p>
                           </div></div></div>
                         </div>
                         <div class="pay-way" data-way="scan" hidden>
@@ -645,7 +646,6 @@
                                 <p class="bank-more" data-scan-actions hidden><button type="button" class="way-switch" data-scan-copy>Copy the payment link</button> <button type="button" class="way-switch" data-scan-stop>Pay another way</button></p>
                               </div>
                             </div>
-                            <p class="pay-secure"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Opens your order on Stripe's secure page.</span></p>
                           </div></div></div>
                         </div>
                         <div class="pay-way" data-way="paypal" hidden>
@@ -721,6 +721,7 @@
             <h2 id="done-title" data-done-title>Loading your order</h2>
             <p class="done-badge" data-done-badge hidden></p>
             <p class="done-lede" data-done-lede></p>
+            <div class="done-actions done-first" data-done-first hidden></div>
             <p class="group-error" data-done-error role="alert" hidden></p>
             <div class="done-sign" data-done-sign hidden>
               <div data-done-sheet></div>
