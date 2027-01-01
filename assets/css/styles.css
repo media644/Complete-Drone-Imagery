@@ -4499,6 +4499,15 @@ a.stack-media:hover::after, a.stack-media:focus-visible::after { opacity: 1; tra
 .sa-chip { position: absolute; left: 18px; top: 18px; width: 30px; height: 22px; border-radius: 6px; background: linear-gradient(135deg, #f1f1f1, #a7a7a7); }
 .sa-ok { position: absolute; right: calc(50% - min(33%, 94px) - 12px); bottom: 26px; width: 44px; height: 44px; padding: 9px; border-radius: 50%; background: var(--white); box-shadow: 0 0 0 4px var(--white), 0 8px 20px rgba(0, 0, 0, 0.2); fill: none; stroke: #000; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 16; }
 
+/* signing the agreement: a sheet with a name written on it */
+.sa-sign { display: grid; place-items: center; }
+.sa-paper { display: grid; align-content: start; gap: 9px; width: min(58%, 168px); height: 148px; padding: 18px 18px 0; border-radius: 12px; background: var(--light); transform: rotate(-3deg); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.16); }
+.sa-paper .sa-bar:nth-child(1) { width: 52%; background: #000; }
+.sa-paper .sa-bar:nth-child(3) { width: 78%; }
+.sa-name { width: 100%; height: 50px; margin-top: 4px; fill: none; stroke: #000; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.sa-name path { stroke-dasharray: 100; }
+.sa-pen { position: absolute; right: calc(50% - min(29%, 84px) - 14px); bottom: 18px; width: 44px; height: 44px; padding: 12px; border-radius: 50%; background: #000; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; box-shadow: 0 0 0 4px var(--white); }
+
 /* get your media: edited photos fanned out, ready to download */
 .sa-media img { position: absolute; left: 50%; top: 50%; width: min(56%, 170px); height: auto; aspect-ratio: 3 / 2; object-fit: cover; border: 4px solid var(--white); border-radius: 12px; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.18); transform: translate(-50%, -56%) translateX(var(--fx)) rotate(var(--fr)); }
 .sa-media img:nth-child(1) { --fx: -30%; --fr: -9deg; }
@@ -4508,7 +4517,7 @@ a.stack-media:hover::after, a.stack-media:focus-visible::after { opacity: 1; tra
 .sa-get svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .step-art.is-armed :is(.sa-say, .sa-typing b, .sa-row.is-pick, .sa-row.is-pick .sa-tick, .sa-days i, .is-day::after, img, .sa-get, .sa-get svg, .sa-card, .sa-ok) { animation-fill-mode: both; animation-play-state: paused; animation-timing-function: cubic-bezier(0.2, 0.9, 0.25, 1); }
+  .step-art.is-armed :is(.sa-say, .sa-typing b, .sa-row.is-pick, .sa-row.is-pick .sa-tick, .sa-days i, .is-day::after, img, .sa-get, .sa-get svg, .sa-card, .sa-ok, .sa-paper, .sa-name path, .sa-pen) { animation-fill-mode: both; animation-play-state: paused; animation-timing-function: cubic-bezier(0.2, 0.9, 0.25, 1); }
   .step-art.is-armed .is-day::after { animation-fill-mode: both; animation-play-state: paused; }
   .step-art.is-armed .sa-say { animation-name: sa-pop; animation-duration: 0.55s; animation-delay: calc(var(--at, 0s) + 0.1s); }
   .step-art.is-armed .sa-say.is-us { animation-delay: calc(var(--at, 0s) + 0.75s); }
@@ -4524,6 +4533,9 @@ a.stack-media:hover::after, a.stack-media:focus-visible::after { opacity: 1; tra
   .sa-days.is-armed i.is-day::after { animation-name: sa-ring; animation-duration: 0.6s; animation-delay: calc(var(--at, 0s) + 1.35s); }
   .sa-pay.is-armed .sa-card { animation-name: sa-deal; animation-duration: 0.9s; animation-delay: calc(var(--at, 0s) + 0.15s); }
   .sa-pay.is-armed .sa-ok { animation-name: sa-pop, sa-draw; animation-duration: 0.5s, 0.45s; animation-delay: calc(var(--at, 0s) + 1.05s), calc(var(--at, 0s) + 1.35s); }
+  .sa-sign.is-armed .sa-paper { animation-name: sa-sheet; animation-duration: 0.9s; animation-delay: calc(var(--at, 0s) + 0.15s); }
+  .sa-sign.is-armed .sa-pen { animation-name: sa-pop; animation-duration: 0.5s; animation-delay: calc(var(--at, 0s) + 0.85s); }
+  .sa-sign.is-armed .sa-name path { animation-name: sa-write; animation-duration: 1.4s; animation-delay: calc(var(--at, 0s) + 1.15s); }
   .sa-media.is-armed img { animation-name: sa-fan; animation-duration: 0.9s; animation-delay: calc(var(--at, 0s) + 0.2s); }
   .sa-media.is-armed .sa-get { animation-name: sa-pop; animation-duration: 0.5s; animation-delay: calc(var(--at, 0s) + 0.95s); transform-origin: 50% 50%; }
   .sa-media.is-armed .sa-get svg { animation-name: sa-drop; animation-duration: 0.7s; animation-iteration-count: 2; animation-delay: calc(var(--at, 0s) + 1.4s); }
@@ -4537,6 +4549,8 @@ a.stack-media:hover::after, a.stack-media:focus-visible::after { opacity: 1; tra
 @keyframes sa-chosen { from { background: var(--light); transform: none; } 50% { transform: scale(0.82); } to { background: #000; transform: none; } }
 @keyframes sa-ring { from { transform: scale(1.9); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes sa-deal { from { transform: translateY(150%) rotate(-22deg); } to { transform: rotate(-5deg); } }
+@keyframes sa-sheet { from { transform: translateY(130%) rotate(8deg); } to { transform: rotate(-3deg); } }
+@keyframes sa-write { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 @keyframes sa-draw { from { stroke-dashoffset: 16; } to { stroke-dashoffset: 0; } }
 @keyframes sa-fan { from { transform: translate(-50%, 90%) rotate(0deg); } to { transform: translate(-50%, -56%) translateX(var(--fx)) rotate(var(--fr)); } }
 @keyframes sa-drop { 0%, 100% { transform: none; } 45% { transform: translateY(4px); } }
