@@ -1043,29 +1043,9 @@ main > section,
   font-size: 0.85rem;
 }
 .footer-base p { margin: 0; }
-.to-top {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--white);
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  text-decoration: none;
-  min-height: 44px;
-}
-.to-top span {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-.to-top svg { width: 14px; height: 14px; }
-.to-top:hover span { background: var(--white); color: var(--black); }
+.footer-legal { padding-block: 12px; color: rgba(255, 255, 255, 0.72); text-decoration: none; transition: color 0.2s ease; }
+.footer-legal:hover,
+.footer-legal:focus-visible { color: var(--white); text-decoration: underline; text-underline-offset: 0.25em; }
 
 @media (max-width: 980px) {
   .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1075,10 +1055,9 @@ main > section,
 }
 @media (max-width: 560px) {
   .footer-services { grid-column: 1 / -1; }
-  /* the name on the left, the button on the right, on the narrowest phones too */
+  /* the name on the left, the link on the right, on the narrowest phones too */
   .footer-base { flex-wrap: nowrap; gap: 10px; font-size: clamp(0.72rem, 3.5vw, 0.85rem); }
-  .footer-base p, .to-top { white-space: nowrap; }
-  .to-top { gap: 8px; font-size: clamp(0.62rem, 2.9vw, 0.74rem); letter-spacing: 0.08em; }
+  .footer-base p, .footer-legal { white-space: nowrap; }
 }
 
 /* Inner page header with an inline 3D drone ------------------------------------ */
