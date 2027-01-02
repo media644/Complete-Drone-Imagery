@@ -57,6 +57,10 @@
   var workStage = work && work.querySelector(".work-stage");
   var workBar = work && work.querySelector(".work-progress span");
   var pinned = window.matchMedia("(min-width: 761px) and (prefers-reduced-motion: no-preference)");
+  // On phones the service cards only slide over each other. Zooming, shrinking and dimming
+  // them on every step of a scroll was more drawing than a phone keeps up with, and a card
+  // showed white for a moment before its picture was there.
+  var phone = window.matchMedia("(max-width: 760px)");
   var ticking = false, stackNear = true, workNear = true;
 
   // On phones and small tablets a card can be taller than the screen. The CSS holds each one
@@ -72,7 +76,7 @@
     requestTick();
   }
   function updateStack() {
-    if (reduceMotion || !stack || !stackCards.length) return;
+    if (reduceMotion || phone.matches || !stack || !stackCards.length) return;
     var vh = window.innerHeight;
     // everything is measured first and changed after, so the browser lays the page out once
     var area = stack.getBoundingClientRect();
@@ -156,6 +160,64 @@
     measureStack();
     if ("ResizeObserver" in window) new ResizeObserver(measureStack).observe(stack);
     window.addEventListener("resize", measureStack); // also when a phone's address bar slides away
+    phone.addEventListener("change", function () { // turned on its side, or a window made narrow
+      stackNear = true;
+      if (phone.matches) stackCards.forEach(function (card) {
+        card.style.transform = card.style.filter = "";
+        card.style.removeProperty("--arrive");
+      });
+    });
+  }
+
+  // Phones: where the strip comes to rest. The photos turn in 3D as they move, so stopping at
+  // the photos themselves could leave one off centre. These stand still under each photo.
+  if (workTrack) {
+    workCards.forEach(function (card, i) {
+      var stop = document.createElement("span");
+      stop.className = "work-stop";
+      stop.setAttribute("aria-hidden", "true");
+      stop.style.setProperty("--i", i);
+      workTrack.appendChild(stop);
+    });
+    workTrack.classList.add("has-stops");
+  }
+
+  // Phones: the arrows beside the photos of the recent work
+  var workArrows = work ? Array.prototype.slice.call(work.querySelectorAll("[data-work-step]")) : [];
+  var middleOf = function (card) { return card.offsetLeft + card.offsetWidth / 2 - workStage.clientWidth / 2; };
+  var workAt = function () { // the photo nearest the middle
+    var best = 0;
+    workCards.forEach(function (card, i) {
+      if (Math.abs(middleOf(card) - workStage.scrollLeft) < Math.abs(middleOf(workCards[best]) - workStage.scrollLeft)) best = i;
+    });
+    return best;
+  };
+  function updateArrows() {
+    if (!workArrows.length || !phone.matches) return;
+    var at = workAt();
+    workArrows.forEach(function (b) {
+      var end = Number(b.getAttribute("data-work-step")) < 0 ? at === 0 : at === workCards.length - 1;
+      b.setAttribute("aria-disabled", String(end));
+    });
+  }
+  // quick presses add up: each goes on from where the last one is heading, until the strip
+  // is there or a finger takes over
+  var goal = -1;
+  var forget = function () { goal = -1; };
+  workArrows.forEach(function (b) {
+    b.addEventListener("click", function () {
+      goal = clamp((goal < 0 ? workAt() : goal) + Number(b.getAttribute("data-work-step")), 0, workCards.length - 1);
+      workStage.scrollTo({ left: middleOf(workCards[goal]), behavior: reduceMotion ? "auto" : "smooth" });
+    });
+  });
+  if (workArrows.length) {
+    workStage.addEventListener("scroll", function () {
+      if (goal >= 0 && Math.abs(middleOf(workCards[goal]) - workStage.scrollLeft) < 2) forget();
+      updateArrows();
+    }, { passive: true });
+    ["touchstart", "wheel", "focusin"].forEach(function (type) { workStage.addEventListener(type, forget, { passive: true }); });
+    phone.addEventListener("change", updateArrows);
+    updateArrows();
   }
 
   // Tabbing to a card in the pinned strip scrolls the page to the point where it's centred

@@ -28,7 +28,9 @@
   var CARDS = ".stat, .vs-card, .steps > li, .ask-card, .value, .doc, .aside-card, .svc-media, " +
     ".stack-media, .gallery-item, .mission-btn, .order-help > div, .statement-close";
   var HOVER = CARDS + ", .price-card"; // price cards tilt to the pointer but never lean on touch
-  var LEAN = ".svc-media, .stack-media"; // photo collages lean as they scroll, on every device
+  var LEAN = ".svc-media, .stack-media"; // photo collages lean as they scroll
+  // on phones the service cards of the home page stay flat: see updateStack in main.js
+  var TOUCH = window.matchMedia("(max-width: 760px)").matches ? CARDS.replace(".stack-media, ", "") : CARDS;
 
   var states = new Map(); // element -> { rx, ry, lift, glare, tx, ty, tl, tg, gx, gy, lean }
   var hovered = null;
@@ -94,7 +96,7 @@
       wake();
     }, { rootMargin: "10% 0px" });
     var observeLean = function (scope) {
-      var sel = fine ? LEAN : CARDS;
+      var sel = fine ? LEAN : TOUCH;
       if (scope.matches && scope.matches(sel)) leanIO.observe(scope);
       if (scope.querySelectorAll) Array.prototype.forEach.call(scope.querySelectorAll(sel), function (el) { leanIO.observe(el); });
     };
