@@ -689,6 +689,13 @@ main > section,
     top: min(88px + var(--i) * 7px, 100vh - var(--card-h) - 16px);
     top: min(88px + var(--i) * 7px, 100svh - var(--card-h) - 16px);
   }
+  /* black under the black picture, so this card never shows white before the picture is drawn */
+  .stack-card:has(.stack-web) { background: linear-gradient(var(--black) 25%, var(--white) 25%); }
+}
+/* phones: the pictures stay still inside their cards, which is far less to draw while the
+   cards slide over each other (main.js and depth.js leave them alone too) */
+@media (max-width: 760px) {
+  .stack-media img, .stack-media.stack-web .stack-web-win { transform: none; }
 }
 
 /* Coverflow portfolio strip (home) -------------------------------------------- */
@@ -741,6 +748,7 @@ main > section,
   will-change: transform;
 }
 .work-open { display: block; height: 100%; }
+.work-stop { display: none; }
 .work-open:focus-visible { outline-offset: -4px; border-radius: var(--radius); } /* inside: the card cuts off what sticks out */
 .work-card img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
 .work-tag {
@@ -768,6 +776,38 @@ main > section,
 }
 .work-progress span { display: block; height: 100%; width: 100%; background: var(--white); transform-origin: 0 50%; transform: scaleX(0); }
 
+/* arrows beside the photos, on phones only (main.js moves the strip) */
+.work-strip { display: contents; }
+.work-arrow { display: none; }
+@media (max-width: 760px) {
+  .work-strip { display: block; position: relative; }
+  .work-arrow {
+    position: absolute;
+    top: 50%;
+    left: 8px;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-top: -22px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--white);
+    color: var(--black);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: opacity 0.25s ease, transform 0.2s ease;
+  }
+  .work-arrow.is-next { left: auto; right: 8px; }
+  .work-arrow svg { width: 18px; height: 18px; }
+  .work-arrow[aria-disabled="true"] { opacity: 0.35; cursor: default; }
+  .work-arrow:not([aria-disabled="true"]):active { transform: scale(0.92); }
+  .work-arrow:focus-visible { outline: 2px solid var(--white); outline-offset: 3px; }
+}
+
 /* no pinning on small screens or with reduced motion: a swipeable strip instead */
 @media (max-width: 760px), (prefers-reduced-motion: reduce) {
   .work { height: auto; padding-block: var(--section); }
@@ -775,7 +815,17 @@ main > section,
   .work-stage { touch-action: auto; cursor: auto; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .work-stage::-webkit-scrollbar { display: none; }
   .work-track { --card-w: 74vw; padding-inline: 13vw; transform: none !important; }
-  .work-card { scroll-snap-align: center; }
+  .work-track:not(.has-stops) .work-card { scroll-snap-align: center; }
+  .work-stop {
+    position: absolute;
+    top: 0;
+    left: calc(13vw + var(--i) * (var(--card-w) + clamp(16px, 2.6vw, 40px)));
+    width: var(--card-w);
+    display: block;
+    height: 1px;
+    pointer-events: none;
+    scroll-snap-align: center;
+  }
   .work-progress { display: none; }
 }
 
@@ -1429,9 +1479,10 @@ main > section,
   .svc-notes { grid-template-columns: 1fr; gap: 14px; }
   .svc-panel-foot { flex-direction: column-reverse; align-items: stretch; }
   .svc-panel-foot .btn { text-align: center; }
-  .svc-next { justify-content: space-between; padding-left: 20px; }
-  .svc-next-text { align-items: flex-start; text-align: left; }
-  .svc-next-pic { width: 56px; height: 56px; }
+  .svc-next { justify-content: space-between; gap: 16px; padding: 14px 14px 14px 20px; border-radius: 22px; }
+  .svc-next-text { flex: 1; min-width: 0; align-items: flex-start; gap: 6px; text-align: left; }
+  .svc-next-text strong { line-height: 1.3; text-wrap: balance; overflow-wrap: break-word; }
+  .svc-next-pic { width: 64px; height: 64px; border-radius: 14px; }
 }
 @media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
   .svc-panel.is-in .svc-brackets { animation-name: svc-lock-small; }
@@ -4419,9 +4470,12 @@ a.stack-media:hover::after, a.stack-media:focus-visible::after { opacity: 1; tra
 @media (max-width: 560px) {
   .walk-view { aspect-ratio: 1 / 0.98; }
   .walk-room span { padding: 2px 6px; translate: 0 -5px; }
-  .walk-bar { inset: auto 10px 10px; }
-  .walk-ctrl { flex: 1 1 100%; }
-  .walk-btn { flex: 1; padding: 0 12px; }
+  /* all on the left: the room's name in the top corner, two small buttons in the bottom one */
+  .walk-bar { inset: 12px; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; pointer-events: none; }
+  .walk-now { padding: 8px 13px; font-size: 0.72rem; }
+  .walk-ctrl { gap: 6px; pointer-events: auto; }
+  .walk-btn { position: relative; min-height: 34px; padding: 0 13px; font-size: 0.76rem; }
+  .walk-btn::after { content: ""; position: absolute; inset: -5px -3px; } /* still a full size target for a thumb */
   .walk-incl .btn { width: 100%; }
 }
 
